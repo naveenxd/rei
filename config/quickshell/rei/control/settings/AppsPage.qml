@@ -37,19 +37,17 @@ Page {
 
     Repeater {
         model: page.roles
-        ColumnLayout {
+        Card {
             id: role
             required property var modelData
             readonly property var choices: modelData.choices.filter(c => page.installed.includes(c) || c === page.current[modelData.key])
-            Layout.fillWidth: true
-            spacing: 8
+            spacing: 10
 
             RowLayout {
                 Layout.fillWidth: true
-                SectionLabel { text: role.modelData.label }
+                BarText { text: role.modelData.label; font.bold: true }
                 BarText {
                     Layout.fillWidth: true
-                    Layout.topMargin: 8
                     text: role.modelData.bind
                     color: Theme.outline
                     font.pixelSize: 11
@@ -57,7 +55,7 @@ Page {
                 Rectangle {
                     implicitWidth: 76
                     implicitHeight: 28
-                    radius: 14
+                    radius: Theme.rSmall
                     color: launch.containsMouse ? Theme.surfaceAlt : Theme.surface
                     BarText { anchors.centerIn: parent; text: "Launch"; font.pixelSize: 11 }
                     MouseArea {

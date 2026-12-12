@@ -22,13 +22,14 @@ Page {
         signal picked()
         Layout.fillWidth: true
         implicitHeight: 34
-        radius: 17
-        color: current ? Theme.surfaceAlt : area.containsMouse ? Theme.surface : "transparent"
+        radius: Theme.rNormal
+        color: current ? Theme.primaryContainer : area.containsMouse ? Theme.surface : "transparent"
         BarText {
             anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             font.bold: dev.current
+            color: dev.current ? Theme.fgOnPrimaryContainer : Theme.fg
             text: (dev.current ? String.fromCodePoint(0xf012c) + "  " : "     ") + (dev.modelData.nickname || dev.modelData.description || dev.modelData.name)
         }
         MouseArea {
@@ -68,52 +69,61 @@ Page {
     }
 
     SectionLabel { text: "Output" }
-    Volume { node: page.sink }
-    Repeater {
-        model: page.devices.filter(n => n.isSink)
-        Device {
-            current: modelData === page.sink
-            onPicked: Pipewire.preferredDefaultAudioSink = modelData
+    Card {
+        Volume { node: page.sink }
+        Repeater {
+            model: page.devices.filter(n => n.isSink)
+            Device {
+                current: modelData === page.sink
+                onPicked: Pipewire.preferredDefaultAudioSink = modelData
+            }
         }
     }
 
     SectionLabel { text: "Input" }
-    Volume { node: page.source }
-    Repeater {
-        model: page.devices.filter(n => !n.isSink)
-        Device {
-            current: modelData === page.source
-            onPicked: Pipewire.preferredDefaultAudioSource = modelData
+    Card {
+        Volume { node: page.source }
+        Repeater {
+            model: page.devices.filter(n => !n.isSink)
+            Device {
+                current: modelData === page.source
+                onPicked: Pipewire.preferredDefaultAudioSource = modelData
+            }
         }
     }
 
     SectionLabel { text: "Brightness"; visible: Brightness.device !== "" }
-    RowLayout {
-        visible: Brightness.device !== ""
-        Layout.fillWidth: true
-        spacing: 12
-        BarText { text: String.fromCodePoint(0xf00e0); font.pixelSize: 18 }
-        Slider {
+    Card {
+        visible: Brightness.device !== "";
+        RowLayout {
+            visible: Brightness.device !== ""
             Layout.fillWidth: true
-            value: Brightness.value
-            onMoved: v => Brightness.set(v)
-        }
-        BarText {
-            text: Math.round(Brightness.value * 100) + "%"
-            Layout.preferredWidth: 44
-            horizontalAlignment: Text.AlignRight
+            spacing: 12
+            BarText { text: String.fromCodePoint(0xf00e0); font.pixelSize: 18 }
+            Slider {
+                Layout.fillWidth: true
+                value: Brightness.value
+                onMoved: v => Brightness.set(v)
+            }
+            BarText {
+                text: Math.round(Brightness.value * 100) + "%"
+                Layout.preferredWidth: 44
+                horizontalAlignment: Text.AlignRight
+            }
         }
     }
 
     SectionLabel { text: "Idle (hypridle)" }
-    HyprOptions {
-        Layout.fillWidth: true
-        file: "hypridle.conf"
-        then: "pkill -u \"$USER\" -x hypridle; setsid -f hypridle >/dev/null 2>&1"
-        options: [
-            { key: "$lock_timeout", label: "Lock after", min: 1, max: 60, scale: 60, unit: " min" },
-            { key: "$dpms_timeout", label: "Screen off after", min: 1, max: 60, scale: 60, unit: " min" },
-            { key: "$suspend_timeout", label: "Suspend after", min: 5, max: 180, step: 5, scale: 60, unit: " min" }
-        ]
+    Card {
+        HyprOptions {
+            Layout.fillWidth: true
+            file: "hypridle.conf"
+            then: "pkill -u \"$USER\" -x hypridle; setsid -f hypridle >/dev/null 2>&1"
+            options: [
+                { key: "$lock_timeout", label: "Lock after", min: 1, max: 60, scale: 60, unit: " min" },
+                { key: "$dpms_timeout", label: "Screen off after", min: 1, max: 60, scale: 60, unit: " min" },
+                { key: "$suspend_timeout", label: "Suspend after", min: 5, max: 180, step: 5, scale: 60, unit: " min" }
+            ]
+        }
     }
 }

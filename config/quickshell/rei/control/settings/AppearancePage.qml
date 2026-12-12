@@ -85,11 +85,14 @@ ColumnLayout {
         id: windows
         Flickable {
             clip: true
-            contentHeight: opts.implicitHeight
+            contentHeight: optsCard.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
+            Card {
+                id: optsCard
+                width: parent.width - 8
             HyprOptions {
                 id: opts
-                width: parent.width - 8
+                Layout.fillWidth: true
                 file: "look.lua"
                 options: [
                     { key: "gaps_in", path: "general", label: "Inner gaps", max: 30, unit: " px" },
@@ -102,6 +105,7 @@ ColumnLayout {
                     { key: "size", path: "decoration.blur", label: "Blur size", min: 1, max: 6 },
                     { key: "passes", path: "decoration.blur", label: "Blur passes", min: 1, max: 3 }
                 ]
+            }
             }
         }
     }
