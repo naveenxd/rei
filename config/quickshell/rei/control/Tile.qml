@@ -10,7 +10,9 @@ Rectangle {
     property string label: ""
     property string sub: ""
     property bool active: false
+    property bool more: false // shows a chevron that emits moreClicked (e.g. open a manager app)
     signal clicked()
+    signal moreClicked()
 
     Layout.fillWidth: true
     implicitHeight: 72
@@ -53,5 +55,20 @@ Rectangle {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: t.clicked()
+    }
+
+    BarText {
+        visible: t.more
+        anchors { top: parent.top; right: parent.right; margins: 6 }
+        text: String.fromCodePoint(0xf0142) // md-chevron_right
+        font.pixelSize: 16
+        color: t.active ? Theme.fgOnPrimary : Theme.outline
+
+        MouseArea {
+            anchors.fill: parent
+            anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor
+            onClicked: t.moreClicked()
+        }
     }
 }

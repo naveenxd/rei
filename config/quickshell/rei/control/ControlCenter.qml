@@ -37,17 +37,29 @@ PanelWindow {
     readonly property var bt: Bluetooth.defaultAdapter
     property bool nightLight: false
     property string profile: ""
-    readonly property var profiles: ["power-saver", "balanced", "performance"]
+    property string vpn: "none" // "<backend> on|off" from scripts/vpn.sh
+    readonly property bool vpnOn: vpn.endsWith(" on")
+
+    function openApp(cmd) {
+        Quickshell.execDetached(cmd);
+        ShellState.closeControlCenter();
+    }
 
     Process {
         running: true
-        command: ["pgrep", "-x", "hyprsunset"]
+        command: ["pgrep", "-u", Quickshell.env("USER"), "-x", "hyprsunset"]
         onExited: code => win.nightLight = code === 0
     }
     Process {
         running: true
         command: ["powerprofilesctl", "get"]
         stdout: StdioCollector { onStreamFinished: win.profile = text.trim() }
+    }
+    Process {
+        id: vpnProc
+        running: true
+        command: [Quickshell.shellDir + "/scripts/vpn.sh", "status"]
+        stdout: StdioCollector { onStreamFinished: win.vpn = text.trim() || win.vpn }
     }
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
@@ -58,7 +70,7 @@ PanelWindow {
         width: parent.width
         implicitHeight: content.implicitHeight + 28
         radius: 22
-        color: Theme.glass
+        color: Theme.bg
         border.width: 1
         border.color: Theme.surfaceAlt
         focus: true
@@ -80,6 +92,8 @@ PanelWindow {
                     label: "Wi-Fi"
                     sub: win.wifiNet?.name ?? (Networking.wifiEnabled ? "On" : "Off")
                     active: Networking.wifiEnabled
+                    more: true
+                    onMoreClicked: win.openApp(["nm-connection-editor"])
                     onClicked: Quickshell.execDetached(["nmcli", "radio", "wifi", Networking.wifiEnabled ? "off" : "on"])
                 }
                 Tile {
@@ -87,6 +101,8 @@ PanelWindow {
                     label: "Bluetooth"
                     sub: win.bt ? (win.bt.enabled ? "On" : "Off") : "No adapter"
                     active: win.bt?.enabled ?? false
+                    more: true
+                    onMoreClicked: win.openApp(["blueman-manager"])
                     onClicked: Quickshell.execDetached(["bluetoothctl", "power", win.bt?.enabled ? "off" : "on"])
                 }
                 Tile {
@@ -95,7 +111,7 @@ PanelWindow {
                     sub: win.nightLight ? "4500K" : "Off"
                     active: win.nightLight
                     onClicked: {
-                        if (win.nightLight) Quickshell.execDetached(["pkill", "-x", "hyprsunset"]);
+                        if (win.nightLight) Quickshell.execDetached(["pkill", "-u", Quickshell.env("USER"), "-x", "hyprsunset"]);
                         else Quickshell.execDetached(["hyprsunset", "-t", "4500"]);
                         win.nightLight = !win.nightLight;
                     }
@@ -108,22 +124,35 @@ PanelWindow {
                     onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
                 }
                 Tile {
-                    // md-leaf / md-scale_balance / md-speedometer
-                    glyph: win.profile === "power-saver" ? 0xf032a : win.profile === "performance" ? 0xf04c5 : 0xf05d1
-                    label: "Power"
-                    sub: win.profile || "Unavailable"
-                    active: win.profile === "performance"
+                    glyph: 0xf0582 // md-vpn
+                    label: "VPN"
+                    sub: win.vpn === "none" ? "Not installed" : win.vpn.split(" ")[0]
+                    active: win.vpnOn
                     onClicked: {
-                        if (!win.profile) return;
-                        const next = win.profiles[(win.profiles.indexOf(win.profile) + 1) % win.profiles.length];
-                        Quickshell.execDetached(["powerprofilesctl", "set", next]);
-                        win.profile = next;
+                        if (win.vpn === "none" || vpnProc.running) return;
+                        vpnProc.command = [Quickshell.shellDir + "/scripts/vpn.sh", "toggle"];
+                        vpnProc.running = true;
                     }
                 }
                 Tile {
                     glyph: 0xf0493 // md-cog
                     label: "Settings"
                     onClicked: ShellState.openSettings()
+                }
+            }
+
+            Segmented {
+                Layout.fillWidth: true
+                visible: win.profile !== ""
+                current: win.profile
+                options: [
+                    { value: "power-saver", label: "Saver", glyph: 0xf032a },      // md-leaf
+                    { value: "balanced", label: "Balanced", glyph: 0xf05d1 },      // md-scale_balance
+                    { value: "performance", label: "Performance", glyph: 0xf04c5 } // md-speedometer
+                ]
+                onSelected: v => {
+                    Quickshell.execDetached(["powerprofilesctl", "set", v]);
+                    win.profile = v;
                 }
             }
 
