@@ -23,9 +23,46 @@ Singleton {
     property var last: null
     property string tempPath: ""
 
-    FileView { id: stat; path: "/proc/stat" }
-    FileView { id: meminfo; path: "/proc/meminfo" }
-    FileView { id: tempFile; path: root.tempPath; printErrors: false }
+    FileView {
+        id: stat
+        path: "/proc/stat"
+        onLoaded: {
+            const f = stat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
+            const idle = f[3] + f[4], total = f.reduce((a, b) => a + b, 0);
+            if (total > 0 && isFinite(idle)) {
+                if (root.last && total > root.last.total)
+                    root.cpu = 1 - (idle - root.last.idle) / (total - root.last.total);
+                root.last = { idle, total };
+            }
+            // History only feeds the optional graphs (Settings › Appearance › Bar).
+            if (Prefs.resourceGraphs) {
+                root.cpuHistory = [...root.cpuHistory, root.cpu].slice(-root.historySize);
+                root.memHistory = [...root.memHistory, root.mem].slice(-root.historySize);
+            } else if (root.cpuHistory.length) {
+                root.cpuHistory = [];
+                root.memHistory = [];
+            }
+        }
+    }
+    FileView {
+        id: meminfo
+        path: "/proc/meminfo"
+        onLoaded: {
+            const kb = k => Number((meminfo.text().match(new RegExp("^" + k + ":\\s+(\\d+)", "m")) ?? [0, 0])[1]);
+            root.memTotal = kb("MemTotal");
+            root.memUsed = root.memTotal - kb("MemAvailable");
+            root.mem = root.memTotal ? root.memUsed / root.memTotal : 0;
+            root.swapTotal = kb("SwapTotal");
+            root.swapUsed = root.swapTotal - kb("SwapFree");
+            root.swap = root.swapTotal ? root.swapUsed / root.swapTotal : 0;
+        }
+    }
+    FileView {
+        id: tempFile
+        path: root.tempPath
+        printErrors: false
+        onLoaded: root.temp = Number(text()) / 1000
+    }
 
     // Package temperature zone (x86_pkg_temp), else the first thermal zone.
     Process {
@@ -39,35 +76,15 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: {
-            stat.reload();
-            meminfo.reload();
-            if (root.tempPath) { tempFile.reload(); root.temp = Number(tempFile.text()) / 1000; }
+        onTriggered: root.sample()
+    }
+    // CPU use needs two samples: take the second one soon after start.
+    Timer { interval: 500; running: true; onTriggered: root.sample() }
 
-            const f = stat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
-            const idle = f[3] + f[4], total = f.reduce((a, b) => a + b, 0);
-            if (total > 0 && isFinite(idle)) { // /proc/stat may not be read yet on the first tick
-                if (root.last && total > root.last.total)
-                    root.cpu = 1 - (idle - root.last.idle) / (total - root.last.total);
-                root.last = { idle, total };
-            }
-
-            const kb = k => Number((meminfo.text().match(new RegExp("^" + k + ":\\s+(\\d+)", "m")) ?? [0, 0])[1]);
-            root.memTotal = kb("MemTotal");
-            root.memUsed = root.memTotal - kb("MemAvailable");
-            root.mem = root.memTotal ? root.memUsed / root.memTotal : 0;
-            root.swapTotal = kb("SwapTotal");
-            root.swapUsed = root.swapTotal - kb("SwapFree");
-            root.swap = root.swapTotal ? root.swapUsed / root.swapTotal : 0;
-
-            // History only feeds the optional graphs (Settings › Appearance › Bar).
-            if (Prefs.resourceGraphs) {
-                root.cpuHistory = [...root.cpuHistory, root.cpu].slice(-root.historySize);
-                root.memHistory = [...root.memHistory, root.mem].slice(-root.historySize);
-            } else if (root.cpuHistory.length) {
-                root.cpuHistory = [];
-                root.memHistory = [];
-            }
-        }
+    // Each sample reloads the files; the numbers update when the new text arrives.
+    function sample() {
+        stat.reload();
+        meminfo.reload();
+        if (root.tempPath) tempFile.reload();
     }
 }

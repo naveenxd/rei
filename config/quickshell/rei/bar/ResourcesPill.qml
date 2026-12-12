@@ -9,12 +9,14 @@ import qs.services
 // (Prefs.resourceGraphs).
 Pill {
     id: pill
-    padding: 10
-    rowSpacing: 8
+    padding: 12
+    rowSpacing: 0 // items space themselves around their dividers
     color: hovered ? Theme.surface : Theme.layer1
 
     function gib(kib) { return (kib / 1048576).toFixed(1); }
     function hot(v) { return v > 0.9; }
+    // md-pulse, md-memory (chip), md-swap_horizontal, fa-hdd (as in end-4's resources)
+    readonly property var glyphs: ({ cpu: 0xf0430, ram: 0xf035b, swap: 0xf04e1, disk: 0xf0a0 })
 
     // Bar items (Settings › Appearance › Bar); the popup always shows everything.
     readonly property var items: [
@@ -51,12 +53,18 @@ Pill {
             readonly property real value: ({ cpu: Resources.cpu, ram: Resources.mem, swap: Resources.swap, disk: pill.disk })[modelData] || 0 // NaN before the first sample
             readonly property color tint: pill.hot(value) ? Theme.error
                 : ({ cpu: Theme.tertiary, ram: Theme.primary, swap: Theme.secondary, disk: Theme.secondary })[modelData]
-            spacing: 8
-            Rectangle { visible: item.index > 0; implicitWidth: 1; implicitHeight: 14; color: Theme.outlineVariant }
+            spacing: 6
+            Rectangle {
+                visible: item.index > 0
+                implicitWidth: 1
+                implicitHeight: 14
+                color: Theme.outlineVariant
+                Layout.leftMargin: 6
+                Layout.rightMargin: 6
+            }
             BarText {
                 visible: !(item.modelData === "cpu" && Prefs.resourceGraphs)
-                // md-memory (chip), md-chip (memory stick), md-swap_horizontal, fa-hdd
-                text: String.fromCodePoint(({ cpu: 0xf035b, ram: 0xf061a, swap: 0xf04e1, disk: 0xf0a0 })[item.modelData])
+                text: String.fromCodePoint(pill.glyphs[item.modelData])
                 font.pixelSize: 14
                 color: item.tint
             }
@@ -75,7 +83,6 @@ Pill {
             BarText {
                 text: item.modelData === "ram" ? pill.gib(Resources.memUsed) + "G" : Math.round(item.value * 100) + "%"
                 font.bold: item.modelData === "cpu"
-                Layout.preferredWidth: item.modelData === "ram" ? -1 : 30
                 color: pill.hot(item.value) ? Theme.error : Theme.fg
             }
         }
@@ -131,11 +138,14 @@ Pill {
                 property string label
                 property string detail
                 property real value
+                property int glyph
                 spacing: 5
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 RowLayout {
                     Layout.fillWidth: true
+                    spacing: 6
+                    BarText { text: String.fromCodePoint(m.glyph); font.pixelSize: 13; color: Theme.fgVariant }
                     BarText { text: m.label; font.bold: true; font.pixelSize: 12; Layout.fillWidth: true }
                     BarText { text: Math.round(m.value * 100) + "%"; font.pixelSize: 12; color: pill.hot(m.value) ? Theme.error : Theme.fg }
                 }
@@ -160,11 +170,13 @@ Pill {
                 spacing: 16
                 Meter {
                     label: "CPU"
+                    glyph: pill.glyphs.cpu
                     value: Resources.cpu
                     detail: isNaN(Resources.temp) ? "" : Math.round(Resources.temp) + " °C"
                 }
                 Meter {
                     label: "Memory"
+                    glyph: pill.glyphs.ram
                     value: Resources.mem
                     detail: pill.gib(Resources.memUsed) + " / " + pill.gib(Resources.memTotal) + " GB"
                 }
@@ -191,10 +203,11 @@ Pill {
                 Meter {
                     visible: Resources.swapTotal > 0
                     label: "Swap"
+                    glyph: pill.glyphs.swap
                     value: Resources.swap
                     detail: pill.gib(Resources.swapUsed) + " / " + pill.gib(Resources.swapTotal) + " GB"
                 }
-                Meter { label: "Disk"; value: mon.disk; detail: mon.diskDetail }
+                Meter { label: "Disk"; glyph: pill.glyphs.disk; value: mon.disk; detail: mon.diskDetail }
             }
         }
     }
