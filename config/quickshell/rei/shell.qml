@@ -7,6 +7,7 @@ import qs.bar
 import qs.osd
 import qs.notifs
 import qs.control
+import qs.launcher
 
 ShellRoot {
     Variants {
@@ -25,6 +26,18 @@ ShellRoot {
     LazyLoader {
         active: ShellState.settingsOpen
         SettingsModal {}
+    }
+    LazyLoader {
+        active: ShellState.launcherMode !== ""
+        LauncherModal {}
+    }
+
+    // qs -c rei ipc call launcher apps | clipboard | emoji   (calling the open mode again closes it)
+    IpcHandler {
+        target: "launcher"
+        function apps(): void { ShellState.toggleLauncher("apps"); }
+        function clipboard(): void { ShellState.toggleLauncher("clipboard"); }
+        function emoji(): void { ShellState.toggleLauncher("emoji"); }
     }
 
     // qs -c rei ipc call control toggle

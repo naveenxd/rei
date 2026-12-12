@@ -13,10 +13,10 @@ local grimMonitor = "grim -o \"$(hyprctl activeworkspace -j | jq -r '.monitor')\
 
 ------------------------------------------------------------------ Shell
 --| SUPER (tap) | Shell: App launcher
-hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd("pkill fuzzel || fuzzel"), { release = true })
-hl.bind("SUPER + SUPER_R", hl.dsp.exec_cmd("pkill fuzzel || fuzzel"), { release = true })
+hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd(qs .. "launcher apps"), { release = true })
+hl.bind("SUPER + SUPER_R", hl.dsp.exec_cmd(qs .. "launcher apps"), { release = true })
 --| SUPER + Space | Shell: App launcher
-hl.bind("SUPER + Space", hl.dsp.exec_cmd("pkill fuzzel || fuzzel"))
+hl.bind("SUPER + Space", hl.dsp.exec_cmd(qs .. "launcher apps"))
 --| SUPER + A | Shell: Control Center
 hl.bind("SUPER + A", hl.dsp.exec_cmd(qs .. "control toggle"))
 --| SUPER + N | Shell: Control Center
@@ -32,15 +32,15 @@ hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qs .. "settings wallpapers"))
 --| CTRL + SUPER + R | Shell: Restart rei shell
 hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("pkill -x qs; qs -c rei"))
 --| CTRL + ALT + Delete | Shell: Session menu
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("pkill wlogout || wlogout -p layer-shell"))
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("pkill wlogout || wlogout -p layer-shell -b 5 -T 380 -B 380"))
 --| CTRL + SHIFT + ALT + Delete | Shell: Exit Hyprland
 hl.bind("CTRL + SHIFT + ALT + Delete", hl.dsp.exit())
 
 ------------------------------------------------------------------ Utilities
 --| SUPER + V | Utilities: Clipboard history
-hl.bind("SUPER + V", hl.dsp.exec_cmd("pkill fuzzel || cliphist list | fuzzel --match-mode fzf --dmenu | cliphist decode | wl-copy"))
+hl.bind("SUPER + V", hl.dsp.exec_cmd(qs .. "launcher clipboard"))
 --| SUPER + . | Utilities: Emoji picker
-hl.bind("SUPER + Period", hl.dsp.exec_cmd("pkill fuzzel || ~/.config/hypr/scripts/fuzzel-emoji.sh copy"))
+hl.bind("SUPER + Period", hl.dsp.exec_cmd(qs .. "launcher emoji"))
 --| SUPER + SHIFT + S | Utilities: Screen snip >> clipboard
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("pidof slurp || hyprshot --freeze --clipboard-only --mode region --silent"))
 --| SUPER + SHIFT + X | Utilities: Text recognition (OCR) >> clipboard

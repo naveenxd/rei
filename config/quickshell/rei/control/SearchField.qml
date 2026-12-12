@@ -6,6 +6,8 @@ Rectangle {
     id: root
     property alias text: input.text
     property string placeholder: "Search"
+    // Every key press, before the input handles it; set event.accepted to consume.
+    signal keyPressed(var event)
 
     implicitHeight: 36
     radius: 18
@@ -27,6 +29,7 @@ Rectangle {
         font.pixelSize: Theme.fontSize
         clip: true
         focus: true
+        Keys.onPressed: event => root.keyPressed(event)
         BarText {
             visible: !input.text
             text: root.placeholder
