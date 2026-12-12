@@ -1,0 +1,118 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs
+import qs.bar
+
+// Loaded only while ShellState.settingsOpen (see shell.qml). Only the visible tab exists.
+PanelWindow {
+    id: win
+    property int tab: ShellState.settingsTab
+    readonly property var tabs: [
+        { glyph: 0xf02e9, label: "Wallpapers" },  // md-image
+        { glyph: 0xf03d8, label: "Appearance" },  // md-palette
+        { glyph: 0xf030c, label: "Keybindings" }  // md-keyboard
+    ]
+
+    implicitWidth: 880
+    implicitHeight: 580
+    exclusionMode: ExclusionMode.Ignore
+    color: "transparent"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "rei-settings"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+    HyprlandFocusGrab {
+        active: true
+        windows: [win]
+        onCleared: ShellState.settingsOpen = false
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: 24
+        color: Theme.bg
+        border.width: 1
+        border.color: Theme.surfaceAlt
+        focus: true
+        Keys.onEscapePressed: ShellState.settingsOpen = false
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 16
+
+            ColumnLayout {
+                Layout.preferredWidth: 180
+                Layout.fillWidth: false
+                Layout.fillHeight: true
+                spacing: 6
+
+                BarText {
+                    text: "Settings"
+                    font.pixelSize: 18
+                    font.bold: true
+                    Layout.bottomMargin: 10
+                    Layout.leftMargin: 8
+                }
+
+                Repeater {
+                    model: win.tabs
+                    Rectangle {
+                        id: tabBtn
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: win.tab === index
+                        Layout.fillWidth: true
+                        implicitHeight: 40
+                        radius: 20
+                        color: current ? Theme.primary : "transparent"
+                        Behavior on color { ColorAnimation { duration: Theme.anim } }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            spacing: 10
+                            BarText {
+                                text: String.fromCodePoint(tabBtn.modelData.glyph)
+                                font.pixelSize: 16
+                                color: tabBtn.current ? Theme.fgOnPrimary : Theme.fg
+                            }
+                            BarText {
+                                Layout.fillWidth: true
+                                text: tabBtn.modelData.label
+                                color: tabBtn.current ? Theme.fgOnPrimary : Theme.fg
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.tab = tabBtn.index
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                BarText {
+                    Layout.leftMargin: 8
+                    text: "Esc to close"
+                    color: Theme.outline
+                    font.pixelSize: 11
+                }
+            }
+
+            Loader {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                sourceComponent: [wallpapers, appearance, keybinds][win.tab]
+            }
+        }
+    }
+
+    Component { id: wallpapers; WallpaperTab {} }
+    Component { id: appearance; AppearanceTab {} }
+    Component { id: keybinds; KeybindsTab {} }
+}
