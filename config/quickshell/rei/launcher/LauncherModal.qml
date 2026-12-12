@@ -48,6 +48,21 @@ PanelWindow {
         return q ? list.filter(l => l.toLowerCase().includes(q)) : list;
     }
 
+    // Selected clipboard image: thumbnail made out of process (cliphist decode | magick), cached by entry.
+    readonly property string currentClip: mode === "clipboard" ? (results[list.currentIndex] ?? "") : ""
+    readonly property bool clipIsImage: /\[\[ binary data .* (png|jpe?g|webp|gif|bmp) \d+x\d+ \]\]$/.test(currentClip)
+    property string clipThumb: ""
+    readonly property string clipTarget: clipIsImage ? Quickshell.env("HOME") + "/.cache/rei/clip/" + Qt.md5(currentClip) + ".jpg" : ""
+    onClipTargetChanged: { clipThumb = ""; makeThumb(); }
+    function makeThumb() {
+        // One at a time; a selection change while running is picked up in onExited.
+        if (!clipTarget || thumbProc.running) return;
+        thumbProc.target = clipTarget;
+        thumbProc.command = ["sh", "-c", 'mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | magick - -thumbnail "400x400>" "$2"',
+            "sh", currentClip, clipTarget];
+        thumbProc.running = true;
+    }
+
     function close() { ShellState.launcherMode = ""; }
 
     function activate(index) {
@@ -79,6 +94,14 @@ PanelWindow {
         command: ["cliphist", "list"]
         stdout: StdioCollector { onStreamFinished: win.clips = text.split("\n").filter(Boolean) }
     }
+    Process {
+        id: thumbProc
+        property string target
+        onExited: code => {
+            if (target !== win.clipTarget) win.makeThumb();
+            else if (code === 0) win.clipThumb = "file://" + target;
+        }
+    }
     FileView {
         path: win.mode === "emoji" ? Quickshell.shellDir + "/launcher/emoji.txt" : ""
         onLoaded: win.emojis = text().split("\n").filter(Boolean)
@@ -87,7 +110,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         radius: 24
-        color: Theme.glass
+        color: Theme.bg
         border.width: 1
         border.color: Theme.surfaceAlt
 
@@ -126,7 +149,10 @@ PanelWindow {
                 Pill {
                     visible: win.mode === "clipboard" && win.clips.length > 0
                     interactive: true
-                    onClicked: { Quickshell.execDetached(["cliphist", "wipe"]); win.clips = []; }
+                    onClicked: {
+                        Quickshell.execDetached(["sh", "-c", "cliphist wipe; rm -rf \"$HOME/.cache/rei/clip\""]);
+                        win.clips = [];
+                    }
                     BarText {
                         text: String.fromCodePoint(0xf05e9) + "  Wipe history" // md-delete_sweep
                         color: Theme.primary
@@ -150,66 +176,96 @@ PanelWindow {
                 }
             }
 
-            ListView {
-                id: list
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                clip: true
-                spacing: 2
-                boundsBehavior: Flickable.StopAtBounds
-                highlightMoveDuration: 0
-                model: win.results
+                spacing: 10
 
-                delegate: Rectangle {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    readonly property bool isApp: win.mode === "apps"
+                ListView {
+                    id: list
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 2
+                    boundsBehavior: Flickable.StopAtBounds
+                    highlightMoveDuration: 0
+                    model: win.results
 
-                    width: ListView.view.width
-                    height: 40
-                    radius: 12
-                    color: ListView.isCurrentItem ? Theme.surfaceAlt : "transparent"
+                    delegate: Rectangle {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        readonly property bool isApp: win.mode === "apps"
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 12
+                        width: ListView.view.width
+                        height: 40
+                        radius: 12
+                        color: ListView.isCurrentItem ? Theme.surfaceAlt : "transparent"
 
-                        IconImage {
-                            visible: row.isApp
-                            implicitSize: 24
-                            source: !row.isApp ? "" : row.modelData.icon.startsWith("/") ? "file://" + row.modelData.icon
-                                : Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 12
+
+                            IconImage {
+                                visible: row.isApp
+                                implicitSize: 24
+                                source: !row.isApp ? "" : row.modelData.icon.startsWith("/") ? "file://" + row.modelData.icon
+                                    : Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                            }
+                            BarText {
+                                visible: win.mode === "emoji"
+                                text: win.mode === "emoji" ? row.modelData.split(" ")[0] : ""
+                                font.pixelSize: 20
+                            }
+                            BarText {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                                text: row.isApp ? row.modelData.name
+                                    : win.mode === "clipboard" ? row.modelData.slice(row.modelData.indexOf("\t") + 1)
+                                    : row.modelData.slice(row.modelData.indexOf(" ") + 1)
+                            }
+                            BarText {
+                                visible: row.isApp && text !== ""
+                                text: row.isApp ? row.modelData.genericName : ""
+                                color: Theme.outline
+                                font.pixelSize: 11
+                            }
                         }
-                        BarText {
-                            visible: win.mode === "emoji"
-                            text: win.mode === "emoji" ? row.modelData.split(" ")[0] : ""
-                            font.pixelSize: 20
-                        }
-                        BarText {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                            text: row.isApp ? row.modelData.name
-                                : win.mode === "clipboard" ? row.modelData.slice(row.modelData.indexOf("\t") + 1)
-                                : row.modelData.slice(row.modelData.indexOf(" ") + 1)
-                        }
-                        BarText {
-                            visible: row.isApp && text !== ""
-                            text: row.isApp ? row.modelData.genericName : ""
-                            color: Theme.outline
-                            font.pixelSize: 11
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: list.currentIndex = row.index
+                            onClicked: win.activate(row.index)
                         }
                     }
+                }
 
-                    MouseArea {
+                Rectangle {
+                    visible: win.clipIsImage
+                    Layout.preferredWidth: 220
+                    Layout.fillHeight: true
+                    radius: 12
+                    color: Theme.surface
+
+                    Image {
                         anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: list.currentIndex = row.index
-                        onClicked: win.activate(row.index)
+                        anchors.margins: 8
+                        source: win.clipThumb
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        cache: false
+                        sourceSize.width: 204
+                    }
+                    BarText {
+                        anchors.centerIn: parent
+                        visible: win.clipThumb === ""
+                        text: "Loading…"
+                        color: Theme.outline
                     }
                 }
             }
