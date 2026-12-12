@@ -1,24 +1,52 @@
 #!/usr/bin/env bash
-# wallpaper.sh IMAGE      Set the wallpaper, retheme everything (matugen), remember it.
-# wallpaper.sh --restore  Re-apply the remembered wallpaper (autostart). The palette is already cached.
+# wallpaper.sh IMAGE             Set the wallpaper, retheme everything (matugen), remember it.
+# wallpaper.sh --restore         Re-apply the remembered wallpaper (autostart). No retheme.
+# wallpaper.sh --mode dark|light Switch the color mode and retheme from the current wallpaper.
+# wallpaper.sh --scheme TYPE     Switch the matugen scheme (scheme-content, scheme-tonal-spot, ...) and retheme.
+# wallpaper.sh --palette         Generate a palette without a wallpaper (first boot fallback).
 # Backend: first available of awww, swww, hyprpaper, swaybg. Its daemon is started if needed.
 set -euo pipefail
-state="$HOME/.cache/rei/current_wallpaper"
-mkdir -p "$HOME/.cache/rei"
+cache="$HOME/.cache/rei"
+state="$cache/current_wallpaper"
+mkdir -p "$cache"
+mode="$(cat "$cache/mode" 2>/dev/null || echo dark)"
+scheme="$(cat "$cache/scheme" 2>/dev/null || echo scheme-content)"
 
-if [ "${1:-}" = "--restore" ]; then
-    [ -s "$state" ] || exit 0
-    img="$(cat "$state")"
-    [ -f "$img" ] || exit 0
-    retheme=false
-else
-    [ -f "${1:-}" ] || { echo "usage: wallpaper.sh IMAGE | --restore" >&2; exit 1; }
-    img="$(realpath "$1")"
-    retheme=true
-fi
+retheme() { # retheme IMAGE-or-empty
+    if [ -n "$1" ]; then
+        matugen image "$1" -t "$scheme" -m "$mode" --source-color-index 0 -q
+    else
+        matugen color hex "#cba6f7" -t "$scheme" -m "$mode" -q
+    fi
+}
+
+case "${1:-}" in
+    --palette) retheme ""; exit 0 ;;
+    --mode)
+        [[ "${2:-}" =~ ^(dark|light)$ ]] || { echo "usage: wallpaper.sh --mode dark|light" >&2; exit 1; }
+        mode="$2"; printf '%s\n' "$mode" > "$cache/mode"
+        img="$(cat "$state" 2>/dev/null || true)"
+        [ -f "$img" ] && retheme "$img" || retheme ""
+        exit 0 ;;
+    --scheme)
+        [[ "${2:-}" =~ ^scheme-[a-z-]+$ ]] || { echo "usage: wallpaper.sh --scheme scheme-NAME" >&2; exit 1; }
+        scheme="$2"; printf '%s\n' "$scheme" > "$cache/scheme"
+        img="$(cat "$state" 2>/dev/null || true)"
+        [ -f "$img" ] && retheme "$img" || retheme ""
+        exit 0 ;;
+    --restore)
+        [ -s "$state" ] || exit 0
+        img="$(cat "$state")"
+        [ -f "$img" ] || exit 0
+        do_retheme=false ;;
+    *)
+        [ -f "${1:-}" ] || { echo "usage: wallpaper.sh IMAGE | --restore | --mode dark|light | --palette" >&2; exit 1; }
+        img="$(realpath "$1")"
+        do_retheme=true ;;
+esac
 
 daemon() { # daemon NAME [ARGS...]: start NAME detached unless it already runs
-    pgrep -x "$1" >/dev/null || { setsid -f "$@" >/dev/null 2>&1; sleep 0.5; }
+    pgrep -u "$USER" -x "$1" >/dev/null || { setsid -f "$@" >/dev/null 2>&1; sleep 0.5; }
 }
 
 if command -v awww >/dev/null; then
@@ -32,7 +60,7 @@ elif command -v hyprpaper >/dev/null; then
     hyprctl hyprpaper wallpaper ",$img" >/dev/null
 elif command -v swaybg >/dev/null; then
     # Start the new one before killing the old one, so there is no blank frame.
-    old="$(pgrep -x swaybg || true)"
+    old="$(pgrep -u "$USER" -x swaybg || true)"
     setsid -f swaybg -m fill -i "$img" >/dev/null 2>&1
     sleep 0.3
     [ -n "$old" ] && kill $old
@@ -41,6 +69,5 @@ else
 fi
 
 printf '%s\n' "$img" > "$state"
-if $retheme; then
-    matugen image "$img" -m dark --source-color-index 0 -q
-fi
+ln -sfn "$img" "$cache/lock-wallpaper" # hyprlock background
+if $do_retheme; then retheme "$img"; fi

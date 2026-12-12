@@ -1,5 +1,5 @@
 # rei theming: `matugen image <wallpaper> -m dark --source-color-index 0`
-# (run by wallpaper.sh). Outputs land in ~/.cache/rei, except kitty's theme.conf (gitignored).
+# (run by wallpaper.sh). All outputs land in ~/.cache/rei (per user), never in the repo.
 [config]
 version_check = false
 
@@ -30,10 +30,16 @@ post_hook = 'hyprctl reload >/dev/null'
 # Lands in the repo's config/kitty (gitignored) so kitty.conf can include it relatively.
 [templates.kitty]
 input_path = '~/.config/matugen/templates/kitty-theme.conf'
-output_path = '~/.config/kitty/theme.conf'
-post_hook = 'pkill -USR1 -x kitty || true'
+output_path = '~/.cache/rei/kitty-theme.conf'
+post_hook = 'pkill -u "$USER" -USR1 -x kitty || true'
 
 # Lands in the repo's config/wlogout (gitignored); style.css imports it.
 [templates.wlogout]
 input_path = '~/.config/matugen/templates/wlogout.css'
-output_path = '~/.config/wlogout/colors.css'
+output_path = '~/.cache/rei/wlogout-colors.css'
+# Full per-user stylesheet: generated colors + the repo style (wlogout runs with -C on it).
+post_hook = 'cat ~/.cache/rei/wlogout-colors.css ~/.config/wlogout/style.css > ~/.cache/rei/wlogout.css'
+
+[templates.hyprlock]
+input_path = '~/.config/matugen/templates/hyprlock-colors.conf'
+output_path = '~/.cache/rei/hyprlock-colors.conf'
