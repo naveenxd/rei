@@ -1,0 +1,34 @@
+# rei theming: `matugen image <wallpaper> -m dark --source-color-index 0`
+# (run by wallpaper.sh). Outputs land in ~/.cache/rei, except kitty's theme.conf (gitignored).
+[config]
+version_check = false
+
+# end-4's gruvbox terminal base, harmonized toward the wallpaper's primary color.
+[config.custom_colors]
+term_red = { color = "#CC241D", blend = true }
+term_green = { color = "#98971A", blend = true }
+term_yellow = { color = "#D79921", blend = true }
+term_blue = { color = "#458588", blend = true }
+term_magenta = { color = "#B16286", blend = true }
+term_cyan = { color = "#689D6A", blend = true }
+term_bright_red = { color = "#FB4934", blend = true }
+term_bright_green = { color = "#B8BB26", blend = true }
+term_bright_yellow = { color = "#FABD2F", blend = true }
+term_bright_blue = { color = "#83A598", blend = true }
+term_bright_magenta = { color = "#D3869B", blend = true }
+term_bright_cyan = { color = "#8EC07C", blend = true }
+
+[templates.rei]
+input_path = '~/.config/matugen/templates/colors.json'
+output_path = '~/.cache/rei/colors.json'
+
+[templates.hyprland]
+input_path = '~/.config/matugen/templates/hypr-colors.lua'
+output_path = '~/.cache/rei/hypr-colors.lua'
+post_hook = 'hyprctl reload >/dev/null'
+
+# Lands in the repo's config/kitty (gitignored) so kitty.conf can include it relatively.
+[templates.kitty]
+input_path = '~/.config/matugen/templates/kitty-theme.conf'
+output_path = '~/.config/kitty/theme.conf'
+post_hook = 'pkill -USR1 -x kitty || true'
