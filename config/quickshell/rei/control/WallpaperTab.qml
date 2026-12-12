@@ -28,10 +28,10 @@ ColumnLayout {
             }
         }
     }
-    Process {
-        running: true
-        command: ["readlink", "-f", Quickshell.env("HOME") + "/.cache/rei/wallpaper"]
-        stdout: StdioCollector { onStreamFinished: tab.current = text.trim() }
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/rei/current_wallpaper"
+        printErrors: false
+        onLoaded: tab.current = text().trim()
     }
 
     RowLayout {
@@ -44,54 +44,72 @@ ColumnLayout {
         }
     }
 
-    GridView {
-        id: grid
+    Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        clip: true
-        cellWidth: Math.floor(width / 4)
-        cellHeight: Math.round(cellWidth * 9 / 16)
-        boundsBehavior: Flickable.StopAtBounds
-        model: tab.shown
 
-        delegate: Item {
-            required property string modelData
-            width: grid.cellWidth
-            height: grid.cellHeight
+        GridView {
+            id: grid
+            anchors.fill: parent
+            clip: true
+            cellWidth: Math.floor(width / 4)
+            cellHeight: Math.round(cellWidth * 9 / 16)
+            boundsBehavior: Flickable.StopAtBounds
+            model: tab.shown
 
-            // Plain Image: clipping shapes need shaders, which the software renderer skips.
-            Image {
-                anchors.fill: parent
-                anchors.margins: 4
-                source: "file://" + tab.thumbDir + Qt.md5(modelData) + ".jpg"
-                sourceSize: Qt.size(width, height)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: false
-            }
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 4
-                visible: modelData === tab.current
-                color: "transparent"
-                border.width: 3
-                border.color: Theme.primary
-            }
+            delegate: Item {
+                required property string modelData
+                width: grid.cellWidth
+                height: grid.cellHeight
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    tab.current = parent.modelData;
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.config/matugen/wallpaper.sh", parent.modelData]);
+                // Plain Image: clipping shapes need shaders, which the software renderer skips.
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    source: "file://" + tab.thumbDir + Qt.md5(modelData) + ".jpg"
+                    sourceSize: Qt.size(width, height)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    visible: modelData === tab.current
+                    color: "transparent"
+                    border.width: 3
+                    border.color: Theme.primary
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        tab.current = parent.modelData;
+                        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/matugen/wallpaper.sh", parent.modelData]);
+                    }
                 }
             }
         }
-    }
 
-    BarText {
-        visible: !tab.loading && tab.files.length === 0
-        text: "No images in " + tab.dir
-        color: Theme.outline
+        // Loading / empty state, centered where the grid would be.
+        ColumnLayout {
+            anchors.centerIn: parent
+            visible: tab.loading || tab.files.length === 0
+            spacing: 8
+            BarText {
+                Layout.alignment: Qt.AlignHCenter
+                text: tab.loading ? "Generating thumbnails…" : "No wallpapers found in " + tab.dir
+                font.pixelSize: 14
+                font.bold: true
+            }
+            BarText {
+                Layout.alignment: Qt.AlignHCenter
+                visible: !tab.loading
+                text: "Add .jpg / .png / .webp images there, or link an existing folder:\nln -s /path/to/wallpapers ~/Pictures/Wallpapers"
+                horizontalAlignment: Text.AlignHCenter
+                color: Theme.outline
+            }
+        }
     }
 }
