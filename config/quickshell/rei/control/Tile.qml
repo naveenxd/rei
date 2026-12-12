@@ -7,7 +7,7 @@ import qs.bar
 // detail view (moreClicked) and only the icon toggles.
 Rectangle {
     id: t
-    property int glyph: 0
+    property string icon   // Material Symbols name
     property string label: ""
     property bool active: false
     property bool more: false
@@ -32,10 +32,11 @@ Rectangle {
             radius: 17
             color: t.active ? Theme.primary : Theme.surfaceAlt
             Behavior on color { ColorAnimation { duration: Theme.anim } }
-            BarText {
+            Symbol {
                 anchors.centerIn: parent
-                text: String.fromCodePoint(t.glyph)
-                font.pixelSize: 18
+                icon: t.icon
+                fill: t.active
+                font.pixelSize: 20
                 color: t.active ? Theme.fgOnPrimary : Theme.fg
             }
             MouseArea {
@@ -52,10 +53,10 @@ Rectangle {
             elide: Text.ElideRight
             color: t.active ? Theme.fgOnPrimaryContainer : Theme.fg
         }
-        BarText {
+        Symbol {
             visible: t.more
-            text: String.fromCodePoint(0xf0142) // md-chevron_right
-            font.pixelSize: 16
+            icon: "chevron_right"
+            font.pixelSize: 20
             color: t.active ? Theme.fgOnPrimaryContainer : Theme.fgVariant
         }
     }

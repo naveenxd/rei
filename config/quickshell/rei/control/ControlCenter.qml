@@ -79,13 +79,13 @@ PanelWindow {
     // Round icon button for the header.
     component HeaderButton: Rectangle {
         id: hb
-        property int glyph
+        property string icon // Material Symbols name
         signal clicked()
         implicitWidth: 36
         implicitHeight: 36
         radius: 18
         color: hbArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-        BarText { anchors.centerIn: parent; text: String.fromCodePoint(hb.glyph); font.pixelSize: 16 }
+        Symbol { anchors.centerIn: parent; icon: hb.icon; font.pixelSize: 20 }
         MouseArea {
             id: hbArea
             anchors.fill: parent
@@ -129,10 +129,10 @@ PanelWindow {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                HeaderButton { glyph: 0xf0493; onClicked: ShellState.openSettings() }               // md-cog
-                HeaderButton { glyph: 0xf033e; onClicked: win.run(["loginctl", "lock-session"]) }   // md-lock
-                HeaderButton {                                                                      // md-power
-                    glyph: 0xf0425
+                HeaderButton { icon: "settings"; onClicked: ShellState.openSettings() }
+                HeaderButton { icon: "lock"; onClicked: win.run(["loginctl", "lock-session"]) }
+                HeaderButton {
+                    icon: "power_settings_new"
                     onClicked: win.run([Quickshell.env("HOME") + "/.config/wlogout/menu.sh"])
                 }
             }
@@ -148,7 +148,7 @@ PanelWindow {
                 columnSpacing: 8
 
                 Tile {
-                    glyph: Networking.wifiEnabled ? 0xf05a9 : 0xf05aa
+                    icon: !Networking.wifiEnabled ? "wifi_off" : !win.wifiNet ? "wifi_find" : ["network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "wifi"][Math.min(3, Math.floor(win.wifiNet.signalStrength * 4))]
                     label: win.wifiNet?.name ?? "Wi-Fi"
                     active: Networking.wifiEnabled
                     more: true
@@ -157,7 +157,7 @@ PanelWindow {
                 }
                 Tile {
                     readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
-                    glyph: win.bt?.enabled ? 0xf00af : 0xf00b2
+                    icon: !win.bt?.enabled ? "bluetooth_disabled" : connected ? "bluetooth_connected" : "bluetooth"
                     label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
                     active: win.bt?.enabled ?? false
                     more: true
@@ -165,7 +165,7 @@ PanelWindow {
                     onClicked: if (win.bt) win.bt.enabled = !win.bt.enabled
                 }
                 Tile {
-                    glyph: 0xf0582 // md-vpn
+                    icon: win.vpnOn ? "vpn_lock" : "vpn_key"
                     label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
                     active: win.vpnOn
                     onClicked: {
@@ -175,13 +175,13 @@ PanelWindow {
                     }
                 }
                 Tile {
-                    glyph: 0xf0176 // md-coffee
+                    icon: "coffee"
                     label: "Stay awake"
                     active: Caffeine.active
                     onClicked: Caffeine.active = !Caffeine.active
                 }
                 Tile {
-                    glyph: 0xf0594
+                    icon: "bedtime"
                     label: "Night Light"
                     active: win.nightLight
                     onClicked: {
@@ -191,7 +191,7 @@ PanelWindow {
                     }
                 }
                 Tile {
-                    glyph: NotificationManager.dndEnabled ? 0xf009b : 0xf009a
+                    icon: NotificationManager.dndEnabled ? "do_not_disturb_on" : "notifications"
                     label: "Do Not Disturb"
                     active: NotificationManager.dndEnabled
                     onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
@@ -202,9 +202,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 current: PowerProfiles.profile
                 options: [
-                    { value: PowerProfile.PowerSaver, label: "Saver", glyph: 0xf032a },  // md-leaf
-                    { value: PowerProfile.Balanced, label: "Balanced", glyph: 0xf05d1 }, // md-scale_balance
-                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", glyph: 0xf04c5 }] : []) // md-speedometer
+                    { value: PowerProfile.PowerSaver, label: "Saver", icon: "eco" },
+                    { value: PowerProfile.Balanced, label: "Balanced", icon: "balance" },
+                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", icon: "speed" }] : [])
                 ]
                 onSelected: v => PowerProfiles.profile = v
             }
@@ -213,10 +213,11 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                BarText {
+                Symbol {
                     readonly property real v: win.sink?.audio?.volume ?? 0
-                    text: String.fromCodePoint(win.sink?.audio?.muted ? 0xf0581 : v < 0.34 ? 0xf057f : v < 0.67 ? 0xf0580 : 0xf057e)
-                    font.pixelSize: 18
+                    icon: win.sink?.audio?.muted ? "volume_off" : v < 0.34 ? "volume_mute" : v < 0.67 ? "volume_down" : "volume_up"
+                    fill: true
+                    font.pixelSize: 22
                     Layout.preferredWidth: 22
                     MouseArea {
                         anchors.fill: parent
@@ -239,9 +240,10 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 12
                 visible: Brightness.device !== ""
-                BarText {
-                    text: String.fromCodePoint(0xf00e0)
-                    font.pixelSize: 18
+                Symbol {
+                    icon: "brightness_6"
+                    fill: true
+                    font.pixelSize: 22
                     Layout.preferredWidth: 22
                 }
                 Slider {

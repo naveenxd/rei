@@ -53,16 +53,16 @@ Rectangle {
         }
 
         Repeater {
-            // md-skip_previous, md-play / md-pause, md-skip_next
             model: [
-                { glyph: 0xf04ae, act: () => card.player.previous(), ok: () => card.player?.canGoPrevious },
-                { glyph: -1, act: () => card.player.togglePlaying(), ok: () => card.player?.canTogglePlaying },
-                { glyph: 0xf04ad, act: () => card.player.next(), ok: () => card.player?.canGoNext }
+                { icon: "skip_previous", act: () => card.player.previous(), ok: () => card.player?.canGoPrevious },
+                { icon: "", act: () => card.player.togglePlaying(), ok: () => card.player?.canTogglePlaying },
+                { icon: "skip_next", act: () => card.player.next(), ok: () => card.player?.canGoNext }
             ]
-            BarText {
+            Symbol {
                 required property var modelData
-                text: String.fromCodePoint(modelData.glyph < 0 ? (card.player?.isPlaying ? 0xf03e4 : 0xf040a) : modelData.glyph)
-                font.pixelSize: 22
+                icon: modelData.icon || (card.player?.isPlaying ? "pause_circle" : "play_circle")
+                fill: true
+                font.pixelSize: modelData.icon ? 26 : 34
                 opacity: modelData.ok() ? 1 : 0.4
                 MouseArea {
                     anchors.fill: parent
