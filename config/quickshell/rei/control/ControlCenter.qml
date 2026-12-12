@@ -17,9 +17,9 @@ PanelWindow {
     id: win
 
     anchors { top: true; right: true }
-    margins { top: 6; right: 8 }
+    margins { top: 4; right: 5 }
     exclusiveZone: 0
-    implicitWidth: 380
+    implicitWidth: 400
     implicitHeight: panel.implicitHeight
     color: "transparent"
     WlrLayershell.namespace: "rei-control"
@@ -40,7 +40,9 @@ PanelWindow {
     property string vpn: "none" // "<backend> on|off" from scripts/vpn.sh
     readonly property bool vpnOn: vpn.endsWith(" on")
 
-    function openApp(cmd) {
+    property string view: "" // "", "wifi", "bt": detail views replace the main page
+
+    function run(cmd) {
         Quickshell.execDetached(cmd);
         ShellState.closeControlCenter();
     }
@@ -65,45 +67,129 @@ PanelWindow {
     readonly property PwNode sink: Pipewire.defaultAudioSink
     PwObjectTracker { objects: [win.sink] }
 
+    FileView { id: hostFile; path: "/etc/hostname"; printErrors: false }
+
+    // Round icon button for the header.
+    component HeaderButton: Rectangle {
+        id: hb
+        property int glyph
+        signal clicked()
+        implicitWidth: 36
+        implicitHeight: 36
+        radius: 18
+        color: hbArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+        BarText { anchors.centerIn: parent; text: String.fromCodePoint(hb.glyph); font.pixelSize: 16 }
+        MouseArea {
+            id: hbArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: hb.clicked()
+        }
+    }
+
     Rectangle {
         id: panel
         width: parent.width
         implicitHeight: content.implicitHeight + 28
-        radius: 22
+        radius: Theme.rLarge
         color: Theme.bg
         border.width: 1
-        border.color: Theme.surfaceAlt
+        border.color: Theme.outlineVariant
         focus: true
-        Keys.onEscapePressed: ShellState.closeControlCenter()
+        Keys.onEscapePressed: win.view ? win.view = "" : ShellState.closeControlCenter()
 
         ColumnLayout {
             id: content
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
             spacing: 12
 
+            // --- Header: user@host and session buttons ---
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    BarText {
+                        text: Quickshell.env("USER")
+                        font.pixelSize: 15
+                        font.bold: true
+                    }
+                    BarText {
+                        text: hostFile.text().trim()
+                        font.pixelSize: 10
+                        color: Theme.fgVariant
+                    }
+                }
+                HeaderButton { glyph: 0xf0493; onClicked: ShellState.openSettings() }               // md-cog
+                HeaderButton { glyph: 0xf033e; onClicked: win.run(["loginctl", "lock-session"]) }   // md-lock
+                HeaderButton {                                                                      // md-power
+                    glyph: 0xf0425
+                    onClicked: win.run(["sh", "-c", "pkill -u \"$USER\" wlogout || wlogout -C \"$HOME/.cache/rei/wlogout.css\" -p layer-shell -b 5 -T 380 -B 380"])
+                }
+            }
+
+            Loader {
+                Layout.fillWidth: true
+                active: win.view === "wifi"
+                visible: active
+                sourceComponent: WifiView { device: win.wifiDev; onBack: win.view = "" }
+            }
+            Loader {
+                Layout.fillWidth: true
+                active: win.view === "bt"
+                visible: active
+                sourceComponent: BluetoothView { onBack: win.view = "" }
+            }
+
+            ColumnLayout {
+                visible: win.view === ""
+                Layout.fillWidth: true
+                spacing: 12
+
             GridLayout {
                 Layout.fillWidth: true
-                columns: 3
+                columns: 2
                 rowSpacing: 8
                 columnSpacing: 8
 
                 Tile {
                     glyph: Networking.wifiEnabled ? 0xf05a9 : 0xf05aa
                     label: "Wi-Fi"
-                    sub: win.wifiNet?.name ?? (Networking.wifiEnabled ? "On" : "Off")
+                    sub: win.wifiNet?.name ?? (Networking.wifiEnabled ? "Not connected" : "Off")
                     active: Networking.wifiEnabled
                     more: true
-                    onMoreClicked: win.openApp(["nm-connection-editor"])
+                    onMoreClicked: win.view = "wifi"
                     onClicked: Quickshell.execDetached(["nmcli", "radio", "wifi", Networking.wifiEnabled ? "off" : "on"])
                 }
                 Tile {
+                    readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
                     glyph: win.bt?.enabled ? 0xf00af : 0xf00b2
                     label: "Bluetooth"
-                    sub: win.bt ? (win.bt.enabled ? "On" : "Off") : "No adapter"
+                    sub: !win.bt ? "No adapter" : !win.bt.enabled ? "Off" : connected ? (connected.name || "Connected") : "On"
                     active: win.bt?.enabled ?? false
                     more: true
-                    onMoreClicked: win.openApp(["blueman-manager"])
-                    onClicked: Quickshell.execDetached(["bluetoothctl", "power", win.bt?.enabled ? "off" : "on"])
+                    onMoreClicked: win.view = "bt"
+                    onClicked: if (win.bt) win.bt.enabled = !win.bt.enabled
+                }
+                Tile {
+                    glyph: 0xf0582 // md-vpn
+                    label: "VPN"
+                    sub: win.vpn === "none" ? "Not installed" : win.vpn.split(" ")[0]
+                    active: win.vpnOn
+                    onClicked: {
+                        if (win.vpn === "none" || vpnProc.running) return;
+                        vpnProc.command = [Quickshell.shellDir + "/scripts/vpn.sh", "toggle"];
+                        vpnProc.running = true;
+                    }
+                }
+                Tile {
+                    glyph: 0xf0176 // md-coffee
+                    label: "Stay awake"
+                    sub: Caffeine.active ? "No idle or sleep" : "Off"
+                    active: Caffeine.active
+                    onClicked: Caffeine.active = !Caffeine.active
                 }
                 Tile {
                     glyph: 0xf0594
@@ -122,22 +208,6 @@ PanelWindow {
                     sub: NotificationManager.dndEnabled ? "On" : "Off"
                     active: NotificationManager.dndEnabled
                     onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
-                }
-                Tile {
-                    glyph: 0xf0582 // md-vpn
-                    label: "VPN"
-                    sub: win.vpn === "none" ? "Not installed" : win.vpn.split(" ")[0]
-                    active: win.vpnOn
-                    onClicked: {
-                        if (win.vpn === "none" || vpnProc.running) return;
-                        vpnProc.command = [Quickshell.shellDir + "/scripts/vpn.sh", "toggle"];
-                        vpnProc.running = true;
-                    }
-                }
-                Tile {
-                    glyph: 0xf0493 // md-cog
-                    label: "Settings"
-                    onClicked: ShellState.openSettings()
                 }
             }
 
@@ -251,6 +321,7 @@ PanelWindow {
                 boundsBehavior: Flickable.StopAtBounds
                 model: NotificationManager.history
                 delegate: HistoryItem {}
+            }
             }
         }
     }
