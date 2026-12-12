@@ -49,6 +49,10 @@ PanelWindow {
         Quickshell.execDetached(cmd);
         ShellState.closeControlCenter();
     }
+    // Reload Hyprland's config and restart the shell (shell.sh outlives this process).
+    function reloadAll() {
+        run(["sh", "-c", "hyprctl reload >/dev/null; exec \"$1\" --restart", "sh", Quickshell.shellDir + "/scripts/shell.sh"]);
+    }
 
     Process {
         running: true
@@ -79,7 +83,7 @@ PanelWindow {
     // Round icon button for the header.
     component HeaderButton: Rectangle {
         id: hb
-        property string icon // Material Symbols name
+        property string icon // Phosphor name (Icons.qml)
         signal clicked()
         implicitWidth: 36
         implicitHeight: 36
@@ -110,15 +114,16 @@ PanelWindow {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
             spacing: 12
 
-            // --- Header: user@host and session buttons ---
+            // --- Header: avatar, name@host and session buttons ---
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
+                Avatar { size: 40; Layout.rightMargin: 4 }
                 ColumnLayout {
                     Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                     spacing: 0
                     BarText {
-                        text: Quickshell.env("USER")
+                        text: Prefs.displayName || Quickshell.env("USER")
                         font.pixelSize: 15
                         font.bold: true
                     }
@@ -129,10 +134,11 @@ PanelWindow {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                HeaderButton { icon: "settings"; onClicked: ShellState.openSettings() }
+                HeaderButton { icon: "arrows-clockwise"; onClicked: win.reloadAll() } // Hyprland + shell
+                HeaderButton { icon: "gear-six"; onClicked: ShellState.openSettings() }
                 HeaderButton { icon: "lock"; onClicked: win.run(["loginctl", "lock-session"]) }
                 HeaderButton {
-                    icon: "power_settings_new"
+                    icon: "power"
                     onClicked: win.run([Quickshell.env("HOME") + "/.config/wlogout/menu.sh"])
                 }
             }
@@ -148,7 +154,7 @@ PanelWindow {
                 columnSpacing: 8
 
                 Tile {
-                    icon: !Networking.wifiEnabled ? "wifi_off" : !win.wifiNet ? "wifi_find" : ["network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "wifi"][Math.min(3, Math.floor(win.wifiNet.signalStrength * 4))]
+                    icon: !Networking.wifiEnabled ? "wifi-slash" : !win.wifiNet ? "wifi-none" : ["wifi-low", "wifi-medium", "wifi-high"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
                     label: win.wifiNet?.name ?? "Wi-Fi"
                     active: Networking.wifiEnabled
                     more: true
@@ -157,7 +163,7 @@ PanelWindow {
                 }
                 Tile {
                     readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
-                    icon: !win.bt?.enabled ? "bluetooth_disabled" : connected ? "bluetooth_connected" : "bluetooth"
+                    icon: !win.bt?.enabled ? "bluetooth-slash" : connected ? "bluetooth-connected" : "bluetooth"
                     label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
                     active: win.bt?.enabled ?? false
                     more: true
@@ -165,7 +171,7 @@ PanelWindow {
                     onClicked: if (win.bt) win.bt.enabled = !win.bt.enabled
                 }
                 Tile {
-                    icon: win.vpnOn ? "vpn_lock" : "vpn_key"
+                    icon: win.vpnOn ? "shield-check" : "shield"
                     label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
                     active: win.vpnOn
                     onClicked: {
@@ -181,7 +187,7 @@ PanelWindow {
                     onClicked: Caffeine.active = !Caffeine.active
                 }
                 Tile {
-                    icon: "bedtime"
+                    icon: "moon"
                     label: "Night Light"
                     active: win.nightLight
                     onClicked: {
@@ -191,7 +197,7 @@ PanelWindow {
                     }
                 }
                 Tile {
-                    icon: NotificationManager.dndEnabled ? "do_not_disturb_on" : "notifications"
+                    icon: NotificationManager.dndEnabled ? "bell-slash" : "bell"
                     label: "Do Not Disturb"
                     active: NotificationManager.dndEnabled
                     onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
@@ -202,9 +208,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 current: PowerProfiles.profile
                 options: [
-                    { value: PowerProfile.PowerSaver, label: "Saver", icon: "eco" },
-                    { value: PowerProfile.Balanced, label: "Balanced", icon: "balance" },
-                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", icon: "speed" }] : [])
+                    { value: PowerProfile.PowerSaver, label: "Saver", icon: "leaf" },
+                    { value: PowerProfile.Balanced, label: "Balanced", icon: "scales" },
+                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", icon: "gauge" }] : [])
                 ]
                 onSelected: v => PowerProfiles.profile = v
             }
@@ -215,7 +221,7 @@ PanelWindow {
                 spacing: 12
                 Symbol {
                     readonly property real v: win.sink?.audio?.volume ?? 0
-                    icon: win.sink?.audio?.muted ? "volume_off" : v < 0.34 ? "volume_mute" : v < 0.67 ? "volume_down" : "volume_up"
+                    icon: win.sink?.audio?.muted ? "speaker-slash" : v < 0.01 ? "speaker-none" : v < 0.5 ? "speaker-low" : "speaker-high"
                     fill: true
                     font.pixelSize: 22
                     Layout.preferredWidth: 22
@@ -241,7 +247,7 @@ PanelWindow {
                 spacing: 12
                 visible: Brightness.device !== ""
                 Symbol {
-                    icon: "brightness_6"
+                    icon: "sun"
                     fill: true
                     font.pixelSize: 22
                     Layout.preferredWidth: 22

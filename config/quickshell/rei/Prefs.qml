@@ -8,6 +8,13 @@ Singleton {
     id: root
     property alias resourceGraphs: adapter.resourceGraphs         // live graphs in the resources pill
     property alias notificationSounds: adapter.notificationSounds // sound on new notifications
+    property alias barResources: adapter.barResources // resources pill in the bar, and its items:
+    property alias barCpu: adapter.barCpu
+    property alias barRam: adapter.barRam
+    property alias barSwap: adapter.barSwap
+    property alias barDisk: adapter.barDisk
+    property alias displayName: adapter.displayName               // shown in the panel and lock screen ("" = $USER)
+    property int avatarVersion: 0 // bumped after scripts/avatar-set.sh, to reload the picture
 
     Process { running: true; command: ["mkdir", "-p", Quickshell.env("HOME") + "/.config/rei"] }
 
@@ -22,6 +29,12 @@ Singleton {
             id: adapter
             property bool resourceGraphs: false
             property bool notificationSounds: true
+            property string displayName: ""
+            property bool barResources: true
+            property bool barCpu: true
+            property bool barRam: true
+            property bool barSwap: false
+            property bool barDisk: false
         }
     }
 }

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs
 import qs.bar
+import qs.control
 
 // About: hero card and a tile grid of system information, gathered once when the page opens.
 Flickable {
@@ -80,6 +81,86 @@ Flickable {
             text: "About"
             font.pixelSize: 18
             font.bold: true
+        }
+
+        // Profile: picture and name, shown in the panel and on the lock screen
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 96
+            radius: Theme.rLarge
+            color: Theme.layer1
+            Process {
+                id: pick
+                command: [Quickshell.shellDir + "/scripts/avatar-set.sh"]
+                stdout: StdioCollector { onStreamFinished: if (text.trim() === "ok") Prefs.avatarVersion++ }
+                stderr: StdioCollector { onStreamFinished: pickError.text = text.trim() }
+            }
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 16
+                Avatar {
+                    size: 64
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { pickError.text = ""; pick.running = true; }
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    BarText { text: "Name"; color: Theme.fgVariant; font.pixelSize: 11 }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 34
+                        radius: Theme.rSmall
+                        color: Theme.surface
+                        border.width: nameInput.activeFocus ? 1 : 0
+                        border.color: Theme.primary
+                        TextInput {
+                            id: nameInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            verticalAlignment: TextInput.AlignVCenter
+                            text: Prefs.displayName
+                            color: Theme.fg
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            maximumLength: 40
+                            clip: true
+                            onEditingFinished: Prefs.displayName = text.trim()
+                            BarText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: !nameInput.text && !nameInput.activeFocus
+                                text: Quickshell.env("USER")
+                                color: Theme.outline
+                            }
+                        }
+                    }
+                    BarText {
+                        id: pickError
+                        visible: text !== ""
+                        color: Theme.error
+                        font.pixelSize: 11
+                    }
+                }
+                Rectangle {
+                    implicitWidth: picText.implicitWidth + 28
+                    implicitHeight: 36
+                    radius: 18
+                    color: picArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+                    BarText { id: picText; anchors.centerIn: parent; text: pick.running ? "Choosing…" : "Change picture" }
+                    MouseArea {
+                        id: picArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (!pick.running) { pickError.text = ""; pick.running = true; }
+                    }
+                }
+            }
         }
 
         // Hero
