@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 // Shared UI state. Panels load lazily while their flag is true.
 Singleton {
@@ -27,16 +28,36 @@ Singleton {
         running: true
         command: ["sh", "-c", "pgrep -u \"$USER\" -x wf-recorder >/dev/null || : > \"$HOME/.cache/rei/recording\""]
     }
+    property Item barPopup: null // the bar hover popup shown last (bar/BarPopup.qml)
     // Alt+Tab: open while Alt is held; `switcherSteps` counts Tab presses (negative = back).
     property bool switcherOpen: false
-    property Item barPopup: null // the bar hover popup shown last (bar/BarPopup.qml)
     property int switcherSteps: 0
     // Set on Alt release; the switcher commits once it has loaded its window list.
     property bool switcherCommitPending: false
+    property bool altDown: false // from the altHeld global shortcut (keybinds.lua)
+    function switcherStep(d: int): void {
+        switcherSteps += d;
+        switcherOpen = true;
+        // Alt not seen as held (shell restarted while holding it): act as a quick tap.
+        if (!altDown) switcherCommitPending = true;
+    }
     function closeSwitcher(): void {
         switcherOpen = false;
         switcherSteps = 0;
         switcherCommitPending = false;
+    }
+    // Focus a window once the switcher is gone: while its layer holds the keyboard, Hyprland would
+    // hand focus back to the previous window as the layer closes.
+    function switcherFocus(address: string): void {
+        closeSwitcher();
+        focusAfterSwitcher.address = address;
+        focusAfterSwitcher.restart();
+    }
+    Timer {
+        id: focusAfterSwitcher
+        property string address
+        interval: 50
+        onTriggered: Hyprland.dispatch(`hl.dsp.focus({ window = "address:${address}" })`)
     }
     // A click outside the Control Center closes it on press; if that click was the bar
     // button, its own toggle would reopen it. Ignore toggles right after a close.

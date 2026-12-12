@@ -132,36 +132,15 @@ end
 hl.bind("SUPER + BracketLeft", hl.dsp.focus({ direction = "l" }))
 hl.bind("SUPER + BracketRight", hl.dsp.focus({ direction = "r" }))
 --| ALT + Tab | Window: Switch windows across workspaces (hold Alt, Tab again for next)
-hl.bind("ALT + Tab", function()
-    hl.dispatch(hl.dsp.global("quickshell:switcherNext"))
-    hl.dispatch(hl.dsp.submap("switcher"))
-end)
+hl.bind("ALT + Tab", hl.dsp.global("quickshell:switcherNext"))
 --| ALT + SHIFT + Tab | Window: Switch windows, backwards
-hl.bind("ALT + SHIFT + Tab", function()
-    hl.dispatch(hl.dsp.global("quickshell:switcherPrev"))
-    hl.dispatch(hl.dsp.submap("switcher"))
-end)
--- While the switcher is open: Tab moves, releasing Alt picks, Escape cancels. Global shortcuts reach
--- Quickshell in key order over Hyprland's socket; spawning `qs ipc` per key could reorder a fast tap.
-hl.define_submap("switcher", function()
-    hl.bind("ALT + Tab", hl.dsp.global("quickshell:switcherNext"))
-    hl.bind("ALT + SHIFT + Tab", hl.dsp.global("quickshell:switcherPrev"))
-    -- Plain release binds fire only when Alt was tapped alone; ignore_mods + transparent fire after Tab too.
-    for _, alt in ipairs({ "ALT_L", "ALT_R" }) do
-        hl.bind(alt, function()
-            hl.dispatch(hl.dsp.global("quickshell:switcherCommit"))
-            hl.dispatch(hl.dsp.submap("reset"))
-        end, { ignore_mods = true, transparent = true, release = true })
-    end
-    hl.bind("ALT + Escape", function()
-        hl.dispatch(hl.dsp.global("quickshell:switcherCancel"))
-        hl.dispatch(hl.dsp.submap("reset"))
-    end)
-    hl.bind("Escape", function()
-        hl.dispatch(hl.dsp.global("quickshell:switcherCancel"))
-        hl.dispatch(hl.dsp.submap("reset"))
-    end)
-end)
+hl.bind("ALT + SHIFT + Tab", hl.dsp.global("quickshell:switcherPrev"))
+-- Alt held: its press and release reach the shell as one global shortcut; releasing Alt picks the
+-- window (same as end-4's Super+Tab). Transparent: apps still get Alt.
+for _, alt in ipairs({ "ALT_L", "ALT_R" }) do
+    hl.bind(alt, hl.dsp.global("quickshell:altHeld"), { ignore_mods = true, transparent = true })
+    hl.bind(alt, hl.dsp.global("quickshell:altHeld"), { ignore_mods = true, transparent = true, release = true })
+end
 --| SUPER + Q | Window: Close
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("ALT + F4", function()

@@ -77,22 +77,22 @@ ShellRoot {
     }
 
     // Alt+Tab submap in keybinds.lua sends these as Hyprland global shortcuts (ordered, no process spawn).
-    GlobalShortcut { name: "switcherNext"; onPressed: { ShellState.switcherSteps++; ShellState.switcherOpen = true; } }
-    GlobalShortcut { name: "switcherPrev"; onPressed: { ShellState.switcherSteps--; ShellState.switcherOpen = true; } }
-    // Commit comes from the Alt *release* bind, and Hyprland forwards a key release as a
-    // shortcut release: act on either edge (both are idempotent).
+    GlobalShortcut { name: "switcherNext"; onPressed: ShellState.switcherStep(1) }
+    GlobalShortcut { name: "switcherPrev"; onPressed: ShellState.switcherStep(-1) }
     GlobalShortcut {
-        name: "switcherCommit"
-        onPressed: if (ShellState.switcherOpen) ShellState.switcherCommitPending = true
-        onReleased: if (ShellState.switcherOpen) ShellState.switcherCommitPending = true
+        name: "altHeld"
+        onPressed: ShellState.altDown = true
+        onReleased: {
+            ShellState.altDown = false;
+            if (ShellState.switcherOpen) ShellState.switcherCommitPending = true;
+        }
     }
-    GlobalShortcut { name: "switcherCancel"; onPressed: ShellState.closeSwitcher(); onReleased: ShellState.closeSwitcher() }
 
     // qs -c rei ipc call switcher next | prev | commit | cancel   (same actions, for scripts)
     IpcHandler {
         target: "switcher"
-        function next(): void { ShellState.switcherSteps++; ShellState.switcherOpen = true; }
-        function prev(): void { ShellState.switcherSteps--; ShellState.switcherOpen = true; }
+        function next(): void { ShellState.switcherStep(1); }
+        function prev(): void { ShellState.switcherStep(-1); }
         function commit(): void { if (ShellState.switcherOpen) ShellState.switcherCommitPending = true; }
         function cancel(): void { ShellState.closeSwitcher(); }
     }

@@ -10,8 +10,9 @@ import qs.bar
 import qs.services
 
 // Alt+Tab across all workspaces, most recently used first. Each card maps its workspace from window
-// geometry (no screencopy: it needs the GL renderer, which rei avoids for ~80 MB). Keys stay in Hyprland (a `switcher` submap in
-// keybinds.lua): Tab sends next/prev, releasing Alt sends commit, Escape cancel. No keyboard focus here.
+// geometry (no screencopy: it needs the GL renderer, which rei avoids for ~80 MB). Alt+Tab and the
+// Alt key itself are global shortcuts (keybinds.lua): Tab steps, releasing Alt picks. While open it
+// takes the keyboard for Escape (cancel), arrows and Enter.
 PanelWindow {
     id: win
     property var clients: []
@@ -26,8 +27,8 @@ PanelWindow {
     function close() { ShellState.closeSwitcher(); }
     function commit() {
         const c = clients[index];
-        if (c) Hyprland.dispatch(`hl.dsp.focus({ window = "address:${c.address}" })`);
-        close();
+        if (c) ShellState.switcherFocus(c.address);
+        else close();
     }
 
     readonly property int cardW: 236
@@ -37,7 +38,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rei-switcher"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     Process {
         running: true
@@ -62,6 +63,21 @@ PanelWindow {
                 for (const mon of JSON.parse(text || "[]")) m[mon.id] = mon;
                 win.monitors = m;
             }
+        }
+    }
+
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: event => {
+            switch (event.key) {
+            case Qt.Key_Escape: win.close(); break;
+            case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space: win.commit(); break;
+            case Qt.Key_Right: case Qt.Key_Tab: ShellState.switcherSteps++; break;
+            case Qt.Key_Left: case Qt.Key_Backtab: ShellState.switcherSteps--; break;
+            default: return;
+            }
+            event.accepted = true;
         }
     }
 
