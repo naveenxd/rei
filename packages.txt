@@ -6,12 +6,12 @@ fish
 starship
 eza
 ttf-jetbrains-mono-nerd
-fuzzel
 cliphist
 wl-clipboard
 grim
 slurp
 awww
+swaybg
 matugen
 pipewire
 pipewire-pulse
@@ -37,4 +37,4 @@ tesseract-data-eng
 gnome-text-editor
 pavucontrol-qt
 btop
-# AUR (install with an AUR helper; used by keybinds.lua): wlogout zen-browser-bin antigravity
+# AUR (install with an AUR helper; used by keybinds.lua / Ctrl+Alt+Delete): wlogout zen-browser-bin antigravity
