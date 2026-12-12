@@ -53,6 +53,6 @@ ShellRoot {
             else ShellState.openSettings(0);
         }
         function wallpapers(): void { ShellState.openSettings(0); }
-        function keybinds(): void { ShellState.openSettings(2); }
+        function keybinds(): void { ShellState.openSettings(4); }
     }
 }

@@ -5,19 +5,22 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs
 import qs.bar
+import qs.control.settings
 
-// Loaded only while ShellState.settingsOpen (see shell.qml). Only the visible tab exists.
+// Loaded only while ShellState.settingsOpen (see shell.qml). Only the visible section exists.
 PanelWindow {
     id: win
     property int tab: ShellState.settingsTab
     readonly property var tabs: [
-        { glyph: 0xf02e9, label: "Wallpapers" },  // md-image
-        { glyph: 0xf03d8, label: "Appearance" },  // md-palette
-        { glyph: 0xf030c, label: "Keybindings" }  // md-keyboard
+        { glyph: 0xf03d8, label: "Appearance" },        // md-palette
+        { glyph: 0xf0379, label: "Displays & Input" },  // md-monitor
+        { glyph: 0xf057e, label: "Sound & Power" },     // md-volume_high
+        { glyph: 0xf003b, label: "Apps & Terminal" },   // md-apps
+        { glyph: 0xf030c, label: "Keybindings" }        // md-keyboard
     ]
 
-    implicitWidth: 880
-    implicitHeight: 580
+    implicitWidth: 980
+    implicitHeight: 640
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -33,7 +36,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         radius: 24
-        color: Theme.glass
+        color: Theme.bg
         border.width: 1
         border.color: Theme.surfaceAlt
         focus: true
@@ -45,7 +48,7 @@ PanelWindow {
             spacing: 16
 
             ColumnLayout {
-                Layout.preferredWidth: 180
+                Layout.preferredWidth: 200
                 Layout.fillWidth: false
                 Layout.fillHeight: true
                 spacing: 6
@@ -107,12 +110,14 @@ PanelWindow {
             Loader {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                sourceComponent: [wallpapers, appearance, keybinds][win.tab]
+                sourceComponent: [appearance, displays, sound, apps, keybinds][win.tab]
             }
         }
     }
 
-    Component { id: wallpapers; WallpaperTab {} }
-    Component { id: appearance; AppearanceTab {} }
+    Component { id: appearance; AppearancePage {} }
+    Component { id: displays; DisplaysPage {} }
+    Component { id: sound; SoundPowerPage {} }
+    Component { id: apps; AppsPage {} }
     Component { id: keybinds; KeybindsTab {} }
 }

@@ -9,9 +9,12 @@ import qs.bar
 ColumnLayout {
     id: tab
     property var binds: []
+    property string category: "All"
+    readonly property var categories: ["All", ...new Set(binds.map(b => b.cat))]
     readonly property var shown: {
         const q = search.text.toLowerCase();
-        return q ? binds.filter(b => (b.keys + " " + b.desc).toLowerCase().includes(q)) : binds;
+        return binds.filter(b => (category === "All" || b.cat === category)
+            && (!q || (b.keys + " " + b.cat + " " + b.desc).toLowerCase().includes(q)));
     }
 
     spacing: 12
@@ -22,13 +25,51 @@ ColumnLayout {
             const out = [];
             for (const line of text().split("\n")) {
                 const m = line.match(/^\s*--\|\s*(.+?)\s*\|\s*(.+?)\s*$/);
-                if (m) out.push({ keys: m[1], desc: m[2] });
+                if (!m) continue;
+                // "Category: Description"; lines without a category go under "Other".
+                const c = m[2].match(/^([A-Za-z ]+):\s*(.+)$/);
+                out.push({ keys: m[1], cat: c ? c[1] : "Other", desc: c ? c[2] : m[2] });
             }
             tab.binds = out;
         }
     }
 
+    BarText {
+        text: "Keybindings"
+        font.pixelSize: 18
+        font.bold: true
+    }
+
     SearchField { id: search; Layout.fillWidth: true; placeholder: "Search keybindings" }
+
+    Flow {
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: tab.categories
+            Rectangle {
+                id: chip
+                required property string modelData
+                readonly property bool active: tab.category === modelData
+                implicitWidth: chipText.implicitWidth + 24
+                implicitHeight: 28
+                radius: 14
+                color: active ? Theme.primary : Theme.surface
+                BarText {
+                    id: chipText
+                    anchors.centerIn: parent
+                    text: chip.modelData
+                    font.pixelSize: 11
+                    color: chip.active ? Theme.fgOnPrimary : Theme.fg
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: tab.category = chip.modelData
+                }
+            }
+        }
+    }
 
     ListView {
         Layout.fillWidth: true

@@ -4,6 +4,7 @@
 local qs = "qs -c rei ipc call "
 local terminal = "kitty"
 local fileManager = "nemo"
+local tuiFileManager = "yazi" -- runs inside the terminal
 local browser = "zen-browser"
 local codeEditor = "antigravity"
 local textEditor = "gnome-text-editor"
@@ -30,9 +31,9 @@ hl.bind("SUPER + Slash", hl.dsp.exec_cmd(qs .. "settings keybinds"))
 --| CTRL + SUPER + T | Shell: Change wallpaper
 hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qs .. "settings wallpapers"))
 --| CTRL + SUPER + R | Shell: Restart rei shell
-hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("pkill -x qs; qs -c rei"))
+hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("pkill -u $USER -x qs; qs -c rei"))
 --| CTRL + ALT + Delete | Shell: Session menu
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("pkill wlogout || wlogout -p layer-shell -b 5 -T 380 -B 380"))
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("pkill -u $USER wlogout || wlogout -C $HOME/.cache/rei/wlogout.css -p layer-shell -b 5 -T 380 -B 380"))
 --| CTRL + SHIFT + ALT + Delete | Shell: Exit Hyprland
 hl.bind("CTRL + SHIFT + ALT + Delete", hl.dsp.exit())
 
@@ -203,6 +204,8 @@ hl.bind("SUPER + T", hl.dsp.exec_cmd(terminal))
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(terminal))
 --| SUPER + E | App: File manager
 hl.bind("SUPER + E", hl.dsp.exec_cmd(fileManager))
+--| SUPER + SHIFT + E | App: Terminal file manager
+hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd(terminal .. " -e " .. tuiFileManager))
 --| SUPER + W / B | App: Browser
 hl.bind("SUPER + W", hl.dsp.exec_cmd(browser))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(browser))
