@@ -82,6 +82,7 @@ PanelWindow {
         anchors { right: pill.right; verticalCenter: pill.verticalCenter; rightMargin: 4 }
         spacing: 6
         Tray {}
+        DndPill {}
         CaffeinePill {}
         Group {
             VolumePill {}

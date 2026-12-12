@@ -92,6 +92,20 @@ Page {
         }
     }
 
+    SectionLabel { text: "Notifications" }
+    Card {
+        RowLayout {
+            Layout.fillWidth: true
+            BarText { text: "Play a sound for new notifications"; Layout.fillWidth: true }
+            Switch { checked: Prefs.notificationSounds; onToggled: Prefs.notificationSounds = !checked }
+        }
+        BarText {
+            text: "Silent while Do Not Disturb is on, and for apps that ask for silence."
+            font.pixelSize: 11
+            color: Theme.outline
+        }
+    }
+
     SectionLabel { text: "Brightness"; visible: Brightness.device !== "" }
     Card {
         visible: Brightness.device !== "";
