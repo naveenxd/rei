@@ -79,8 +79,14 @@ ShellRoot {
     // Alt+Tab submap in keybinds.lua sends these as Hyprland global shortcuts (ordered, no process spawn).
     GlobalShortcut { name: "switcherNext"; onPressed: { ShellState.switcherSteps++; ShellState.switcherOpen = true; } }
     GlobalShortcut { name: "switcherPrev"; onPressed: { ShellState.switcherSteps--; ShellState.switcherOpen = true; } }
-    GlobalShortcut { name: "switcherCommit"; onPressed: if (ShellState.switcherOpen) ShellState.switcherCommitPending = true }
-    GlobalShortcut { name: "switcherCancel"; onPressed: ShellState.closeSwitcher() }
+    // Commit comes from the Alt *release* bind, and Hyprland forwards a key release as a
+    // shortcut release: act on either edge (both are idempotent).
+    GlobalShortcut {
+        name: "switcherCommit"
+        onPressed: if (ShellState.switcherOpen) ShellState.switcherCommitPending = true
+        onReleased: if (ShellState.switcherOpen) ShellState.switcherCommitPending = true
+    }
+    GlobalShortcut { name: "switcherCancel"; onPressed: ShellState.closeSwitcher(); onReleased: ShellState.closeSwitcher() }
 
     // qs -c rei ipc call switcher next | prev | commit | cancel   (same actions, for scripts)
     IpcHandler {
