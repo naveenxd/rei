@@ -8,6 +8,7 @@ import qs.osd
 import qs.notifs
 import qs.control
 import qs.launcher
+import qs.overlays
 
 ShellRoot {
     Variants {
@@ -30,6 +31,14 @@ ShellRoot {
     LazyLoader {
         active: ShellState.launcherMode !== ""
         LauncherModal {}
+    }
+    LazyLoader {
+        active: ShellState.keybindsOpen
+        KeybindsOverlay {}
+    }
+    LazyLoader {
+        active: ShellState.switcherOpen
+        Switcher {}
     }
 
     // qs -c rei ipc call launcher apps | clipboard | emoji   (calling the open mode again closes it)
@@ -54,5 +63,27 @@ ShellRoot {
         }
         function wallpapers(): void { ShellState.openSettings(0); }
         function keybinds(): void { ShellState.openSettings(4); }
+    }
+
+    // qs -c rei ipc call keybinds toggle   (Super + /)
+    IpcHandler {
+        target: "keybinds"
+        function toggle(): void { ShellState.keybindsOpen = !ShellState.keybindsOpen; }
+    }
+
+    // qs -c rei ipc call switcher next | prev | commit | cancel   (driven by the Alt+Tab submap)
+    IpcHandler {
+        target: "switcher"
+        function next(): void { ShellState.switcherSteps++; ShellState.switcherOpen = true; }
+        function prev(): void { ShellState.switcherSteps--; ShellState.switcherOpen = true; }
+        function commit(): void { if (ShellState.switcherOpen) ShellState.switcherCommitRequested(); }
+        function cancel(): void { ShellState.switcherCancelRequested(); }
+    }
+
+    // scripts/record.sh reports recording state: qs -c rei ipc call recorder started | stopped
+    IpcHandler {
+        target: "recorder"
+        function started(): void { ShellState.recording = true; }
+        function stopped(): void { ShellState.recording = false; }
     }
 }

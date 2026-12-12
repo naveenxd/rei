@@ -2,6 +2,7 @@
 -- Every bind has a `--| KEYS | Category: Description` line above it: it feeds the
 -- Settings > Keybindings cheat sheet.
 local qs = "qs -c rei ipc call "
+local qsDir = "~/.config/quickshell/rei"
 local terminal = "kitty"
 local fileManager = "nemo"
 local tuiFileManager = "yazi" -- runs inside the terminal
@@ -27,7 +28,7 @@ hl.bind("SUPER + I", hl.dsp.exec_cmd(qs .. "settings toggle"))
 --| SUPER + , | Shell: Settings
 hl.bind("SUPER + comma", hl.dsp.exec_cmd(qs .. "settings toggle"))
 --| SUPER + / | Shell: Keybinding cheat sheet
-hl.bind("SUPER + Slash", hl.dsp.exec_cmd(qs .. "settings keybinds"))
+hl.bind("SUPER + Slash", hl.dsp.exec_cmd(qs .. "keybinds toggle"))
 --| CTRL + SUPER + T | Shell: Change wallpaper
 hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qs .. "settings wallpapers"))
 --| CTRL + SUPER + R | Shell: Restart rei shell
@@ -47,6 +48,10 @@ hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("pidof slurp || hyprshot --freeze -
 --| SUPER + SHIFT + X | Utilities: Text recognition (OCR) >> clipboard
 hl.bind("SUPER + SHIFT + X", hl.dsp.exec_cmd(
     "pidof slurp || grim -g \"$(slurp $SLURP_ARGS)\" \"/tmp/ocr_image.png\" && tesseract \"/tmp/ocr_image.png\" stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | tr '\\n' '+' | sed 's/\\+$/\\n/') | wl-copy && rm \"/tmp/ocr_image.png\""))
+--| SUPER + SHIFT + R | Utilities: Record region (again to stop)
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(qsDir .. "/scripts/record.sh toggle-region"))
+--| SUPER + ALT + R | Utilities: Record screen (again to stop)
+hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd(qsDir .. "/scripts/record.sh toggle-full"))
 --| SUPER + SHIFT + C | Utilities: Pick color >> clipboard
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
 --| Print | Utilities: Screenshot >> clipboard
@@ -109,6 +114,35 @@ for _, d in ipairs({ { "Left", "l" }, { "Right", "r" }, { "Up", "u" }, { "Down",
 end
 hl.bind("SUPER + BracketLeft", hl.dsp.focus({ direction = "l" }))
 hl.bind("SUPER + BracketRight", hl.dsp.focus({ direction = "r" }))
+--| ALT + Tab | Window: Switch windows across workspaces (hold Alt, Tab again for next)
+hl.bind("ALT + Tab", function()
+    hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher next"))
+    hl.dispatch(hl.dsp.submap("switcher"))
+end)
+--| ALT + SHIFT + Tab | Window: Switch windows, backwards
+hl.bind("ALT + SHIFT + Tab", function()
+    hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher prev"))
+    hl.dispatch(hl.dsp.submap("switcher"))
+end)
+-- While the switcher is open: Tab moves, releasing Alt picks, Escape cancels.
+hl.define_submap("switcher", function()
+    hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
+    hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
+    for _, alt in ipairs({ "ALT + ALT_L", "ALT + ALT_R" }) do
+        hl.bind(alt, function()
+            hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher commit"))
+            hl.dispatch(hl.dsp.submap("reset"))
+        end, { release = true })
+    end
+    hl.bind("ALT + Escape", function()
+        hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher cancel"))
+        hl.dispatch(hl.dsp.submap("reset"))
+    end)
+    hl.bind("Escape", function()
+        hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher cancel"))
+        hl.dispatch(hl.dsp.submap("reset"))
+    end)
+end)
 --| SUPER + Q | Window: Close
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("ALT + F4", function()
@@ -217,3 +251,9 @@ hl.bind("SUPER + X", hl.dsp.exec_cmd(textEditor))
 hl.bind("CTRL + SUPER + V", hl.dsp.exec_cmd(volumeMixer))
 --| CTRL + SHIFT + Escape | App: Task manager
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd(taskManager))
+
+-- Settings > Keybindings records new shortcuts in this submap: it has no other binds, so key
+-- combos reach the shell instead of running. SUPER + Escape leaves it if the shell is gone.
+hl.define_submap("rei-record", function()
+    hl.bind("SUPER + Escape", hl.dsp.submap("reset"))
+end)

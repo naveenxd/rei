@@ -6,7 +6,14 @@ Singleton {
     property bool controlCenterOpen: false
     property bool settingsOpen: false
     property string launcherMode: "" // "", "apps", "clipboard", "emoji"
-    property int settingsTab: 0 // 0 wallpapers, 1 appearance, 2 keybindings
+    property int settingsTab: 0 // see SettingsModal.tabs
+    property bool keybindsOpen: false
+    property bool recording: false // set by scripts/record.sh over IPC
+    // Alt+Tab: open while Alt is held; `switcherSteps` counts Tab presses (negative = back).
+    property bool switcherOpen: false
+    property int switcherSteps: 0
+    signal switcherCommitRequested()
+    signal switcherCancelRequested()
     // A click outside the Control Center closes it on press; if that click was the bar
     // button, its own toggle would reopen it. Ignore toggles right after a close.
     property real ccClosedAt: 0
