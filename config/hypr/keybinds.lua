@@ -1,6 +1,13 @@
 -- Keybindings, ported from end-4 (dots-hyprland). Shell-specific end-4 binds map to rei IPC.
 -- Every bind has a `--| KEYS | Category: Description` line above it: it feeds the
 -- Settings > Keybindings cheat sheet.
+-- Rebinds from Settings live in ~/.config/rei/keybinds.lua ({ ["DEFAULT KEYS"] = "NEW KEYS" }):
+-- hl.bind is wrapped while this file runs, so the lines below stay the defaults.
+local okRebinds, rebinds = pcall(dofile, os.getenv("HOME") .. "/.config/rei/keybinds.lua")
+if not okRebinds or type(rebinds) ~= "table" then rebinds = {} end
+local rawBind = hl.bind
+hl.bind = function(keys, ...) return rawBind(rebinds[keys] or keys, ...) end
+
 local qs = "qs -c rei ipc call "
 local qsDir = "~/.config/quickshell/rei"
 -- Default apps. Settings › Apps & Terminal writes per-user choices to ~/.config/rei/apps.lua
@@ -255,3 +262,5 @@ hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd(taskManager))
 hl.define_submap("rei-record", function()
     hl.bind("SUPER + Escape", hl.dsp.submap("reset"))
 end)
+
+hl.bind = rawBind -- end of the rebind wrapper (see the top)

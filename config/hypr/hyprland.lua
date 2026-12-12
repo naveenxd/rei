@@ -1,5 +1,8 @@
 -- rei — Hyprland entry point (Hyprland >= 0.57 reads Lua config only).
--- Each concern lives in its own module next to this file.
+-- Each concern lives in its own module next to this file. These are the defaults: your own changes
+-- go in ~/.config/rei/ (like end-4's custom/), so updating rei never overwrites them:
+--   settings.lua   options set in rei Settings      keybinds.lua   rebinds from Settings
+--   apps.lua       default apps                     hyprland.lua   your own Lua, loaded last
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
@@ -48,3 +51,26 @@ require("look")
 require("keybinds")
 require("windowrules")
 require("autostart")
+
+-- Per-user overrides (see the top of this file).
+local user = os.getenv("HOME") .. "/.config/rei/"
+local okSettings, settings = pcall(dofile, user .. "settings.lua")
+if okSettings and type(settings) == "table" then
+    -- { ["general.gaps_in"] = 5 } -> hl.config({ general = { gaps_in = 5 } })
+    local tree = {}
+    for path, value in pairs(settings) do
+        local node, parts = tree, {}
+        for part in tostring(path):gmatch("[^.]+") do parts[#parts + 1] = part end
+        for i = 1, #parts - 1 do
+            node[parts[i]] = node[parts[i]] or {}
+            node = node[parts[i]]
+        end
+        node[parts[#parts]] = value
+    end
+    pcall(hl.config, tree)
+end
+local userLua = io.open(user .. "hyprland.lua", "r")
+if userLua then
+    userLua:close()
+    dofile(user .. "hyprland.lua") -- errors show in Hyprland's error bar
+end

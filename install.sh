@@ -168,6 +168,18 @@ style=Fusion
 [Fonts]
 fixed=\"JetBrainsMono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"
 general=\"Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\""
+# Per-user overrides (like end-4's custom/): updates to the repo never touch ~/.config/rei/.
+custom="$HOME/.config/rei/hyprland.lua"
+if [ ! -f "$custom" ]; then
+    run mkdir -p "$(dirname "$custom")"
+    if $dry; then info "write $custom"; else cat > "$custom" <<'LUA'
+-- Your own Hyprland settings, loaded after rei's defaults (hypr/hyprland.lua).
+-- rei updates never change this file. Examples:
+-- hl.config({ general = { gaps_out = 10 } })
+-- hl.bind("SUPER + G", hl.dsp.exec_cmd("gimp"))
+LUA
+    info "write: $custom"; fi
+fi
 # btop: transparent background, so it takes the terminal's (wallpaper) colors.
 btop="$HOME/.config/btop/btop.conf"
 if grep -q '^theme_background' "$btop" 2>/dev/null; then

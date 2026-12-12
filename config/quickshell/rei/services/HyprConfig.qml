@@ -2,8 +2,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 
-// Live Hyprland option changes (hyprctl eval, throttled) and persistence to the rei config
-// files through scripts/hypr-set.sh (validated, in-place edit).
+// Live Hyprland option changes (hyprctl eval, throttled) and per-user persistence in ~/.config/rei/
+// through scripts/user-set.sh. Defaults are read from the rei config files.
 Singleton {
     id: root
     readonly property string dir: Quickshell.env("HOME") + "/.config/hypr/"
@@ -17,14 +17,14 @@ Singleton {
         if (!flush.running) flush.start();
     }
 
-    function save(file: string, key: string, value) {
-        Quickshell.execDetached([Quickshell.shellDir + "/scripts/hypr-set.sh", dir + file, key, String(value)]);
-    }
-
-    // Save, then run a follow-up shell command (e.g. reload or restart a daemon).
-    function saveThen(file: string, key: string, value, then: string) {
-        Quickshell.execDetached(["sh", "-c", '"$1" "$2" "$3" "$4" && sh -c "$5"', "sh",
-            Quickshell.shellDir + "/scripts/hypr-set.sh", dir + file, key, String(value), then]);
+    // Saves a change for this user in ~/.config/rei/ (scripts/user-set.sh); the repo files stay the
+    // defaults. Options with a Hyprland path go to settings.lua, others to `file` (hypridle.conf).
+    // `then`: optional shell command run after saving (e.g. restart a daemon).
+    function saveUser(path: string, file: string, key: string, value, then: string) {
+        const target = path ? "settings.lua" : file;
+        const k = path ? path + "." + key : key;
+        Quickshell.execDetached(["sh", "-c", '"$1" "$2" "$3" "$4" && { [ -z "$5" ] || sh -c "$5"; }', "sh",
+            Quickshell.shellDir + "/scripts/user-set.sh", target, k, String(value), then || ""]);
     }
 
     // First `key = value` in a config text: number, bool or quoted string.

@@ -9,6 +9,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.config/matugen/wallpaper.sh --restore") -- re-apply the last wallpaper
     -- Apply cursor, icons and GTK/Qt light/dark first: the shell's icon theme depends on them.
     hl.exec_cmd("sh -c '~/.config/quickshell/rei/scripts/look.sh apply; exec ~/.config/quickshell/rei/scripts/shell.sh'")
-    hl.exec_cmd("hypridle")
+    -- hypridle.conf sources the per-user overrides: make sure the file exists.
+    hl.exec_cmd("sh -c 'mkdir -p ~/.config/rei && touch ~/.config/rei/hypridle.conf && exec hypridle'")
     hl.exec_cmd("wl-paste --watch cliphist store")
 end)

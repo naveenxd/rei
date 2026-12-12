@@ -1,12 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import qs
 import qs.bar
 import qs.control
 import qs.services
 
-// Sliders / switches bound to `key = value` lines of a file in ~/.config/hypr.
+// Sliders / switches for options whose defaults are `key = value` lines of a file in ~/.config/hypr;
+// changes are saved per user in ~/.config/rei/ (settings.lua, or a file of the same name).
 // options: [{ key, label, path?, min, max, step, unit?, scale?, type?: "bool" }]
 //   path:  Hyprland section for live apply (omit for non-Hyprland files like hypridle.conf)
 //   scale: stored = shown * scale (e.g. 60 to show minutes for a seconds value)
@@ -23,9 +25,13 @@ ColumnLayout {
         if (o.path) HyprConfig.apply(o.path, o.key, v);
     }
     function save(o) {
-        if (then) HyprConfig.saveThen(file, o.key, values[o.key], then);
-        else HyprConfig.save(file, o.key, values[o.key]);
+        HyprConfig.saveUser(o.path ?? "", file, o.key, values[o.key], then);
     }
+    property var defaults: ({})
+    property var overrides: ({})
+    // Shown value: the user's override, else the default.
+    onDefaultsChanged: values = Object.assign({}, defaults, overrides)
+    onOverridesChanged: values = Object.assign({}, defaults, overrides)
 
     spacing: 14
 
@@ -37,7 +43,20 @@ ColumnLayout {
                 const x = HyprConfig.read(text(), o.key);
                 if (x !== undefined) v[o.key] = x;
             }
-            root.values = v;
+            root.defaults = v;
+        }
+    }
+    FileView {
+        // Hyprland options: settings.lua (`["path.key"] = v,`); others: the same-named user file.
+        path: Quickshell.env("HOME") + "/.config/rei/" + (root.options.some(o => o.path) ? "settings.lua" : root.file)
+        printErrors: false
+        onLoaded: {
+            const v = {};
+            for (const o of root.options) {
+                const x = HyprConfig.read(text(), o.path ? '\\["' + o.path + "." + o.key + '"\\]' : o.key);
+                if (x !== undefined) v[o.key] = x;
+            }
+            root.overrides = v;
         }
     }
 
