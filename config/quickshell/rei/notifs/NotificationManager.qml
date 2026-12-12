@@ -39,7 +39,8 @@ Singleton {
         imageSupported: true
 
         onNotification: n => {
-            root.history = [{
+            // Transient ones (e.g. the reload toast) only pop up.
+            if (!n.transient) root.history = [{
                 id: n.id,
                 appName: n.appName,
                 appIcon: n.appIcon,

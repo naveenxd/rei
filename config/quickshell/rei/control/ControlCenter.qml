@@ -49,9 +49,14 @@ PanelWindow {
         Quickshell.execDetached(cmd);
         ShellState.closeControlCenter();
     }
-    // Reload Hyprland's config and restart the shell (shell.sh outlives this process).
+    // Reload Hyprland's config and restart the shell (this sh outlives the old shell), then toast once
+    // the new shell owns the notification service again.
     function reloadAll() {
-        run(["sh", "-c", "hyprctl reload >/dev/null; exec \"$1\" --restart", "sh", Quickshell.shellDir + "/scripts/shell.sh"]);
+        run(["sh", "-c", 'hyprctl reload >/dev/null; "$1" --restart & '
+            + 'for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; '
+            + 'busctl --user status org.freedesktop.Notifications 2>/dev/null | grep -q "^PID=$!" && break; done; '
+            + 'notify-send -a rei -e -i view-refresh -h boolean:suppress-sound:true "Reloaded" "Hyprland and the shell were reloaded"',
+            "sh", Quickshell.shellDir + "/scripts/shell.sh"]);
     }
 
     Process {
