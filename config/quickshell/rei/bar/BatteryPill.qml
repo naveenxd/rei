@@ -9,7 +9,7 @@ Pill {
     readonly property bool charging: dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged
 
     visible: dev.isLaptopBattery
-    color: !charging && pct <= 15 ? "#f38ba8" : Theme.surface
+    color: !charging && pct <= 15 ? "#f38ba8" : "transparent"
 
     BarText {
         font.pixelSize: 15

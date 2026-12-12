@@ -8,7 +8,7 @@ import qs
 import qs.bar
 import qs.services
 
-// Volume / brightness OSD. Event-driven only (PipeWire signals, inotify on sysfs).
+// Volume / brightness OSD, just below the bar. Event-driven only (PipeWire signals, inotify on sysfs).
 // The window exists only while shown.
 Scope {
     id: root
@@ -60,9 +60,10 @@ Scope {
 
         PanelWindow {
             screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-            anchors.bottom: true
-            margins.bottom: 48
-            exclusionMode: ExclusionMode.Ignore
+            // Top-center, placed just below the bar (respects its exclusive zone).
+            anchors.top: true
+            margins.top: 8
+            exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "rei-osd"
             implicitWidth: pill.width
@@ -75,7 +76,7 @@ Scope {
                 width: 260
                 height: 44
                 radius: height / 2
-                color: Theme.bg
+                color: Theme.glass
                 border.width: 1
                 border.color: Theme.surfaceAlt
                 opacity: 0
