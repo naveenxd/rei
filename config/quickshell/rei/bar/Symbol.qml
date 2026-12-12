@@ -1,13 +1,14 @@
 import QtQuick
 import qs
 
-// Phosphor icon by name (Icons.qml), e.g. Symbol { icon: "wifi-high"; fill: true }.
-// Outline by default; `fill` switches to the filled set (used for "on" states).
+// Tabler icon by name (IconFont.qml), e.g. Symbol { icon: "wifi"; fill: true }.
+// Outline by default; `fill` uses the filled variant where Tabler has one.
 Text {
     property string icon
     property bool fill: false
-    text: Icons.glyph(icon)
+    readonly property bool filled: fill && IconFont.hasFilled(icon)
+    text: IconFont.glyph(icon, fill)
     color: Theme.fg
-    font.family: fill ? Icons.fillFamily : Icons.family
+    font.family: filled ? IconFont.filledFamily : IconFont.family
     font.pixelSize: 20
 }

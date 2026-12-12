@@ -83,7 +83,7 @@ PanelWindow {
     // Round icon button for the header.
     component HeaderButton: Rectangle {
         id: hb
-        property string icon // Phosphor name (Icons.qml)
+        property string icon // Tabler name (IconFont.qml)
         signal clicked()
         implicitWidth: 36
         implicitHeight: 36
@@ -134,8 +134,8 @@ PanelWindow {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                HeaderButton { icon: "arrows-clockwise"; onClicked: win.reloadAll() } // Hyprland + shell
-                HeaderButton { icon: "gear-six"; onClicked: ShellState.openSettings() }
+                HeaderButton { icon: "refresh"; onClicked: win.reloadAll() } // Hyprland + shell
+                HeaderButton { icon: "settings"; onClicked: ShellState.openSettings() }
                 HeaderButton { icon: "lock"; onClicked: win.run(["loginctl", "lock-session"]) }
                 HeaderButton {
                     icon: "power"
@@ -154,7 +154,7 @@ PanelWindow {
                 columnSpacing: 8
 
                 Tile {
-                    icon: !Networking.wifiEnabled ? "wifi-slash" : !win.wifiNet ? "wifi-none" : ["wifi-low", "wifi-medium", "wifi-high"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
+                    icon: !Networking.wifiEnabled ? "wifi-off" : !win.wifiNet ? "wifi-0" : ["wifi-1", "wifi-2", "wifi"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
                     label: win.wifiNet?.name ?? "Wi-Fi"
                     active: Networking.wifiEnabled
                     more: true
@@ -163,7 +163,7 @@ PanelWindow {
                 }
                 Tile {
                     readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
-                    icon: !win.bt?.enabled ? "bluetooth-slash" : connected ? "bluetooth-connected" : "bluetooth"
+                    icon: !win.bt?.enabled ? "bluetooth-off" : connected ? "bluetooth-connected" : "bluetooth"
                     label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
                     active: win.bt?.enabled ?? false
                     more: true
@@ -171,7 +171,7 @@ PanelWindow {
                     onClicked: if (win.bt) win.bt.enabled = !win.bt.enabled
                 }
                 Tile {
-                    icon: win.vpnOn ? "shield-check" : "shield"
+                    icon: win.vpn.startsWith("warp") ? "brand-cloudflare" : "shield-lock"
                     label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
                     active: win.vpnOn
                     onClicked: {
@@ -181,7 +181,7 @@ PanelWindow {
                     }
                 }
                 Tile {
-                    icon: "coffee"
+                    icon: "mug"
                     label: "Stay awake"
                     active: Caffeine.active
                     onClicked: Caffeine.active = !Caffeine.active
@@ -197,7 +197,7 @@ PanelWindow {
                     }
                 }
                 Tile {
-                    icon: NotificationManager.dndEnabled ? "bell-slash" : "bell"
+                    icon: NotificationManager.dndEnabled ? "bell-off" : "bell"
                     label: "Do Not Disturb"
                     active: NotificationManager.dndEnabled
                     onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
@@ -209,7 +209,7 @@ PanelWindow {
                 current: PowerProfiles.profile
                 options: [
                     { value: PowerProfile.PowerSaver, label: "Saver", icon: "leaf" },
-                    { value: PowerProfile.Balanced, label: "Balanced", icon: "scales" },
+                    { value: PowerProfile.Balanced, label: "Balanced", icon: "scale" },
                     ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", icon: "gauge" }] : [])
                 ]
                 onSelected: v => PowerProfiles.profile = v
@@ -221,7 +221,7 @@ PanelWindow {
                 spacing: 12
                 Symbol {
                     readonly property real v: win.sink?.audio?.volume ?? 0
-                    icon: win.sink?.audio?.muted ? "speaker-slash" : v < 0.01 ? "speaker-none" : v < 0.5 ? "speaker-low" : "speaker-high"
+                    icon: win.sink?.audio?.muted ? "volume-off" : v < 0.01 ? "volume-3" : v < 0.5 ? "volume-2" : "volume"
                     fill: true
                     font.pixelSize: 22
                     Layout.preferredWidth: 22

@@ -7,7 +7,7 @@ import qs.bar
 // detail view (moreClicked) and only the icon toggles.
 Rectangle {
     id: t
-    property string icon   // Phosphor name (Icons.qml)
+    property string icon   // Tabler name (IconFont.qml)
     property string label: ""
     property bool active: false
     property bool more: false
@@ -55,7 +55,7 @@ Rectangle {
         }
         Symbol {
             visible: t.more
-            icon: "caret-right"
+            icon: "chevron-right"
             font.pixelSize: 16
             color: t.active ? Theme.fgOnPrimaryContainer : Theme.fgVariant
         }

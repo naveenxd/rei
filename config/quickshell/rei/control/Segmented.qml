@@ -40,7 +40,7 @@ Rectangle {
                         font.pixelSize: 14
                         color: opt.active ? Theme.fgOnPrimary : Theme.fg
                     }
-                    Symbol { // Phosphor name in `icon`
+                    Symbol { // Tabler name in `icon`
                         visible: opt.modelData.icon !== undefined
                         icon: opt.modelData.icon ?? ""
                         fill: opt.active

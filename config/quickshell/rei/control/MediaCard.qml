@@ -54,15 +54,15 @@ Rectangle {
 
         Repeater {
             model: [
-                { icon: "skip-back", act: () => card.player.previous(), ok: () => card.player?.canGoPrevious },
+                { icon: "player-skip-back", act: () => card.player.previous(), ok: () => card.player?.canGoPrevious },
                 { icon: "", act: () => card.player.togglePlaying(), ok: () => card.player?.canTogglePlaying },
-                { icon: "skip-forward", act: () => card.player.next(), ok: () => card.player?.canGoNext }
+                { icon: "player-skip-forward", act: () => card.player.next(), ok: () => card.player?.canGoNext }
             ]
             Symbol {
                 required property var modelData
-                icon: modelData.icon || (card.player?.isPlaying ? "pause-circle" : "play-circle")
+                icon: modelData.icon || (card.player?.isPlaying ? "player-pause" : "player-play")
                 fill: true
-                font.pixelSize: modelData.icon ? 22 : 34
+                font.pixelSize: modelData.icon ? 22 : 30
                 opacity: modelData.ok() ? 1 : 0.4
                 MouseArea {
                     anchors.fill: parent
