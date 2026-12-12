@@ -40,7 +40,12 @@ case "${1:-}" in
         [ -s "$state" ] || exit 0
         img="$(cat "$state")"
         [ -f "$img" ] || exit 0
-        do_retheme=false ;;
+        do_retheme=false
+        # Templates updated since the last palette (new rei version): regenerate the colors.
+        tpl="$(dirname "$(realpath "$0")")/templates"
+        if [ ! -f "$cache/colors.json" ] || [ -n "$(find "$tpl" -newer "$cache/colors.json" 2>/dev/null | head -1)" ]; then
+            do_retheme=true
+        fi ;;
     *)
         [ -f "${1:-}" ] || { echo "usage: wallpaper.sh IMAGE | --restore | --mode dark|light | --palette" >&2; exit 1; }
         img="$(realpath "$1")"

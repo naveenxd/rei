@@ -4,7 +4,13 @@
 #   lock-status.sh attempts   failed attempts / lockout countdown (pam_faillock)
 #   lock-status.sh caps       "Caps Lock is on"
 #   lock-status.sh battery    glyph and percent, if there is a battery
+#   lock-status.sh name       display name from Settings (~/.config/rei/shell.json), else $USER
+#   lock-status.sh initial    its first letter, when there is no profile picture
+name() { n="$(jq -r '.displayName // empty' "$HOME/.config/rei/shell.json" 2>/dev/null || true)"; echo "${n:-$USER}"; }
 case "${1:-}" in
+name) name; exit ;;
+initial) # only without a picture (hyprlock draws labels above images)
+    [ -f "$HOME/.config/rei/avatar.png" ] || { name | cut -c1 | tr '[:lower:]' '[:upper:]'; exit; } ;;
 attempts)
     conf=/etc/security/faillock.conf
     deny=$(sed -n 's/^[[:space:]]*deny[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p' "$conf" 2>/dev/null | tail -1)
