@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Status lines for hyprlock labels (hyprlock.conf). Prints nothing when there is nothing to say.
+# Status lines for hyprlock labels (hyprlock.conf). With nothing to say it prints an invisible
+# character: hyprlock draws a stray 1px line for an empty label.
 #   lock-status.sh attempts   failed attempts / lockout countdown (pam_faillock)
 #   lock-status.sh caps       "Caps Lock is on"
 #   lock-status.sh battery    glyph and percent, if there is a battery
@@ -19,10 +20,10 @@ attempts)
     done < <(faillock --user "$USER" 2>/dev/null)
     if (( count >= deny && deny > 0 )); then
         left=$(( last + unlock - now ))
-        printf '󰌾  Too many attempts. Try again in %d:%02d\n' $((left / 60)) $((left % 60))
+        printf '󰌾  Too many attempts. Try again in %d:%02d\n' $((left / 60)) $((left % 60)); exit
     elif (( count > 0 )); then
         n=$(( deny - count ))
-        printf '%d failed attempt%s, %d left before a %d min lockout\n' "$count" "$([ "$count" = 1 ] || echo s)" "$n" $((unlock / 60))
+        printf '%d failed attempt%s, %d left before a %d min lockout\n' "$count" "$([ "$count" = 1 ] || echo s)" "$n" $((unlock / 60)); exit
     fi ;;
 caps)
     for led in /sys/class/leds/*::capslock/brightness; do
@@ -36,3 +37,4 @@ battery)
         echo "$g  $c%"; exit
     done ;;
 esac
+printf '<span alpha="1">.</span>\n' 
