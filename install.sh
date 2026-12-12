@@ -168,6 +168,15 @@ style=Fusion
 [Fonts]
 fixed=\"JetBrainsMono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"
 general=\"Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\""
+# btop: transparent background, so it takes the terminal's (wallpaper) colors.
+btop="$HOME/.config/btop/btop.conf"
+if grep -q '^theme_background' "$btop" 2>/dev/null; then
+    run sed -i 's/^theme_background.*/theme_background = False/' "$btop"
+else
+    run mkdir -p "$(dirname "$btop")"
+    if $dry; then info "write $btop"; else echo 'theme_background = False' >> "$btop"; fi
+fi
+info "btop: theme_background = False"
 
 # --------------------------------------------------------------------------- first boot
 step "Theme"

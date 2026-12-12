@@ -6,7 +6,6 @@ fish
 starship
 eza
 ttf-jetbrains-mono-nerd
-ttf-material-symbols-variable
 cliphist
 wl-clipboard
 grim
@@ -31,6 +30,7 @@ nemo
 imagemagick
 xdg-desktop-portal-hyprland
 jq
+zenity
 hyprshot
 wf-recorder
 pciutils
