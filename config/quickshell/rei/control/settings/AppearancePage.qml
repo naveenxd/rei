@@ -172,12 +172,60 @@ ColumnLayout {
                     SectionLabel { text: "Bar" }
                     RowLayout {
                         Layout.fillWidth: true
+                        BarText { text: "Resources monitor"; Layout.fillWidth: true }
+                        Switch { checked: Prefs.barResources; onToggled: Prefs.barResources = !checked }
+                    }
+                    RowLayout {
+                        visible: Prefs.barResources
+                        Layout.fillWidth: true
+                        spacing: 8
+                        BarText { text: "Show in the bar"; color: Theme.fgVariant; Layout.fillWidth: true }
+                        Repeater {
+                            model: [
+                                { key: "barCpu", label: "CPU" },
+                                { key: "barRam", label: "RAM" },
+                                { key: "barSwap", label: "Swap" },
+                                { key: "barDisk", label: "Disk" }
+                            ]
+                            Rectangle {
+                                id: chip
+                                required property var modelData
+                                readonly property bool on: Prefs[modelData.key]
+                                implicitWidth: chipText.implicitWidth + 26
+                                implicitHeight: 30
+                                radius: Theme.rSmall
+                                color: on ? Theme.primaryContainer : Theme.surface
+                                border.width: on ? 1 : 0
+                                border.color: Theme.primary
+                                BarText {
+                                    id: chipText
+                                    anchors.centerIn: parent
+                                    text: chip.modelData.label
+                                    color: chip.on ? Theme.fgOnPrimaryContainer : Theme.fg
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Prefs[chip.modelData.key] = !chip.on
+                                }
+                            }
+                        }
+                    }
+                    BarText {
+                        visible: Prefs.barResources
+                        text: "The popup on hover always shows everything."
+                        font.pixelSize: 11
+                        color: Theme.outline
+                    }
+                    RowLayout {
+                        visible: Prefs.barResources
+                        Layout.fillWidth: true
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            BarText { text: "Live resource graphs" }
+                            BarText { text: "Live graphs" }
                             BarText {
-                                text: "CPU and memory graphs of the last two minutes, instead of meters (about 5 MB more)."
+                                text: "Graphs of the last two minutes in the bar and popup, instead of meters (about 5 MB more)."
                                 font.pixelSize: 11
                                 color: Theme.outline
                             }

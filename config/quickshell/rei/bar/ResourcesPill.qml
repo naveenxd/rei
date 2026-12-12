@@ -4,8 +4,9 @@ import Quickshell.Io
 import qs
 import qs.services
 
-// CPU and memory in use; hover opens a small system monitor (CPU, memory, swap, disk, temperature,
-// uptime). Live graphs of the last two minutes are optional (Prefs.resourceGraphs).
+// CPU, memory, swap and disk in use (each optional in Settings); hover opens a small system monitor
+// with all of them, temperature and uptime. Live graphs of the last two minutes are optional
+// (Prefs.resourceGraphs).
 Pill {
     id: pill
     padding: 10
@@ -15,39 +16,69 @@ Pill {
     function gib(kib) { return (kib / 1048576).toFixed(1); }
     function hot(v) { return v > 0.9; }
 
-    Symbol {
-        visible: !Prefs.resourceGraphs
-        icon: "developer_board"
-        font.pixelSize: 16
-        color: pill.hot(Resources.cpu) ? Theme.error : Theme.primary
+    // Bar items (Settings › Appearance › Bar); the popup always shows everything.
+    readonly property var items: [
+        Prefs.barCpu ? "cpu" : "", Prefs.barRam ? "ram" : "", Prefs.barSwap && Resources.swapTotal > 0 ? "swap" : "", Prefs.barDisk ? "disk" : ""
+    ].filter(Boolean)
+    visible: Prefs.barResources && items.length > 0
+
+    // Disk use for the bar, every minute while shown there.
+    property real disk: 0
+    Timer {
+        running: pill.visible && Prefs.barDisk
+        interval: 60000
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: diskProc.running = true
     }
-    Loader {
-        active: Prefs.resourceGraphs // the canvas costs memory: only when enabled
-        visible: active
-        sourceComponent: Graph {
-            implicitWidth: 44
-            implicitHeight: 18
-            values: Resources.cpuHistory
-            color: pill.hot(Resources.cpu) ? Theme.error : Theme.primary
-            lineWidth: 1.2
-            showBaseline: false
+    Process {
+        id: diskProc
+        command: ["df", "-k", "--output=used,size", "/"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const [used, size] = text.trim().split("\n").pop().trim().split(/\s+/).map(Number);
+                pill.disk = size ? used / size : 0;
+            }
         }
     }
-    BarText {
-        text: Math.round(Resources.cpu * 100) + "%"
-        font.bold: true
-        Layout.preferredWidth: 30
-        color: pill.hot(Resources.cpu) ? Theme.error : Theme.fg
-    }
-    Rectangle { implicitWidth: 1; implicitHeight: 14; color: Theme.outlineVariant }
-    BarText {
-        text: String.fromCodePoint(0xf035b) // md-memory
-        font.pixelSize: 14
-        color: pill.hot(Resources.mem) ? Theme.error : Theme.tertiary
-    }
-    BarText {
-        text: pill.gib(Resources.memUsed) + "G"
-        color: pill.hot(Resources.mem) ? Theme.error : Theme.fg
+
+    Repeater {
+        model: pill.items
+        RowLayout {
+            id: item
+            required property string modelData
+            required property int index
+            readonly property real value: ({ cpu: Resources.cpu, ram: Resources.mem, swap: Resources.swap, disk: pill.disk })[modelData] || 0 // NaN before the first sample
+            readonly property color tint: pill.hot(value) ? Theme.error
+                : ({ cpu: Theme.primary, ram: Theme.tertiary, swap: Theme.secondary, disk: Theme.secondary })[modelData]
+            spacing: 8
+            Rectangle { visible: item.index > 0; implicitWidth: 1; implicitHeight: 14; color: Theme.outlineVariant }
+            BarText {
+                visible: !(item.modelData === "cpu" && Prefs.resourceGraphs)
+                // md-speedometer, md-memory, md-swap_horizontal, md-harddisk
+                text: String.fromCodePoint(({ cpu: 0xf04c5, ram: 0xf035b, swap: 0xf04e1, disk: 0xf02ca })[item.modelData])
+                font.pixelSize: 14
+                color: item.tint
+            }
+            Loader {
+                active: item.modelData === "cpu" && Prefs.resourceGraphs // the canvas costs memory: only when enabled
+                visible: active
+                sourceComponent: Graph {
+                    implicitWidth: 44
+                    implicitHeight: 18
+                    values: Resources.cpuHistory
+                    color: item.tint
+                    lineWidth: 1.2
+                    showBaseline: false
+                }
+            }
+            BarText {
+                text: item.modelData === "ram" ? pill.gib(Resources.memUsed) + "G" : Math.round(item.value * 100) + "%"
+                font.bold: item.modelData === "cpu"
+                Layout.preferredWidth: item.modelData === "ram" ? -1 : 30
+                color: pill.hot(item.value) ? Theme.error : Theme.fg
+            }
+        }
     }
 
     BarPopup {

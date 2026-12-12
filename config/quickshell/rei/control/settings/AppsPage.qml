@@ -49,11 +49,35 @@ Page {
     function commandFor(e, role) {
         const args = e.command.filter(a => !a.startsWith("%"));
         if (!args.length) return "";
-        args[0] = args[0].split("/").pop();
+        // Bare name when the Exec path is a system bin (matches keybinds.lua); other paths stay
+        // whole, as they may not be on PATH (e.g. ~/.local installs).
+        if (/^\/usr\/(local\/)?bin\//.test(args[0])) args[0] = args[0].split("/").pop();
         let cmd = args.join(" ");
         if (e.runInTerminal && role !== "tuiFileManager") cmd = page.current.terminal + " -e " + cmd;
         // apps-set.sh accepts plain commands only; anything else starts through the desktop entry.
         return /^[A-Za-z0-9 ._+\/-]+$/.test(cmd) ? cmd : "gtk-launch " + e.id.replace(/\.desktop$/, "");
+    }
+
+    // Saving: errors show on the page and the choice reverts to what the file holds.
+    property string error: ""
+    Process {
+        id: saver
+        stderr: StdioCollector { onStreamFinished: page.error = text.trim() }
+        onExited: code => { if (code !== 0) { page.overrides = page.parse(userFile.text()); } }
+    }
+    function choose(role, cmd, id) {
+        page.error = "";
+        page.overrides = Object.assign({}, page.overrides, { [role]: cmd });
+        saver.command = [Quickshell.shellDir + "/scripts/apps-set.sh", role, cmd, id.replace(/\.desktop$/, "") + ".desktop"];
+        saver.running = true;
+    }
+
+    BarText {
+        visible: page.error !== ""
+        Layout.fillWidth: true
+        text: "Couldn't save: " + page.error
+        color: Theme.error
+        wrapMode: Text.Wrap
     }
 
     FileView {
@@ -80,11 +104,17 @@ Page {
                 const seen = new Set();
                 return DesktopEntries.applications.values
                     .map(e => ({ e, cmd: page.commandFor(e, role.modelData.key) }))
-                    // Also the configured app: some (nemo, antigravity) lack the category.
-                    .filter(x => !x.e.noDisplay && (role.modelData.match(x.e) || x.cmd === role.chosen))
+                    // Also the chosen and the default app: some (nemo, antigravity) lack the category.
+                    .filter(x => !x.e.noDisplay && (role.modelData.match(x.e) || x.cmd === role.chosen || x.cmd === page.defaults[role.modelData.key]))
                     .filter(x => x.cmd && !seen.has(x.cmd) && seen.add(x.cmd))
                     .sort((a, b) => a.e.name.localeCompare(b.e.name));
             }
+            // Same names (nemo and Nautilus are both "Files"): add the command.
+            function label(x) {
+                return entries.filter(o => o.e.name === x.e.name).length > 1 ? x.e.name + " · " + x.cmd.split(" ")[0].split("/").pop() : x.e.name;
+            }
+            // The chosen command when no installed entry has it (set by hand, or the app has no entry).
+            readonly property bool custom: chosen !== "" && !entries.some(x => x.cmd === chosen)
             spacing: 10
 
             RowLayout {
@@ -116,7 +146,7 @@ Page {
                         implicitWidth: chipRow.implicitWidth + 24
                         implicitHeight: 38
                         radius: Theme.rSmall
-                        color: selected ? Theme.primaryContainer : hit.containsMouse ? Theme.surface : Theme.layer1
+                        color: selected ? Theme.primaryContainer : hit.containsMouse ? Theme.surfaceAlt : Theme.surface
                         border.width: selected ? 1 : 0
                         border.color: Theme.primary
                         RowLayout {
@@ -129,7 +159,7 @@ Page {
                                     : Quickshell.iconPath(chip.modelData.e.icon, "application-x-executable")
                             }
                             BarText {
-                                text: chip.modelData.e.name
+                                text: role.label(chip.modelData)
                                 color: chip.selected ? Theme.fgOnPrimaryContainer : Theme.fg
                             }
                         }
@@ -138,17 +168,28 @@ Page {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                page.overrides = Object.assign({}, page.overrides, { [role.modelData.key]: chip.modelData.cmd });
-                                Quickshell.execDetached([Quickshell.shellDir + "/scripts/apps-set.sh",
-                                    role.modelData.key, chip.modelData.cmd, chip.modelData.e.id.replace(/\.desktop$/, "") + ".desktop"]);
-                            }
+                            onClicked: page.choose(role.modelData.key, chip.modelData.cmd, chip.modelData.e.id)
                         }
+                    }
+                }
+                Rectangle {
+                    visible: role.custom
+                    implicitWidth: customText.implicitWidth + 24
+                    implicitHeight: 38
+                    radius: Theme.rSmall
+                    color: Theme.primaryContainer
+                    border.width: 1
+                    border.color: Theme.primary
+                    BarText {
+                        id: customText
+                        anchors.centerIn: parent
+                        text: role.chosen + "  (no app entry)"
+                        color: Theme.fgOnPrimaryContainer
                     }
                 }
             }
             BarText {
-                visible: role.entries.length === 0
+                visible: role.entries.length === 0 && !role.custom
                 text: "No installed app of this kind."
                 color: Theme.outline
             }

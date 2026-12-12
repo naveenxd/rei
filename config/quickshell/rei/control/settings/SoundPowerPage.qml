@@ -15,22 +15,26 @@ Page {
     readonly property PwNode source: Pipewire.defaultAudioSource
     PwObjectTracker { objects: [page.sink, page.source] }
 
+    // Device chip: devices sit side by side and wrap.
     component Device: Rectangle {
         id: dev
         required property var modelData
         property bool current
         signal picked()
-        Layout.fillWidth: true
+        implicitWidth: Math.min(devText.implicitWidth + 28, 260)
         implicitHeight: 34
-        radius: Theme.rNormal
-        color: current ? Theme.primaryContainer : area.containsMouse ? Theme.surface : "transparent"
+        radius: Theme.rSmall
+        color: current ? Theme.primaryContainer : area.containsMouse ? Theme.surfaceAlt : Theme.surface
+        border.width: current ? 1 : 0
+        border.color: Theme.primary
         BarText {
+            id: devText
             anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             font.bold: dev.current
             color: dev.current ? Theme.fgOnPrimaryContainer : Theme.fg
-            text: (dev.current ? String.fromCodePoint(0xf012c) + "  " : "     ") + (dev.modelData.nickname || dev.modelData.description || dev.modelData.name)
+            text: dev.modelData.nickname || dev.modelData.description || dev.modelData.name
         }
         MouseArea {
             id: area
@@ -68,26 +72,42 @@ Page {
         }
     }
 
-    SectionLabel { text: "Output" }
-    Card {
-        Volume { node: page.sink }
+    // Output and input side by side.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 12
         Repeater {
-            model: page.devices.filter(n => n.isSink)
-            Device {
-                current: modelData === page.sink
-                onPicked: Pipewire.preferredDefaultAudioSink = modelData
-            }
-        }
-    }
-
-    SectionLabel { text: "Input" }
-    Card {
-        Volume { node: page.source }
-        Repeater {
-            model: page.devices.filter(n => !n.isSink)
-            Device {
-                current: modelData === page.source
-                onPicked: Pipewire.preferredDefaultAudioSource = modelData
+            model: [
+                { label: "Output", sinks: true },
+                { label: "Input", sinks: false }
+            ]
+            ColumnLayout {
+                id: side
+                required property var modelData
+                readonly property PwNode node: modelData.sinks ? page.sink : page.source
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1 // equal columns
+                Layout.alignment: Qt.AlignTop
+                spacing: 8
+                SectionLabel { text: side.modelData.label }
+                Card {
+                    Layout.fillWidth: true
+                    Volume { node: side.node }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Repeater {
+                            model: page.devices.filter(n => n.isSink === side.modelData.sinks)
+                            Device {
+                                current: modelData === side.node
+                                onPicked: {
+                                    if (side.modelData.sinks) Pipewire.preferredDefaultAudioSink = modelData;
+                                    else Pipewire.preferredDefaultAudioSource = modelData;
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
