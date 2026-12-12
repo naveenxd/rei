@@ -12,7 +12,7 @@ Rectangle {
     visible: player !== null
     Layout.fillWidth: true
     implicitHeight: 76
-    radius: 18
+    radius: Theme.rNormal
     color: Theme.surface
 
     RowLayout {

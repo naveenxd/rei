@@ -8,7 +8,7 @@ Rectangle {
 
     implicitWidth: 44
     implicitHeight: 24
-    radius: 12
+    radius: Theme.rSmall
     color: checked ? Theme.primary : Theme.surfaceAlt
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 

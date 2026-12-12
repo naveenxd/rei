@@ -1,18 +1,22 @@
 -- Crisp look: subtle window blur (Hyprland only, see CLAUDE.md), no shadows.
 hl.config({
     general = {
-        gaps_in = 4,
-        gaps_out = 8,
+        -- Spacing, strokes and rounding match end-4 as it runs live.
+        gaps_in = 2,
+        gaps_out = 5,
+        gaps_workspaces = 50,
         border_size = 1,
+        resize_on_border = true,
         col = {
-            active_border = "rgba(cba6f7ee)",
-            inactive_border = "rgba(313244aa)",
+            active_border = "rgba(cba6f777)",
+            inactive_border = "rgba(31313633)",
         },
         layout = "dwindle",
     },
 
     decoration = {
-        rounding = 10,
+        rounding = 18,
+        rounding_power = 2.5,
         -- Translucency is what makes blur visible; values from end-4.
         active_opacity = 0.90,
         inactive_opacity = 0.80,

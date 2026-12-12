@@ -109,7 +109,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        radius: 24
+        radius: Theme.rLarge
         color: Theme.bg
         border.width: 1
         border.color: Theme.surfaceAlt
@@ -199,7 +199,7 @@ PanelWindow {
 
                         width: ListView.view.width
                         height: 40
-                        radius: 12
+                        radius: Theme.rSmall
                         color: ListView.isCurrentItem ? Theme.surfaceAlt : "transparent"
 
                         RowLayout {
@@ -249,7 +249,7 @@ PanelWindow {
                     visible: win.clipIsImage
                     Layout.preferredWidth: 220
                     Layout.fillHeight: true
-                    radius: 12
+                    radius: Theme.rSmall
                     color: Theme.surface
 
                     Image {

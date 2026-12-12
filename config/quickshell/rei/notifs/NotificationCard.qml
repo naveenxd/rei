@@ -18,7 +18,7 @@ Rectangle {
 
     width: 360
     implicitHeight: content.implicitHeight + 24
-    radius: 16
+    radius: Theme.rNormal
     color: Theme.bg
     border.width: 1
     border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.primary : Theme.surfaceAlt

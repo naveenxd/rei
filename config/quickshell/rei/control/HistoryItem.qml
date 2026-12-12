@@ -10,7 +10,7 @@ Rectangle {
 
     width: ListView.view.width
     implicitHeight: col.implicitHeight + 20
-    radius: 14
+    radius: Theme.rSmall
     color: Theme.surface
 
     ColumnLayout {

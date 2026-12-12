@@ -10,7 +10,7 @@ Rectangle {
     signal keyPressed(var event)
 
     implicitHeight: 36
-    radius: 18
+    radius: Theme.rNormal
     color: Theme.surface
 
     BarText {

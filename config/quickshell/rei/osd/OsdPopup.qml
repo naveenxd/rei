@@ -76,7 +76,7 @@ Scope {
                 width: 260
                 height: 44
                 radius: height / 2
-                color: Theme.bg
+                color: Theme.barBg
                 border.width: 1
                 border.color: Theme.surfaceAlt
                 opacity: 0
