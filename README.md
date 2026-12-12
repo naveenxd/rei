@@ -71,12 +71,15 @@ Full, searchable list: `Super + /` (Settings > Keybindings, read from `keybinds.
 |---|---|
 | `Super` (tap), `Super + Space` | App launcher |
 | `Super + V` / `Super + .` | Clipboard history / emoji |
-| `Super + A` | Control Center (Wi-Fi, Bluetooth, VPN, power profile, sliders, notifications) |
-| `Super + I` | Settings |
+| `Super + A` | Control Center (Wi-Fi and Bluetooth lists, VPN, stay awake, power profile, sliders, notifications) |
+| `Super + I` | Settings (keybindings are editable there) |
+| `Super + /` | Keybinding cheat sheet |
+| `Alt + Tab` | Switch windows across all workspaces (hold Alt) |
 | `Super + Return` / `Super + E` / `Super + Shift + E` | Terminal / file manager / yazi |
 | `Super + Q` | Close window |
 | `Super + 1..0`, `Super + Shift + 1..0` | Workspace / move window |
 | `Super + Shift + S`, `Print` | Region / full screenshot |
+| `Super + Shift + R` / `Super + Alt + R` | Record region / screen (again, or the red bar pill, to stop) |
 | `Super + L` | Lock (hyprlock) |
 | `Ctrl + Alt + Delete` | Session menu (wlogout) |
 | `Ctrl + Super + R` | Restart the shell |
@@ -87,4 +90,6 @@ Full, searchable list: `Super + /` (Settings > Keybindings, read from `keybinds.
 qs -c rei ipc call control toggle
 qs -c rei ipc call settings toggle|wallpapers|keybinds
 qs -c rei ipc call launcher apps|clipboard|emoji
+qs -c rei ipc call keybinds toggle
+qs -c rei ipc call switcher next|prev|commit|cancel
 ```
