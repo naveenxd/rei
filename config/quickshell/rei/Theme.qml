@@ -14,8 +14,6 @@ Singleton {
     readonly property color fgOnPrimary: json.fgOnPrimary
     readonly property color fg: json.fg
     readonly property color outline: json.outline
-    // Translucent panel color; Hyprland blurs behind rei-* layers (windowrules.lua).
-    readonly property color glass: Qt.alpha(bg, 0.72)
 
     readonly property string font: "JetBrains Mono Nerd Font"
     readonly property int fontSize: 12

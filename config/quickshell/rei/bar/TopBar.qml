@@ -18,7 +18,7 @@ PanelWindow {
         id: pill
         anchors { fill: parent; topMargin: 5; leftMargin: 6; rightMargin: 6; bottomMargin: 3 }
         radius: height / 2
-        color: Theme.glass
+        color: Theme.bg
         border.width: 1
         border.color: Theme.surface
         Behavior on color { ColorAnimation { duration: Theme.anim } }
