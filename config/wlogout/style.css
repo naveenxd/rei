@@ -1,26 +1,31 @@
-/* rei session menu. Colors (@surface, @primary, ...) are prepended by matugen into
-   ~/.cache/rei/wlogout.css, which the Ctrl+Alt+Delete bind passes to wlogout with -C. */
-
+/* rei session menu. menu.sh prepends the colors (@surface, @primary, ...) from matugen, or
+   fallback-colors.css, replaces @ICONS@ with recolored copies of icons/, and runs wlogout. */
 * {
     background-image: none;
     box-shadow: none;
     font-family: "JetBrains Mono Nerd Font";
+    transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
 }
 
 window {
-    background-color: alpha(@surface, 0.80);
+    background-color: alpha(@surface, 0.72);
 }
 
 button {
     color: @on_surface;
-    font-size: 15px;
+    font-size: 14px;
+    font-weight: bold;
     background-color: @surface_container;
     border: 1px solid @surface_container_high;
-    border-radius: 24px;
-    margin: 10px;
+    border-radius: 28px;
+    margin: 8px;
+    padding-left: 0;
+    padding-right: 0;
+    min-width: 182px; /* + 1px borders + 8px margins = 200px: menu.sh centers five of them */
+    padding-top: 90px;
     background-repeat: no-repeat;
-    background-position: center 40%;
-    background-size: 22%;
+    background-position: center 38%;
+    background-size: 56px;
 }
 
 button:focus,
@@ -31,8 +36,13 @@ button:hover {
     outline-style: none;
 }
 
-#lock { background-image: image(url("/usr/share/wlogout/icons/lock.png")); }
-#logout { background-image: image(url("/usr/share/wlogout/icons/logout.png")); }
-#suspend { background-image: image(url("/usr/share/wlogout/icons/suspend.png")); }
-#reboot { background-image: image(url("/usr/share/wlogout/icons/reboot.png")); }
-#shutdown { background-image: image(url("/usr/share/wlogout/icons/shutdown.png")); }
+#lock { background-image: image(url("@ICONS@/lock.svg")); }
+#logout { background-image: image(url("@ICONS@/logout.svg")); }
+#suspend { background-image: image(url("@ICONS@/suspend.svg")); }
+#reboot { background-image: image(url("@ICONS@/reboot.svg")); }
+#shutdown { background-image: image(url("@ICONS@/shutdown.svg")); }
+#lock:hover, #lock:focus { background-image: image(url("@ICONS@/lock-on.svg")); }
+#logout:hover, #logout:focus { background-image: image(url("@ICONS@/logout-on.svg")); }
+#suspend:hover, #suspend:focus { background-image: image(url("@ICONS@/suspend-on.svg")); }
+#reboot:hover, #reboot:focus { background-image: image(url("@ICONS@/reboot-on.svg")); }
+#shutdown:hover, #shutdown:focus { background-image: image(url("@ICONS@/shutdown-on.svg")); }
