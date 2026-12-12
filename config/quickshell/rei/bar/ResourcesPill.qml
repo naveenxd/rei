@@ -5,7 +5,7 @@ import qs
 import qs.services
 
 // CPU, memory, swap and disk in use (each optional in Settings); hover opens a small system monitor
-// with all of them, temperature and uptime. Live graphs of the last two minutes are optional
+// with all of them and the CPU temperature. Live graphs of the last two minutes are optional
 // (Prefs.resourceGraphs).
 Pill {
     id: pill
@@ -50,13 +50,13 @@ Pill {
             required property int index
             readonly property real value: ({ cpu: Resources.cpu, ram: Resources.mem, swap: Resources.swap, disk: pill.disk })[modelData] || 0 // NaN before the first sample
             readonly property color tint: pill.hot(value) ? Theme.error
-                : ({ cpu: Theme.primary, ram: Theme.tertiary, swap: Theme.secondary, disk: Theme.secondary })[modelData]
+                : ({ cpu: Theme.tertiary, ram: Theme.primary, swap: Theme.secondary, disk: Theme.secondary })[modelData]
             spacing: 8
             Rectangle { visible: item.index > 0; implicitWidth: 1; implicitHeight: 14; color: Theme.outlineVariant }
             BarText {
                 visible: !(item.modelData === "cpu" && Prefs.resourceGraphs)
-                // md-speedometer, md-memory, md-swap_horizontal, md-harddisk
-                text: String.fromCodePoint(({ cpu: 0xf04c5, ram: 0xf035b, swap: 0xf04e1, disk: 0xf02ca })[item.modelData])
+                // md-memory (chip), md-chip (memory stick), md-swap_horizontal, fa-hdd
+                text: String.fromCodePoint(({ cpu: 0xf035b, ram: 0xf061a, swap: 0xf04e1, disk: 0xf0a0 })[item.modelData])
                 font.pixelSize: 14
                 color: item.tint
             }
@@ -89,7 +89,6 @@ Pill {
             width: 300
             property real disk: 0
             property string diskDetail: ""
-            property string uptime: ""
 
             // Read once per open.
             Process {
@@ -101,13 +100,6 @@ Pill {
                         mon.disk = size ? used / size : 0;
                         mon.diskDetail = pill.gib(used) + " / " + pill.gib(size) + " GB";
                     }
-                }
-            }
-            FileView {
-                path: "/proc/uptime"
-                onLoaded: {
-                    const s = Math.floor(Number(text().split(" ")[0])), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-                    mon.uptime = "up " + (d ? d + "d " : "") + (d || h ? h + "h " : "") + m + "m";
                 }
             }
 
@@ -162,11 +154,6 @@ Pill {
                 BarText { text: m.detail; font.pixelSize: 10; color: Theme.fgVariant }
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                BarText { text: "System"; font.bold: true; color: Theme.primary; Layout.fillWidth: true }
-                BarText { text: mon.uptime; font.pixelSize: 11; color: Theme.fgVariant }
-            }
             RowLayout {
                 visible: !Prefs.resourceGraphs
                 Layout.fillWidth: true

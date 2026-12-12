@@ -46,9 +46,11 @@ Singleton {
 
             const f = stat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
             const idle = f[3] + f[4], total = f.reduce((a, b) => a + b, 0);
-            if (root.last && total > root.last.total)
-                root.cpu = 1 - (idle - root.last.idle) / (total - root.last.total);
-            root.last = { idle, total };
+            if (total > 0 && isFinite(idle)) { // /proc/stat may not be read yet on the first tick
+                if (root.last && total > root.last.total)
+                    root.cpu = 1 - (idle - root.last.idle) / (total - root.last.total);
+                root.last = { idle, total };
+            }
 
             const kb = k => Number((meminfo.text().match(new RegExp("^" + k + ":\\s+(\\d+)", "m")) ?? [0, 0])[1]);
             root.memTotal = kb("MemTotal");
