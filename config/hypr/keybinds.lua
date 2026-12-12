@@ -3,14 +3,27 @@
 -- Settings > Keybindings cheat sheet.
 local qs = "qs -c rei ipc call "
 local qsDir = "~/.config/quickshell/rei"
-local terminal = "kitty"
-local fileManager = "nemo"
-local tuiFileManager = "yazi" -- runs inside the terminal
-local browser = "zen-browser"
-local codeEditor = "antigravity"
-local textEditor = "gnome-text-editor"
-local volumeMixer = "pavucontrol-qt"
-local taskManager = "kitty btop"
+-- Default apps. Settings › Apps & Terminal writes per-user choices to ~/.config/rei/apps.lua
+-- (a Lua file returning a table with the same keys), which override these.
+local apps = {
+    terminal = "kitty",
+    fileManager = "nemo",
+    tuiFileManager = "yazi", -- runs inside the terminal
+    browser = "zen-browser",
+    codeEditor = "antigravity",
+    textEditor = "gnome-text-editor",
+    volumeMixer = "pavucontrol-qt",
+    taskManager = "kitty btop",
+}
+local okApps, userApps = pcall(dofile, os.getenv("HOME") .. "/.config/rei/apps.lua")
+if okApps and type(userApps) == "table" then
+    for k, v in pairs(userApps) do
+        if apps[k] ~= nil and type(v) == "string" then apps[k] = v end
+    end
+end
+local terminal, fileManager, tuiFileManager = apps.terminal, apps.fileManager, apps.tuiFileManager
+local browser, codeEditor, textEditor = apps.browser, apps.codeEditor, apps.textEditor
+local volumeMixer, taskManager = apps.volumeMixer, apps.taskManager
 local grimMonitor = "grim -o \"$(hyprctl activeworkspace -j | jq -r '.monitor')\""
 
 ------------------------------------------------------------------ Shell
