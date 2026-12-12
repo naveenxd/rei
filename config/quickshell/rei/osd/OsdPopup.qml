@@ -15,7 +15,6 @@ Scope {
 
     property bool shown: false
     property string icon: ""  // Tabler name (IconFont.qml)
-    property string title: ""
     property bool muted: false
     property real value: 0
     // 0..1 eased in and out; the window exists while it is above 0.
@@ -24,11 +23,10 @@ Scope {
     // Ignore the burst of change signals while the sink binds at startup.
     property bool armed: false
 
-    function show(icon: string, title: string, value: real, muted: bool) {
+    function show(icon: string, value: real, muted: bool) {
         // Sliders in the Control Center already show the value.
         if (!armed || ShellState.controlCenterOpen) return;
         root.icon = icon;
-        root.title = title;
         root.muted = muted;
         root.value = Math.max(0, Math.min(1, value));
         shown = true;
@@ -46,7 +44,7 @@ Scope {
         const a = sink?.audio;
         if (!a) return;
         show(a.muted ? "volume-off" : a.volume < 0.01 ? "volume-3" : a.volume < 0.5 ? "volume-2" : "volume",
-            a.muted ? "Muted" : "Volume", a.volume, a.muted);
+            a.volume, a.muted);
     }
 
     Connections {
@@ -58,7 +56,7 @@ Scope {
     // --- Brightness ---
     Connections {
         target: Brightness
-        function onUpdated() { root.show("sun", "Brightness", Brightness.value, false); }
+        function onUpdated() { root.show("sun", Brightness.value, false); }
     }
 
     // --- Window ---
@@ -73,69 +71,51 @@ Scope {
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "rei-osd"
-            implicitWidth: 300
-            implicitHeight: 72
+            implicitWidth: 220
+            implicitHeight: 44
             color: "transparent"
             mask: Region {} // click-through
 
+            // Minimal pill: icon, thin bar, percent.
             Rectangle {
-                id: card
-                width: 300
-                height: 64
-                y: (root.progress - 1) * 12 // slides down as it appears
+                width: 220
+                height: 36
+                y: (root.progress - 1) * 10 // slides down as it appears
                 opacity: root.progress
-                radius: Theme.rLarge
+                radius: height / 2
                 color: Theme.bg
                 border.width: 1
                 border.color: Theme.outlineVariant
-                readonly property color accent: root.muted ? Theme.outline : Theme.primary
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 16
-                    spacing: 12
-
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 10
+                    Symbol {
+                        icon: root.icon
+                        font.pixelSize: 16
+                        color: root.muted ? Theme.outline : Theme.primary
+                    }
                     Rectangle {
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        radius: 20
-                        color: root.muted ? Theme.surfaceAlt : Theme.primaryContainer
-                        Symbol {
-                            anchors.centerIn: parent
-                            icon: root.icon
-                            fill: true
-                            font.pixelSize: 20
-                            color: root.muted ? Theme.fgVariant : Theme.fgOnPrimaryContainer
+                        Layout.fillWidth: true
+                        implicitHeight: 4
+                        radius: 2
+                        color: Theme.surfaceAlt
+                        Rectangle {
+                            width: parent.width * root.value
+                            height: parent.height
+                            radius: 2
+                            color: root.muted ? Theme.outline : Theme.primary
+                            Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         }
                     }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 7
-                        RowLayout {
-                            Layout.fillWidth: true
-                            BarText { text: root.title; font.bold: true; Layout.fillWidth: true }
-                            BarText {
-                                text: Math.round(root.value * 100) + "%"
-                                color: root.muted ? Theme.outline : Theme.fgVariant
-                                font.pixelSize: 12
-                            }
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 8
-                            radius: 4
-                            color: Theme.surfaceAlt
-                            Rectangle {
-                                width: Math.max(height, parent.width * root.value)
-                                visible: root.value > 0
-                                height: parent.height
-                                radius: 4
-                                color: card.accent
-                                Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                            }
-                        }
+                    BarText {
+                        text: Math.round(root.value * 100)
+                        font.pixelSize: 11
+                        color: Theme.fgVariant
+                        Layout.preferredWidth: 22
+                        horizontalAlignment: Text.AlignRight
                     }
                 }
             }
