@@ -19,7 +19,7 @@ link() { # link <repo source> <target>
 }
 
 mkdir -p "$HOME/.config"
-for dir in hypr kitty fish matugen fuzzel; do
+for dir in hypr kitty fish matugen wlogout; do
     link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"
 done
 

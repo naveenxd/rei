@@ -32,3 +32,8 @@ post_hook = 'hyprctl reload >/dev/null'
 input_path = '~/.config/matugen/templates/kitty-theme.conf'
 output_path = '~/.config/kitty/theme.conf'
 post_hook = 'pkill -USR1 -x kitty || true'
+
+# Lands in the repo's config/wlogout (gitignored); style.css imports it.
+[templates.wlogout]
+input_path = '~/.config/matugen/templates/wlogout.css'
+output_path = '~/.config/wlogout/colors.css'
