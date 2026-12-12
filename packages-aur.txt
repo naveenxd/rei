@@ -1,0 +1,6 @@
+# AUR packages required by rei; install.sh installs them with yay or paru (bootstrapping yay-bin).
+wlogout
+nitch
+bibata-cursor-theme-bin
+zen-browser-bin
+# Optional (install.sh asks): antigravity cloudflare-warp-bin

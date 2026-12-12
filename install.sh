@@ -1,61 +1,187 @@
 #!/usr/bin/env bash
-# Install rei: symlink the configs into ~/.config and prepare first boot.
-#   ./install.sh             link configs (existing entries move to <name>.bak.<timestamp>)
-#   ./install.sh --packages  also install the official packages from packages.txt (pacman)
+# Install rei on Arch Linux (or an Arch-based distro), from a bare TTY install to a ready desktop:
+# packages (pacman + AUR), services, login screen, shell, config links, theme. Then reboot.
+#
+#   ./install.sh               everything (asks once before changing the system)
+#   ./install.sh --links-only  only link the configs into ~/.config and prepare the theme cache
+#   ./install.sh --dry-run     print what would run, change nothing
+#   ./install.sh --yes         do not ask (still asks for the sudo password)
+#   ./install.sh --no-dm       do not set up a login screen (start Hyprland yourself: start-hyprland)
+#
+# Safe to run again: packages use --needed, links that already point here are kept, and anything
+# replaced in ~/.config or /etc is moved to <name>.bak.<timestamp>.
 set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%s)"
-
-case "${1:-}" in
-    "") packages=false ;;
-    --packages) packages=true ;;
-    *) echo "usage: install.sh [--packages]" >&2; exit 1 ;;
-esac
-
-if $packages; then
-    # Strip comments and blank lines; AUR packages are listed in a comment, install them yourself.
-    sed -e 's/#.*//' -e '/^\s*$/d' "$REPO_DIR/packages.txt" | sudo pacman -S --needed -
-fi
-
-link() { # link <repo source> <target>
-    local src="$1" dst="$2"
-    [ -e "$src" ] || { echo "skip: $src (not in repo yet)"; return; }
-    if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
-        echo "ok:   $dst"; return
-    fi
-    if [ -e "$dst" ] || [ -L "$dst" ]; then
-        mv "$dst" "$dst.bak.$STAMP"
-        echo "backup: $dst -> $dst.bak.$STAMP"
-    fi
-    ln -s "$src" "$dst"
-    echo "link: $dst -> $src"
-}
-
-mkdir -p "$HOME/.config"
-for dir in hypr kitty fish matugen wlogout; do
-    link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"
+full=true dry=false yes=false dm=true
+for arg in "$@"; do
+    case "$arg" in
+        --links-only) full=false ;;
+        --dry-run) dry=true ;;
+        --yes|-y) yes=true ;;
+        --no-dm) dm=false ;;
+        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "install.sh: unknown option $arg (see --help)" >&2; exit 1 ;;
+    esac
 done
 
-link "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
+bold=$'\e[1m' dim=$'\e[2m' green=$'\e[32m' yellow=$'\e[33m' red=$'\e[31m' reset=$'\e[0m'
+step() { printf '\n%s==> %s%s\n' "$bold" "$*" "$reset"; }
+info() { printf '    %s\n' "$*"; }
+warn() { printf '    %s! %s%s\n' "$yellow" "$*" "$reset"; }
+die() { printf '%serror: %s%s\n' "$red" "$*" "$reset" >&2; exit 1; }
+# run CMD...: run it, or print it with --dry-run.
+run() { if $dry; then printf '    %s$ %s%s\n' "$dim" "$*" "$reset"; else "$@"; fi; }
+ask() { # ask "question" -> 0 for yes (default yes)
+    $yes && return 0
+    local a; read -r -p "    $1 [Y/n] " a; [[ -z "$a" || "$a" =~ ^[Yy] ]]
+}
+backup() { # backup PATH: move it aside if it exists
+    if [ -e "$1" ] || [ -L "$1" ]; then run mv "$1" "$1.bak.$STAMP"; info "backup: $1 -> $1.bak.$STAMP"; fi
+}
+sbackup() { # backup a root-owned PATH
+    $dry && { info "backup: $1 (if present)"; return; }
+    if sudo test -e "$1"; then run sudo cp -a "$1" "$1.bak.$STAMP"; info "backup: $1 -> $1.bak.$STAMP"; fi
+}
+list() { sed -e 's/#.*//' -e '/^\s*$/d' "$1"; }
 
-# ~/.config/quickshell may itself be a symlink into another dotfiles repo: replace it with a real dir.
-if [ -L "$HOME/.config/quickshell" ]; then
-    mv "$HOME/.config/quickshell" "$HOME/.config/quickshell.bak.$STAMP"
-    echo "backup: ~/.config/quickshell -> ~/.config/quickshell.bak.$STAMP"
+# --------------------------------------------------------------------------- checks
+[ "$(id -u)" -ne 0 ] || die "run as your normal user, not root (sudo is used when needed)"
+if $full; then
+    command -v pacman >/dev/null || die "rei installs packages with pacman (Arch or Arch-based). Elsewhere, install the packages in packages.txt yourself and run ./install.sh --links-only"
+    command -v sudo >/dev/null || die "sudo is required: as root, pacman -S sudo and add yourself to the wheel group"
+    printf '%srei installer%s\n' "$bold" "$reset"
+    info "This installs ~$(list "$REPO_DIR/packages.txt" | wc -l) packages + $(list "$REPO_DIR/packages-aur.txt" | wc -l) from the AUR, enables"
+    info "NetworkManager, Bluetooth and power profiles, $($dm && echo 'a login screen (greetd) if none is set up, ')sets fish as"
+    info "your shell and links the configs. Existing configs are backed up."
+    ask "Continue?" || exit 0
+    $dry || sudo -v || die "sudo failed"
+    # Keep sudo alive during long AUR builds.
+    if ! $dry; then (while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done) 2>/dev/null & fi
 fi
-mkdir -p "$HOME/.config/quickshell"
-link "$REPO_DIR/config/quickshell/rei" "$HOME/.config/quickshell/rei"
 
-# First boot: scripts executable, expected dirs present, and a palette so nothing reads a missing file.
-chmod +x "$REPO_DIR"/config/quickshell/rei/scripts/*.sh "$REPO_DIR"/config/matugen/wallpaper.sh "$REPO_DIR"/scripts/*.sh
-mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei"
-if [ ! -s "$HOME/.cache/rei/colors.json" ]; then
-    if command -v matugen >/dev/null; then
-        "$REPO_DIR/config/matugen/wallpaper.sh" --palette 2>/dev/null || echo "warn: matugen palette failed; built-in colors are used"
-        echo "palette: generated fallback colors in ~/.cache/rei"
+# --------------------------------------------------------------------------- packages
+if $full; then
+    step "System update and official packages"
+    # A full upgrade first: installing on top of an outdated system is a partial upgrade.
+    run sudo pacman -Syu --needed --noconfirm base-devel git
+    # shellcheck disable=SC2046
+    run sudo pacman -S --needed --noconfirm $(list "$REPO_DIR/packages.txt")
+
+    step "AUR packages"
+    aur=""
+    for h in paru yay; do command -v "$h" >/dev/null && { aur="$h"; break; }; done
+    if [ -z "$aur" ]; then
+        info "no AUR helper found: building yay-bin"
+        tmp="$(mktemp -d)"
+        run git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+        if $dry; then info "(cd $tmp/yay-bin && makepkg -si --noconfirm)"; else (cd "$tmp/yay-bin" && makepkg -si --noconfirm); fi
+        rm -rf "$tmp"
+        aur=yay
+    fi
+    info "using $aur"
+    # shellcheck disable=SC2046
+    run "$aur" -S --needed --noconfirm $(list "$REPO_DIR/packages-aur.txt")
+    optional=""
+    ask "Install Antigravity (code editor, Super+C)?" && optional+=" antigravity"
+    ask "Install Cloudflare WARP (VPN tile in the Control Center)?" && optional+=" cloudflare-warp-bin"
+    # shellcheck disable=SC2086
+    [ -n "$optional" ] && run "$aur" -S --needed --noconfirm $optional
+
+    step "Services"
+    run sudo systemctl enable --now NetworkManager.service
+    run sudo systemctl enable --now bluetooth.service
+    run sudo systemctl enable --now power-profiles-daemon.service
+    pacman -Qq cloudflare-warp-bin >/dev/null 2>&1 && run sudo systemctl enable --now warp-svc.service
+    # PipeWire and WirePlumber are socket/user units, enabled by their packages.
+
+    step "Login screen"
+    current="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"
+    if ! $dm; then
+        info "skipped (--no-dm): log in on a TTY and run start-hyprland"
+    elif [ -n "$current" ]; then
+        info "keeping your display manager ($(basename "$current" .service)); pick the Hyprland session there"
     else
-        echo "warn: matugen not installed; run ./install.sh --packages"
+        run sudo pacman -S --needed --noconfirm greetd greetd-tuigreet
+        sbackup /etc/greetd/config.toml
+        conf='[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --remember-session --asterisks --cmd start-hyprland"
+user = "greeter"
+'
+        if $dry; then info "write /etc/greetd/config.toml (tuigreet, starts start-hyprland)"; else printf '%s' "$conf" | sudo tee /etc/greetd/config.toml >/dev/null; fi
+        run sudo systemctl enable greetd.service
+        info "greetd + tuigreet will show on boot"
+    fi
+
+    step "Shell"
+    fish="$(command -v fish || echo /usr/bin/fish)"
+    if [ "$(getent passwd "$USER" | cut -d: -f7)" != "$fish" ]; then
+        run sudo chsh -s "$fish" "$USER"
+        info "login shell: fish"
+    else
+        info "fish is already your shell"
     fi
 fi
 
-echo "rei installed. Put wallpapers in ~/Pictures/Wallpapers, then pick one in Settings (Super + I)."
+# --------------------------------------------------------------------------- configs
+step "Configs"
+link() { # link <repo source> <target>
+    local src="$1" dst="$2"
+    [ -e "$src" ] || { warn "skip: $src (not in repo)"; return; }
+    if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then info "ok:   $dst"; return; fi
+    backup "$dst"
+    run ln -s "$src" "$dst"
+    info "link: $dst -> $src"
+}
+run mkdir -p "$HOME/.config"
+for dir in hypr kitty fish matugen wlogout; do link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"; done
+link "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
+# ~/.config/quickshell may itself be a symlink into another dotfiles repo: replace it with a real dir.
+[ -L "$HOME/.config/quickshell" ] && backup "$HOME/.config/quickshell"
+run mkdir -p "$HOME/.config/quickshell"
+link "$REPO_DIR/config/quickshell/rei" "$HOME/.config/quickshell/rei"
+
+# GTK 3/4 and Qt read their colors from the matugen output in ~/.cache/rei (see look.sh).
+write() { # write PATH CONTENT: replace PATH (backed up) unless it already has CONTENT
+    if [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]; then info "ok:   $1"; return; fi
+    backup "$1"
+    run mkdir -p "$(dirname "$1")"
+    if $dry; then info "write $1"; else printf '%s\n' "$2" > "$1"; info "write: $1"; fi
+}
+gtk="/* rei: colors from matugen (~/.cache/rei/gtk.css), regenerated with the wallpaper. */
+@import url(\"file://$HOME/.cache/rei/gtk.css\");"
+write "$HOME/.config/gtk-3.0/gtk.css" "$gtk"
+write "$HOME/.config/gtk-4.0/gtk.css" "$gtk"
+write "$HOME/.config/qt6ct/qt6ct.conf" "[Appearance]
+color_scheme_path=$HOME/.cache/rei/qt6ct-colors.conf
+custom_palette=true
+icon_theme=Papirus-Dark
+standard_dialogs=xdgdesktopportal
+style=Fusion
+
+[Fonts]
+fixed=\"JetBrainsMono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"
+general=\"Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\""
+
+# --------------------------------------------------------------------------- first boot
+step "Theme"
+run chmod +x "$REPO_DIR"/config/quickshell/rei/scripts/*.sh "$REPO_DIR"/config/matugen/wallpaper.sh \
+    "$REPO_DIR"/config/hypr/scripts/*.sh "$REPO_DIR"/config/wlogout/menu.sh "$REPO_DIR"/scripts/*.sh
+command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
+run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei"
+if command -v matugen >/dev/null; then
+    [ -s "$HOME/.cache/rei/colors.json" ] || { run "$REPO_DIR/config/matugen/wallpaper.sh" --palette && info "palette: generated default colors"; }
+    run "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply || warn "look.sh: some settings need the desktop session; they apply at login"
+else
+    warn "matugen is not installed: run ./install.sh (without --links-only) or install packages.txt"
+fi
+
+step "Done"
+printf '    %srei is installed.%s Put wallpapers in ~/Pictures/Wallpapers and pick one in Settings (Super + I).\n' "$green" "$reset"
+info "Keys: Super + / shows every shortcut."
+if $full && ! $dry && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    ask "Reboot now?" && sudo systemctl reboot
+fi

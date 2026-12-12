@@ -44,5 +44,14 @@ network-manager-applet
 blueman
 gnome-keyring
 libnotify
-# AUR (install with an AUR helper; used by keybinds.lua / Ctrl+Alt+Delete): wlogout zen-browser-bin antigravity
-# Optional, for the Control Center VPN tile: tailscale (or cloudflare-warp-bin from AUR)
+papirus-icon-theme
+# App theming (look.sh): GTK light/dark + colors, Qt colors, portal color-scheme for browsers
+adw-gtk-theme
+qt6ct
+xdg-desktop-portal-gtk
+# Fonts and user dirs for a minimal install
+noto-fonts
+noto-fonts-emoji
+xdg-user-dirs
+# AUR packages: packages-aur.txt (install.sh builds them with yay/paru)
+# Optional, for the Control Center VPN tile: tailscale (or cloudflare-warp-bin, AUR)
