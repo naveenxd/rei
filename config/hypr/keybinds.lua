@@ -32,9 +32,9 @@ hl.bind("SUPER + Slash", hl.dsp.exec_cmd(qs .. "keybinds toggle"))
 --| CTRL + SUPER + T | Shell: Change wallpaper
 hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qs .. "settings wallpapers"))
 --| CTRL + SUPER + R | Shell: Restart rei shell
-hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("pkill -u $USER -x qs; qs -c rei"))
+hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd(qsDir .. "/scripts/shell.sh --restart"))
 --| CTRL + ALT + Delete | Shell: Session menu
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("pkill -u $USER wlogout || wlogout -C $HOME/.cache/rei/wlogout.css -p layer-shell -b 5 -T 380 -B 380"))
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("~/.config/wlogout/menu.sh"))
 --| CTRL + SHIFT + ALT + Delete | Shell: Exit Hyprland
 hl.bind("CTRL + SHIFT + ALT + Delete", hl.dsp.exit())
 
@@ -112,34 +112,40 @@ for _, d in ipairs({ { "Left", "l" }, { "Right", "r" }, { "Up", "u" }, { "Down",
     hl.bind("SUPER + " .. d[1], hl.dsp.focus({ direction = d[2] }))
     hl.bind("SUPER + SHIFT + " .. d[1], hl.dsp.window.move({ direction = d[2] }))
 end
+--| SUPER + ALT + Arrows | Window: Resize (hold to repeat)
+for _, d in ipairs({ { "Left", -40, 0 }, { "Right", 40, 0 }, { "Up", 0, -40 }, { "Down", 0, 40 } }) do
+    hl.bind("SUPER + ALT + " .. d[1], hl.dsp.window.resize({ x = d[2], y = d[3], relative = true }), { repeating = true })
+end
 hl.bind("SUPER + BracketLeft", hl.dsp.focus({ direction = "l" }))
 hl.bind("SUPER + BracketRight", hl.dsp.focus({ direction = "r" }))
 --| ALT + Tab | Window: Switch windows across workspaces (hold Alt, Tab again for next)
 hl.bind("ALT + Tab", function()
-    hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher next"))
+    hl.dispatch(hl.dsp.global("quickshell:switcherNext"))
     hl.dispatch(hl.dsp.submap("switcher"))
 end)
 --| ALT + SHIFT + Tab | Window: Switch windows, backwards
 hl.bind("ALT + SHIFT + Tab", function()
-    hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher prev"))
+    hl.dispatch(hl.dsp.global("quickshell:switcherPrev"))
     hl.dispatch(hl.dsp.submap("switcher"))
 end)
--- While the switcher is open: Tab moves, releasing Alt picks, Escape cancels.
+-- While the switcher is open: Tab moves, releasing Alt picks, Escape cancels. Global shortcuts reach
+-- Quickshell in key order over Hyprland's socket; spawning `qs ipc` per key could reorder a fast tap.
 hl.define_submap("switcher", function()
-    hl.bind("ALT + Tab", hl.dsp.exec_cmd(qs .. "switcher next"))
-    hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(qs .. "switcher prev"))
-    for _, alt in ipairs({ "ALT + ALT_L", "ALT + ALT_R" }) do
+    hl.bind("ALT + Tab", hl.dsp.global("quickshell:switcherNext"))
+    hl.bind("ALT + SHIFT + Tab", hl.dsp.global("quickshell:switcherPrev"))
+    -- Plain release binds fire only when Alt was tapped alone; ignore_mods + transparent fire after Tab too.
+    for _, alt in ipairs({ "ALT_L", "ALT_R" }) do
         hl.bind(alt, function()
-            hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher commit"))
+            hl.dispatch(hl.dsp.global("quickshell:switcherCommit"))
             hl.dispatch(hl.dsp.submap("reset"))
-        end, { release = true })
+        end, { ignore_mods = true, transparent = true, release = true })
     end
     hl.bind("ALT + Escape", function()
-        hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher cancel"))
+        hl.dispatch(hl.dsp.global("quickshell:switcherCancel"))
         hl.dispatch(hl.dsp.submap("reset"))
     end)
     hl.bind("Escape", function()
-        hl.dispatch(hl.dsp.exec_cmd(qs .. "switcher cancel"))
+        hl.dispatch(hl.dsp.global("quickshell:switcherCancel"))
         hl.dispatch(hl.dsp.submap("reset"))
     end)
 end)

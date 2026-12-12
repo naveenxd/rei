@@ -9,33 +9,30 @@ import qs
 import qs.bar
 import qs.services
 
-// Alt+Tab across all workspaces, most recently used first. Keys stay in Hyprland (a `switcher` submap in
+// Alt+Tab across all workspaces, most recently used first. Each card maps its workspace from window
+// geometry (no screencopy: it needs the GL renderer, which rei avoids for ~80 MB). Keys stay in Hyprland (a `switcher` submap in
 // keybinds.lua): Tab sends next/prev, releasing Alt sends commit, Escape cancel. No keyboard focus here.
 PanelWindow {
     id: win
     property var clients: []
+    property var allClients: []
+    property var monitors: ({})
     readonly property int index: clients.length ? ((ShellState.switcherSteps % clients.length) + clients.length) % clients.length : 0
 
-    // Commit requested before the client list arrived: apply it when it does.
-    property bool pendingCommit: false
-    Connections {
-        target: ShellState
-        function onSwitcherCommitRequested() { if (win.clients.length) win.commit(); else win.pendingCommit = true; }
-        function onSwitcherCancelRequested() { win.close(); }
-    }
+    // Alt may be released before this window or its client list has loaded: commit when both are ready.
+    readonly property bool wantCommit: ShellState.switcherCommitPending && clients.length > 0
+    onWantCommitChanged: if (wantCommit) Qt.callLater(commit)
 
-    function close() {
-        ShellState.switcherOpen = false;
-        ShellState.switcherSteps = 0;
-    }
+    function close() { ShellState.closeSwitcher(); }
     function commit() {
         const c = clients[index];
         if (c) Hyprland.dispatch(`hl.dsp.focus({ window = "address:${c.address}" })`);
         close();
     }
 
-    implicitWidth: Math.min((screen?.width ?? 1920) - 80, Math.max(1, clients.length) * 156 + 24)
-    implicitHeight: 176
+    readonly property int cardW: 236
+    implicitWidth: Math.min((screen?.width ?? 1920) - 80, Math.max(1, clients.length) * (cardW + 10) + 30)
+    implicitHeight: 250
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -47,11 +44,23 @@ PanelWindow {
         command: ["hyprctl", "clients", "-j"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const list = JSON.parse(text || "[]").filter(c => c.mapped && c.workspace.id > 0)
-                    .sort((a, b) => a.focusHistoryID - b.focusHistoryID);
+                const all = JSON.parse(text || "[]").filter(c => c.mapped && c.workspace.id > 0);
+                win.allClients = all;
+                const list = all.slice().sort((a, b) => a.focusHistoryID - b.focusHistoryID);
                 if (list.length < 2) { win.close(); return; }
                 win.clients = list;
-                if (win.pendingCommit) win.commit();
+            }
+        }
+    }
+
+    Process {
+        running: true
+        command: ["hyprctl", "monitors", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = {};
+                for (const mon of JSON.parse(text || "[]")) m[mon.id] = mon;
+                win.monitors = m;
             }
         }
     }
@@ -79,35 +88,95 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property bool current: index === win.index
-                width: 150
+                readonly property var mon: win.monitors[modelData.monitor] ?? { x: 0, y: 0, width: 1920, height: 1080, scale: 1 }
+                width: win.cardW
                 height: list.height
                 radius: Theme.rNormal
-                color: current ? Theme.primaryContainer : area.containsMouse ? Theme.surface : "transparent"
+                color: current ? Theme.layer1 : area.containsMouse ? Theme.layer1 : "transparent"
+                border.width: current ? 2 : 0
+                border.color: Theme.primary
 
                 ColumnLayout {
                     anchors.fill: parent
                     anchors.margins: 12
                     spacing: 8
-                    IconImage {
-                        Layout.alignment: Qt.AlignHCenter
-                        implicitSize: 56
-                        source: Icons.forApp(card.modelData.class)
-                    }
-                    BarText {
+
+                    // Workspace map: every window of this card's workspace, this one highlighted.
+                    Rectangle {
+                        id: map
+                        readonly property real sx: width / (card.mon.width / card.mon.scale)
+                        readonly property real sy: height / (card.mon.height / card.mon.scale)
                         Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        text: card.modelData.title
-                        elide: Text.ElideRight
-                        maximumLineCount: 2
-                        wrapMode: Text.Wrap
-                        font.pixelSize: 11
-                        color: card.current ? Theme.fgOnPrimaryContainer : Theme.fg
+                        Layout.preferredHeight: width * 9 / 16
+                        radius: Theme.rSmall
+                        color: Theme.barBg
+                        border.width: 1
+                        border.color: Theme.outlineVariant
+                        clip: true
+
+                        Repeater {
+                            model: win.allClients.filter(c => c.workspace.id === card.modelData.workspace.id)
+                            Rectangle {
+                                id: w
+                                required property var modelData
+                                readonly property bool self: modelData.address === card.modelData.address
+                                x: (modelData.at[0] - card.mon.x) * map.sx
+                                y: (modelData.at[1] - card.mon.y) * map.sy
+                                width: Math.max(8, modelData.size[0] * map.sx)
+                                height: Math.max(8, modelData.size[1] * map.sy)
+                                z: self ? 1 : 0
+                                radius: 5
+                                color: self ? Theme.primaryContainer : Theme.surface
+                                border.width: 1
+                                border.color: self ? Theme.primary : Theme.outlineVariant
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    implicitSize: Math.min(28, Math.min(parent.width, parent.height) * 0.6)
+                                    source: Icons.forApp(w.modelData.class)
+                                    opacity: w.self ? 1 : 0.6
+                                }
+                            }
+                        }
                     }
-                    BarText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: "Workspace " + card.modelData.workspace.id
-                        font.pixelSize: 10
-                        color: card.current ? Theme.fgOnPrimaryContainer : Theme.outline
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        IconImage {
+                            implicitSize: 22
+                            source: Icons.forApp(card.modelData.class)
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            BarText {
+                                Layout.fillWidth: true
+                                text: card.modelData.title || card.modelData.class
+                                elide: Text.ElideRight
+                                font.bold: card.current
+                            }
+                            BarText {
+                                Layout.fillWidth: true
+                                text: card.modelData.class
+                                elide: Text.ElideRight
+                                font.pixelSize: 10
+                                color: Theme.fgVariant
+                            }
+                        }
+                        Rectangle {
+                            implicitWidth: wsText.implicitWidth + 14
+                            implicitHeight: 20
+                            radius: 10
+                            color: card.current ? Theme.primary : Theme.surface
+                            BarText {
+                                id: wsText
+                                anchors.centerIn: parent
+                                text: card.modelData.workspace.id
+                                font.pixelSize: 10
+                                font.bold: true
+                                color: card.current ? Theme.fgOnPrimary : Theme.fg
+                            }
+                        }
                     }
                 }
                 MouseArea {

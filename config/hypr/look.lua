@@ -49,10 +49,13 @@ hl.config({
 })
 
 hl.curve("out", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
-hl.animation({ leaf = "windows",    enabled = true, speed = 4, bezier = "out", style = "popin 90%" })
+hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "out", style = "popin 90%" })
 hl.animation({ leaf = "border",     enabled = true, speed = 5, bezier = "out" })
-hl.animation({ leaf = "fade",       enabled = true, speed = 3, bezier = "out" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "out", style = "slide" })
+hl.animation({ leaf = "fade",       enabled = true, speed = 2, bezier = "out" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "out", style = "slide" })
+-- Shell panels (layer surfaces): short pop-in, quick fade.
+hl.animation({ leaf = "layers",     enabled = true, speed = 2, bezier = "out", style = "popin 94%" })
+hl.animation({ leaf = "fadeLayers", enabled = true, speed = 1.5, bezier = "out" })
 
 -- matugen palette (written by config/matugen/wallpaper.sh); overrides the border colors above.
 local palette = os.getenv("HOME") .. "/.cache/rei/hypr-colors.lua"
