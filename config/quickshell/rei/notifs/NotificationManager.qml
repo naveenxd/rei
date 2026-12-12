@@ -13,7 +13,8 @@ Singleton {
     property var history: [] // newest first, max 25: { id, appName, appIcon, summary, body, time }
     readonly property var popups: server.trackedNotifications
 
-    // Sound for a new notification (freedesktop sound theme via pw-play), at most one per second.
+    // Sound for a new notification (freedesktop sound theme via pw-play), at most one per 0.4 s
+    // (a burst of notifications would otherwise pile up dings).
     // Skipped in DND, when turned off in Settings, or when the app asks for silence; an app's own
     // sound-file hint wins.
     property real lastSound: 0
@@ -21,7 +22,7 @@ Singleton {
         const h = n.hints ?? {};
         if (root.dndEnabled || !Prefs.notificationSounds || h["suppress-sound"]) return;
         const now = Date.now();
-        if (now - lastSound < 1000) return;
+        if (now - lastSound < 400) return;
         lastSound = now;
         const file = typeof h["sound-file"] === "string" && h["sound-file"].startsWith("/") ? h["sound-file"]
             : "/usr/share/sounds/freedesktop/stereo/" + (n.urgency === NotificationUrgency.Critical ? "dialog-warning.oga" : "message.oga");
