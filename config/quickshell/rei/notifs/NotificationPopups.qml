@@ -1,0 +1,28 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+// Top-right popup stack. The window exists only while popups are live.
+LazyLoader {
+    active: NotificationManager.popups.values.length > 0
+
+    PanelWindow {
+        anchors { top: true; right: true }
+        margins { top: 6; right: 8 }
+        exclusiveZone: 0
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "rei-notifications"
+        implicitWidth: 360
+        implicitHeight: stack.implicitHeight
+        color: "transparent"
+
+        Column {
+            id: stack
+            spacing: 8
+            Repeater {
+                model: NotificationManager.popups
+                NotificationCard {}
+            }
+        }
+    }
+}
