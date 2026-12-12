@@ -2,7 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Services.Pipewire
 import qs
+import qs.services
 
 // One floating pill spanning the screen width (end-4 style): darkest layer, grouped modules.
 PanelWindow {
@@ -36,6 +38,24 @@ PanelWindow {
         border.width: 1
         border.color: Theme.outlineVariant
         Behavior on color { ColorAnimation { duration: Theme.anim } }
+
+        // Scrolling on empty bar space: left half brightness, right half volume (5% per notch).
+        // Modules with their own scroll (workspaces, volume) sit above and take it first.
+        WheelHandler {
+            property real acc: 0
+            onWheel: event => {
+                acc += event.angleDelta.y;
+                const steps = Math.trunc(acc / 120);
+                if (!steps) return;
+                acc -= steps * 120;
+                if (point.position.x < pill.width / 2) {
+                    if (Brightness.device) Brightness.set(Math.max(0.01, Math.min(1, (Brightness.pending >= 0 ? Brightness.pending : Brightness.value) + steps * 0.05)));
+                } else {
+                    const a = Pipewire.defaultAudioSink?.audio;
+                    if (a) a.volume = Math.max(0, Math.min(1, a.volume + steps * 0.05));
+                }
+            }
+        }
     }
 
     RowLayout {
@@ -45,19 +65,24 @@ PanelWindow {
         Workspaces {}
     }
 
-    RowLayout {
+    // Clock stays centered; recording sits to its left, resources to its right.
+    ClockPill {
+        id: clock
         anchors.centerIn: pill
-        spacing: 6
-        RecordPill {}
-        ClockPill {
-            color: hovered ? Theme.surface : Theme.layer1
-        }
+        color: hovered ? Theme.surface : Theme.layer1
+    }
+    RecordPill {
+        anchors { right: clock.left; rightMargin: 6; verticalCenter: pill.verticalCenter }
+    }
+    ResourcesPill {
+        anchors { left: clock.right; leftMargin: 6; verticalCenter: pill.verticalCenter }
     }
 
     RowLayout {
         anchors { right: pill.right; verticalCenter: pill.verticalCenter; rightMargin: 4 }
         spacing: 6
         Tray {}
+        CaffeinePill {}
         Group {
             VolumePill {}
             NetworkPill {}

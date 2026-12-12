@@ -1,0 +1,64 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// CPU, memory, swap and CPU temperature from /proc and sysfs, sampled every 3 s (these kernel
+// counters have no change events). Fractions are 0..1; sizes are KiB.
+Singleton {
+    id: root
+    property real cpu: 0
+    property real mem: 0
+    property real memUsed: 0
+    property real memTotal: 0
+    property real swap: 0
+    property real swapUsed: 0
+    property real swapTotal: 0
+    property real temp: NaN // °C
+    // Last 40 samples (2 minutes), oldest first, for the graphs.
+    property var cpuHistory: []
+    property var memHistory: []
+    readonly property int historySize: 40
+    property var last: null
+    property string tempPath: ""
+
+    FileView { id: stat; path: "/proc/stat" }
+    FileView { id: meminfo; path: "/proc/meminfo" }
+    FileView { id: tempFile; path: root.tempPath; printErrors: false }
+
+    // Package temperature zone (x86_pkg_temp), else the first thermal zone.
+    Process {
+        running: true
+        command: ["sh", "-c", "for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat $z/type)\" = x86_pkg_temp ] && { echo $z/temp; exit; }; done; ls -d /sys/class/thermal/thermal_zone0/temp 2>/dev/null"]
+        stdout: StdioCollector { onStreamFinished: root.tempPath = text.trim() }
+    }
+
+    Timer {
+        interval: 3000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            stat.reload();
+            meminfo.reload();
+            if (root.tempPath) { tempFile.reload(); root.temp = Number(tempFile.text()) / 1000; }
+
+            const f = stat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
+            const idle = f[3] + f[4], total = f.reduce((a, b) => a + b, 0);
+            if (root.last && total > root.last.total)
+                root.cpu = 1 - (idle - root.last.idle) / (total - root.last.total);
+            root.last = { idle, total };
+
+            const kb = k => Number((meminfo.text().match(new RegExp("^" + k + ":\\s+(\\d+)", "m")) ?? [0, 0])[1]);
+            root.memTotal = kb("MemTotal");
+            root.memUsed = root.memTotal - kb("MemAvailable");
+            root.mem = root.memTotal ? root.memUsed / root.memTotal : 0;
+            root.swapTotal = kb("SwapTotal");
+            root.swapUsed = root.swapTotal - kb("SwapFree");
+            root.swap = root.swapTotal ? root.swapUsed / root.swapTotal : 0;
+
+            root.cpuHistory = [...root.cpuHistory, root.cpu].slice(-root.historySize);
+            root.memHistory = [...root.memHistory, root.mem].slice(-root.historySize);
+        }
+    }
+}

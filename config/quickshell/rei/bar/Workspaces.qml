@@ -1,80 +1,139 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Widgets
 import qs
 import qs.services
 
-// Workspace strip: app icons of each occupied workspace (from Hyprland toplevels, no screencopy),
-// a dot for empty ones; the active workspace is highlighted.
-Pill {
+// Workspace strip: a row of equal circles. Empty workspaces show a dim number, occupied ones their
+// main app's icon. The active one is ringed by a primary highlight that slides between slots.
+Rectangle {
     id: root
     // At least 5; grows to cover workspaces 6..10 while they are in use.
     readonly property int count: Math.max(5, active, ...Hyprland.workspaces.values.map(w => w.id).filter(id => id > 0 && id <= 10))
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 1
+    readonly property int slot: 26
+    readonly property int gap: 4
+    property real acc: 0
 
     // Hyprland >= 0.57 dispatch takes Lua.
     function go(id: int) {
         Hyprland.dispatch(`hl.dsp.focus({ workspace = ${id} })`);
     }
 
-    interactive: true
-    padding: 4
+    implicitWidth: count * slot + (count - 1) * gap + 8
+    implicitHeight: Theme.pillHeight + 2
+    radius: height / 2
     color: Theme.layer1
-    onScrolled: steps => go(Math.max(1, Math.min(count, active - steps)))
-    rowSpacing: 2
 
-    Repeater {
-        model: root.count
-
-        Rectangle {
-            id: cell
-            required property int index
-            readonly property int ws: index + 1
-            readonly property bool isActive: root.active === ws
-            readonly property var workspace: Hyprland.workspaces.values.find(w => w.id === ws) ?? null
-            // Distinct apps on this workspace, at most 3 icons.
-            readonly property var apps: {
-                const ids = (workspace?.toplevels.values ?? []).map(t => t.wayland?.appId ?? t.lastIpcObject?.class ?? "").filter(Boolean);
-                return [...new Set(ids)].slice(0, 3);
+    // Touchpads send many small deltas: one step per 120 units.
+    WheelHandler {
+        onWheel: event => {
+            root.acc += event.angleDelta.y;
+            while (Math.abs(root.acc) >= 120) {
+                const s = root.acc > 0 ? 1 : -1;
+                root.acc -= s * 120;
+                root.go(Math.max(1, Math.min(root.count, root.active - s)));
             }
+        }
+    }
 
-            implicitHeight: Theme.pillHeight - 4
-            implicitWidth: Math.max(implicitHeight, icons.implicitWidth + 14)
-            radius: height / 2
-            color: isActive ? Theme.primaryContainer : hover.hovered ? Theme.surface : "transparent"
-            Behavior on color { ColorAnimation { duration: Theme.anim } }
-            Behavior on implicitWidth { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
+    Rectangle {
+        id: highlight
+        x: 4 + (root.active - 1) * (root.slot + root.gap)
+        anchors.verticalCenter: parent.verticalCenter
+        width: root.slot
+        height: root.slot
+        radius: root.slot / 2
+        color: Theme.primary
+        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+    }
 
-            HoverHandler { id: hover }
+    Row {
+        anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
+        spacing: root.gap
 
-            Row {
-                id: icons
-                anchors.centerIn: parent
-                spacing: 3
+        Repeater {
+            model: root.count
 
-                Repeater {
-                    model: cell.apps
+            Item {
+                id: ws
+                required property int index
+                readonly property int num: index + 1
+                readonly property bool isActive: root.active === num
+                readonly property var workspace: Hyprland.workspaces.values.find(w => w.id === num) ?? null
+                readonly property var toplevels: workspace?.toplevels.values ?? []
+                // The focused window's app if it is here, else the first window's.
+                readonly property string app: {
+                    const t = toplevels.find(t => t.activated) ?? toplevels[0];
+                    return t ? (t.wayland?.appId ?? t.lastIpcObject?.class ?? "") : "";
+                }
+                readonly property bool empty: toplevels.length === 0
+
+                width: root.slot
+                height: root.slot
+
+                // Occupied: icon on a disc; on the active slot the disc shrinks, leaving a primary ring.
+                Rectangle {
+                    anchors.centerIn: parent
+                    visible: !ws.empty
+                    width: ws.isActive ? root.slot - 6 : root.slot
+                    height: width
+                    radius: width / 2
+                    color: ws.isActive ? Theme.barBg : hover.hovered ? Theme.outlineVariant : Theme.surfaceAlt
+                    Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
                     IconImage {
-                        required property string modelData
+                        anchors.centerIn: parent
                         implicitSize: 16
-                        source: Icons.forApp(modelData)
+                        source: ws.app ? Icons.forApp(ws.app) : ""
                     }
                 }
+                // Empty: hover disc and number.
                 Rectangle {
-                    visible: cell.apps.length === 0
-                    width: 6
-                    height: 6
-                    radius: 3
-                    color: cell.isActive ? Theme.fgOnPrimaryContainer : Theme.outline
+                    anchors.fill: parent
+                    visible: ws.empty && !ws.isActive && hover.hovered
+                    radius: width / 2
+                    color: Theme.surface
                 }
-            }
+                BarText {
+                    visible: ws.empty
+                    anchors.centerIn: parent
+                    text: ws.num
+                    font.pixelSize: 11
+                    font.bold: ws.isActive
+                    color: ws.isActive ? Theme.fgOnPrimary : Theme.outline
+                }
+                // More than one window: a small count badge.
+                Rectangle {
+                    visible: ws.toplevels.length > 1
+                    anchors { right: parent.right; bottom: parent.bottom; rightMargin: -2; bottomMargin: -2 }
+                    width: 13
+                    height: 13
+                    radius: 6.5
+                    color: Theme.primaryContainer
+                    border.width: 1.5
+                    border.color: Theme.layer1 // cut-out edge against the disc
+                    BarText {
+                        anchors.centerIn: parent
+                        text: ws.toplevels.length
+                        font.pixelSize: 8
+                        font.bold: true
+                        color: Theme.fgOnPrimaryContainer
+                    }
+                }
+                // Urgent window.
+                Rectangle {
+                    visible: ws.workspace?.urgent ?? false
+                    anchors { right: parent.right; top: parent.top }
+                    width: 7
+                    height: 7
+                    radius: 3.5
+                    color: Theme.error
+                }
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.go(cell.ws)
+                HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: root.go(ws.num) }
             }
         }
     }

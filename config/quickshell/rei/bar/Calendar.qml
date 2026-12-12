@@ -11,12 +11,10 @@ Rectangle {
         cal.shown = new Date(shown.getFullYear(), shown.getMonth() + months, 1);
     }
 
-    implicitWidth: col.implicitWidth + 24
-    implicitHeight: col.implicitHeight + 24
-    radius: Theme.rNormal
-    color: Theme.bg
-    border.width: 1
-    border.color: Theme.surfaceAlt
+    // Shown inside a BarPopup, which draws the background.
+    implicitWidth: col.implicitWidth
+    implicitHeight: col.implicitHeight
+    color: "transparent"
 
     ColumnLayout {
         id: col

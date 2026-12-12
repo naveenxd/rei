@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # record.sh region|full|stop|toggle-region|toggle-full
-# Screen recording with wf-recorder into ~/Videos/Recordings. Tells the shell when it starts and
-# stops (qs ipc), so the bar shows a red pill without polling.
+# Screen recording with wf-recorder into ~/Videos/Recordings. While it records,
+# ~/.cache/rei/recording holds the start time (epoch seconds); otherwise it is empty. The shell
+# watches that file (inotify), so the bar pill and its timer never miss a stop, even across reloads.
 set -u
 dir="$HOME/Videos/Recordings"
-notify() { qs -c rei ipc call recorder "$1" >/dev/null 2>&1 || true; }
+state="$HOME/.cache/rei/recording"
+mkdir -p "$(dirname "$state")"
 running() { pgrep -u "$USER" -x wf-recorder >/dev/null; }
 
 stop() {
@@ -20,9 +22,10 @@ start() { # start region|full
     else
         args=(-o "$(hyprctl activeworkspace -j | jq -r .monitor)")
     fi
-    notify started
+    date +%s > "$state"
+    trap ': > "$state"' EXIT
     wf-recorder "${args[@]}" -f "$out" >/dev/null 2>&1
-    notify stopped
+    : > "$state"
     notify-send -a Recorder "Recording saved" "$out"
 }
 
