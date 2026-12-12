@@ -79,4 +79,23 @@ Singleton {
         settingsTab = tab ?? 0;
         settingsOpen = true;
     }
+
+    // Profile picture: the file dialog is a normal window, which the Settings overlay would cover
+    // (and losing focus closes Settings). Hide Settings, pick, then reopen it on the same tab.
+    property string avatarError: ""
+    function pickAvatar(tab: int): void {
+        if (avatarPicker.running) return;
+        avatarError = "";
+        avatarPicker.reopenTab = tab;
+        settingsOpen = false;
+        avatarPicker.running = true;
+    }
+    Process {
+        id: avatarPicker
+        property int reopenTab: 0
+        command: [Quickshell.shellDir + "/scripts/avatar-set.sh"]
+        stdout: StdioCollector { onStreamFinished: if (text.trim() === "ok") Prefs.avatarVersion++ }
+        stderr: StdioCollector { onStreamFinished: root.avatarError = text.trim() }
+        onExited: root.openSettings(reopenTab)
+    }
 }

@@ -62,20 +62,56 @@ PanelWindow {
                     anchors.margins: 12
                     spacing: 4
 
+                    // Profile: click the picture to change it, the name to edit it.
                     RowLayout {
+                        Layout.fillWidth: true
                         Layout.bottomMargin: 14
-                        Layout.topMargin: 6
-                        Layout.leftMargin: 6
+                        Layout.topMargin: 4
+                        Layout.leftMargin: 4
                         spacing: 10
-                        BarText {
-                            text: String.fromCodePoint(0xf0493) // md-cog
-                            font.pixelSize: 20
-                            color: Theme.primary
+                        Avatar {
+                            size: 46
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ShellState.pickAvatar(win.tab)
+                            }
                         }
-                        BarText {
-                            text: "Settings"
-                            font.pixelSize: 18
-                            font.bold: true
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            TextInput {
+                                id: nameInput
+                                Layout.fillWidth: true
+                                text: Prefs.displayName || Quickshell.env("USER")
+                                color: Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: 16
+                                font.bold: true
+                                maximumLength: 40
+                                clip: true
+                                selectByMouse: true
+                                // Empty, or the login name, means "use the login name".
+                                onEditingFinished: {
+                                    const n = text.trim();
+                                    Prefs.displayName = n === Quickshell.env("USER") ? "" : n;
+                                    focus = false;
+                                }
+                                Keys.onEscapePressed: { text = Prefs.displayName || Quickshell.env("USER"); focus = false; }
+                                Rectangle { // underline while editing
+                                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: -2 }
+                                    height: 1
+                                    color: Theme.primary
+                                    visible: nameInput.activeFocus
+                                }
+                            }
+                            BarText {
+                                Layout.fillWidth: true
+                                text: ShellState.avatarError || "Settings"
+                                color: ShellState.avatarError ? Theme.error : Theme.fgVariant
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
                         }
                     }
 
