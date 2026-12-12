@@ -6,6 +6,7 @@ fish
 starship
 eza
 ttf-jetbrains-mono-nerd
+ttf-material-symbols-variable
 cliphist
 wl-clipboard
 grim
@@ -44,6 +45,7 @@ network-manager-applet
 blueman
 gnome-keyring
 libnotify
+sound-theme-freedesktop
 papirus-icon-theme
 # App theming (look.sh): GTK light/dark + colors, Qt colors, portal color-scheme for browsers
 adw-gtk-theme

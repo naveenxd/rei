@@ -65,8 +65,10 @@ if $full; then
     step "System update and official packages"
     # A full upgrade first: installing on top of an outdated system is a partial upgrade.
     run sudo pacman -Syu --needed --noconfirm base-devel git
-    # shellcheck disable=SC2046
-    run sudo pacman -S --needed --noconfirm $(list "$REPO_DIR/packages.txt")
+    # Only what is missing: pacman -T honours provides, so an installed -git variant counts.
+    missing="$(pacman -T $(list "$REPO_DIR/packages.txt") || true)"
+    # shellcheck disable=SC2086
+    if [ -n "$missing" ]; then run sudo pacman -S --needed --noconfirm $missing; else info "all installed"; fi
 
     step "AUR packages"
     aur=""
@@ -80,8 +82,9 @@ if $full; then
         aur=yay
     fi
     info "using $aur"
-    # shellcheck disable=SC2046
-    run "$aur" -S --needed --noconfirm $(list "$REPO_DIR/packages-aur.txt")
+    missing="$(pacman -T $(list "$REPO_DIR/packages-aur.txt") || true)"
+    # shellcheck disable=SC2086
+    if [ -n "$missing" ]; then run "$aur" -S --needed --noconfirm $missing; else info "all installed"; fi
     optional=""
     ask "Install Antigravity (code editor, Super+C)?" && optional+=" antigravity"
     ask "Install Cloudflare WARP (VPN tile in the Control Center)?" && optional+=" cloudflare-warp-bin"
