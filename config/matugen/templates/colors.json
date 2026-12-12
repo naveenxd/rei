@@ -12,5 +12,7 @@
   "fgVariant": "{{colors.on_surface_variant.default.hex}}",
   "outline": "{{colors.outline.default.hex}}",
   "outlineVariant": "{{colors.outline_variant.default.hex}}",
-  "error": "{{colors.error.default.hex}}"
+  "error": "{{colors.error.default.hex}}",
+  "secondary": "{{colors.secondary.default.hex}}",
+  "tertiary": "{{colors.tertiary.default.hex}}"
 }

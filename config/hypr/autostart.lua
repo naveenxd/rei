@@ -7,7 +7,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
 
     hl.exec_cmd("~/.config/matugen/wallpaper.sh --restore") -- re-apply the last wallpaper
-    hl.exec_cmd("qs -c rei")
+    -- Apply cursor, icons and GTK/Qt light/dark first: the shell's icon theme depends on them.
+    hl.exec_cmd("sh -c '~/.config/quickshell/rei/scripts/look.sh apply; exec ~/.config/quickshell/rei/scripts/shell.sh'")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("wl-paste --watch cliphist store")
 end)

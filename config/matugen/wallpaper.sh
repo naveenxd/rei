@@ -27,6 +27,8 @@ case "${1:-}" in
         mode="$2"; printf '%s\n' "$mode" > "$cache/mode"
         img="$(cat "$state" 2>/dev/null || true)"
         [ -f "$img" ] && retheme "$img" || retheme ""
+        # GTK/Qt light-dark, icon variant (restarts the shell if its icons change).
+        "$HOME/.config/quickshell/rei/scripts/look.sh" apply
         exit 0 ;;
     --scheme)
         [[ "${2:-}" =~ ^scheme-[a-z-]+$ ]] || { echo "usage: wallpaper.sh --scheme scheme-NAME" >&2; exit 1; }

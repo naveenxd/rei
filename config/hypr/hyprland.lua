@@ -3,6 +3,9 @@
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
 
+-- Qt apps take colors and icons from qt6ct (palette from matugen, see look.sh); the shell unsets it.
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
+
 -- Input and touchpad, ported from end-4.
 hl.config({
     input = {

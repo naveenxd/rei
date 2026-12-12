@@ -22,6 +22,8 @@ Singleton {
     readonly property color primaryContainer: json.primaryContainer
     readonly property color fgOnPrimaryContainer: json.fgOnPrimaryContainer
     readonly property color error: json.error
+    readonly property color secondary: json.secondary
+    readonly property color tertiary: json.tertiary
 
     // Rounding scale from end-4 (Appearance.rounding); windows use 18 (look.lua).
     readonly property int rSmall: 12
@@ -32,7 +34,7 @@ Singleton {
     readonly property int fontSize: 12
     readonly property int barHeight: 40
     readonly property int pillHeight: 30
-    readonly property int anim: 180
+    readonly property int anim: 110
 
     FileView {
         path: Quickshell.env("HOME") + "/.cache/rei/colors.json"
@@ -56,6 +58,8 @@ Singleton {
             property string primaryContainer: "#45385a"
             property string fgOnPrimaryContainer: "#e8dcff"
             property string error: "#f38ba8"
+            property string secondary: "#b4befe"
+            property string tertiary: "#94e2d5"
         }
     }
 }

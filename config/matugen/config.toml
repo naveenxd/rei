@@ -37,9 +37,17 @@ post_hook = 'pkill -u "$USER" -USR1 -x kitty || true'
 [templates.wlogout]
 input_path = '~/.config/matugen/templates/wlogout.css'
 output_path = '~/.cache/rei/wlogout-colors.css'
-# Full per-user stylesheet: generated colors + the repo style (wlogout runs with -C on it).
-post_hook = 'cat ~/.cache/rei/wlogout-colors.css ~/.config/wlogout/style.css > ~/.cache/rei/wlogout.css'
 
 [templates.hyprlock]
 input_path = '~/.config/matugen/templates/hyprlock-colors.conf'
 output_path = '~/.cache/rei/hyprlock-colors.conf'
+
+# GTK 3/4 (adw-gtk3, libadwaita) and Qt (qt6ct) apps. ~/.config/gtk-{3,4}.0/gtk.css and
+# ~/.config/qt6ct/qt6ct.conf point here (install.sh writes them). look.sh applies mode, icons, cursor.
+[templates.gtk]
+input_path = '~/.config/matugen/templates/gtk.css'
+output_path = '~/.cache/rei/gtk.css'
+
+[templates.qt6ct]
+input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
+output_path = '~/.cache/rei/qt6ct-colors.conf'

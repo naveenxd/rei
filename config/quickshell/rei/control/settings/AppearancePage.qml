@@ -6,7 +6,8 @@ import qs
 import qs.bar
 import qs.control
 
-// Appearance & Theme: color mode, wallpaper grid, and live window look sliders (look.lua).
+// Appearance & Theme: color mode, wallpaper grid, live window look sliders (look.lua), and
+// icon theme / cursor for apps (scripts/look.sh).
 ColumnLayout {
     id: page
     property string mode: "dark"
@@ -37,9 +38,9 @@ ColumnLayout {
             font.bold: true
         }
         Segmented {
-            Layout.preferredWidth: 200
+            Layout.preferredWidth: 320
             current: page.sub
-            options: [{ value: 0, label: "Wallpaper" }, { value: 1, label: "Windows" }]
+            options: [{ value: 0, label: "Wallpaper" }, { value: 1, label: "Windows" }, { value: 2, label: "Icons & cursor" }]
             onSelected: v => page.sub = v
         }
         Segmented {
@@ -77,7 +78,7 @@ ColumnLayout {
     Loader {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        sourceComponent: page.sub === 0 ? wallpapers : windows
+        sourceComponent: [wallpapers, windows, look][page.sub]
     }
 
     Component { id: wallpapers; WallpaperTab {} }
@@ -106,6 +107,118 @@ ColumnLayout {
                     { key: "passes", path: "decoration.blur", label: "Blur passes", min: 1, max: 3 }
                 ]
             }
+            }
+        }
+    }
+
+    Component {
+        id: look
+        Flickable {
+            id: lookTab
+            clip: true
+            contentHeight: lookCol.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            readonly property string script: Quickshell.shellDir + "/scripts/look.sh"
+            readonly property string cache: Quickshell.env("HOME") + "/.cache/rei/"
+            property var cursors: []
+            property var iconSets: []
+            property string cursor: "Bibata-Modern-Classic"
+            property string cursorSize: "24"
+            property string icons: "Papirus"
+
+            function run(args) { Quickshell.execDetached([script, ...args]); }
+
+            Process {
+                running: true
+                command: [lookTab.script, "list-cursors"]
+                stdout: StdioCollector { onStreamFinished: lookTab.cursors = text.split("\n").filter(Boolean) }
+            }
+            Process {
+                running: true
+                command: [lookTab.script, "list-icons"]
+                stdout: StdioCollector { onStreamFinished: lookTab.iconSets = text.split("\n").filter(Boolean) }
+            }
+            FileView { path: lookTab.cache + "cursor"; printErrors: false; onLoaded: lookTab.cursor = text().trim() || lookTab.cursor }
+            FileView { path: lookTab.cache + "cursor-size"; printErrors: false; onLoaded: lookTab.cursorSize = text().trim() || "24" }
+            FileView { path: lookTab.cache + "icons"; printErrors: false; onLoaded: lookTab.icons = text().trim() || lookTab.icons }
+
+            component Choice: Rectangle {
+                id: ch
+                property string label
+                property bool selected
+                signal picked()
+                implicitWidth: Math.max(140, t.implicitWidth + 28)
+                implicitHeight: 40
+                radius: Theme.rSmall
+                color: selected ? Theme.primaryContainer : m.containsMouse ? Theme.surface : Theme.layer1
+                border.width: selected ? 1 : 0
+                border.color: Theme.primary
+                BarText {
+                    id: t
+                    anchors.centerIn: parent
+                    text: ch.label
+                    color: ch.selected ? Theme.fgOnPrimaryContainer : Theme.fg
+                }
+                MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ch.picked() }
+            }
+
+            ColumnLayout {
+                id: lookCol
+                width: parent.width - 8
+                spacing: 12
+
+                Card {
+                    Layout.fillWidth: true
+                    SectionLabel { text: "Cursor" }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Repeater {
+                            model: lookTab.cursors
+                            Choice {
+                                required property string modelData
+                                label: modelData
+                                selected: modelData === lookTab.cursor
+                                onPicked: { lookTab.cursor = modelData; lookTab.run(["cursor", modelData, lookTab.cursorSize]); }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        spacing: 12
+                        BarText { text: "Size" }
+                        Segmented {
+                            Layout.preferredWidth: 240
+                            current: lookTab.cursorSize
+                            options: [{ value: "20", label: "20" }, { value: "24", label: "24" }, { value: "32", label: "32" }, { value: "40", label: "40" }]
+                            onSelected: v => { lookTab.cursorSize = v; lookTab.run(["cursor", lookTab.cursor, v]); }
+                        }
+                    }
+                }
+
+                Card {
+                    Layout.fillWidth: true
+                    SectionLabel { text: "Icons" }
+                    BarText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 11
+                        color: Theme.fgVariant
+                        text: "Apps use the dark or light variant to match the color mode. The shell restarts when its icons change."
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Repeater {
+                            model: lookTab.iconSets
+                            Choice {
+                                required property string modelData
+                                label: modelData
+                                selected: modelData === lookTab.icons
+                                onPicked: { lookTab.icons = modelData; lookTab.run(["icons", modelData]); }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
