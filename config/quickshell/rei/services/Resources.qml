@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs
 
 // CPU, memory, swap and CPU temperature from /proc and sysfs, sampled every 3 s (these kernel
 // counters have no change events). Fractions are 0..1; sizes are KiB.
@@ -57,8 +58,14 @@ Singleton {
             root.swapUsed = root.swapTotal - kb("SwapFree");
             root.swap = root.swapTotal ? root.swapUsed / root.swapTotal : 0;
 
-            root.cpuHistory = [...root.cpuHistory, root.cpu].slice(-root.historySize);
-            root.memHistory = [...root.memHistory, root.mem].slice(-root.historySize);
+            // History only feeds the optional graphs (Settings › Appearance › Bar).
+            if (Prefs.resourceGraphs) {
+                root.cpuHistory = [...root.cpuHistory, root.cpu].slice(-root.historySize);
+                root.memHistory = [...root.memHistory, root.mem].slice(-root.historySize);
+            } else if (root.cpuHistory.length) {
+                root.cpuHistory = [];
+                root.memHistory = [];
+            }
         }
     }
 }

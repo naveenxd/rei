@@ -40,7 +40,7 @@ ColumnLayout {
         Segmented {
             Layout.preferredWidth: 320
             current: page.sub
-            options: [{ value: 0, label: "Wallpaper" }, { value: 1, label: "Windows" }, { value: 2, label: "Icons & cursor" }]
+            options: [{ value: 0, label: "Wallpaper" }, { value: 1, label: "Windows" }, { value: 2, label: "Icons & bar" }]
             onSelected: v => page.sub = v
         }
         Segmented {
@@ -166,6 +166,25 @@ ColumnLayout {
                 id: lookCol
                 width: parent.width - 8
                 spacing: 12
+
+                Card {
+                    Layout.fillWidth: true
+                    SectionLabel { text: "Bar" }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+                            BarText { text: "Live resource graphs" }
+                            BarText {
+                                text: "CPU and memory graphs of the last two minutes, instead of meters (about 5 MB more)."
+                                font.pixelSize: 11
+                                color: Theme.outline
+                            }
+                        }
+                        Switch { checked: Prefs.resourceGraphs; onToggled: Prefs.resourceGraphs = !checked }
+                    }
+                }
 
                 Card {
                     Layout.fillWidth: true

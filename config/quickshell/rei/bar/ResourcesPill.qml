@@ -4,8 +4,8 @@ import Quickshell.Io
 import qs
 import qs.services
 
-// Live CPU graph and memory in use; hover opens a small system monitor (graphs for the last two
-// minutes, swap, disk, temperature).
+// CPU and memory in use; hover opens a small system monitor (CPU, memory, swap, disk, temperature,
+// uptime). Live graphs of the last two minutes are optional (Prefs.resourceGraphs).
 Pill {
     id: pill
     padding: 10
@@ -15,13 +15,23 @@ Pill {
     function gib(kib) { return (kib / 1048576).toFixed(1); }
     function hot(v) { return v > 0.9; }
 
-    Graph {
-        implicitWidth: 44
-        implicitHeight: 18
-        values: Resources.cpuHistory
+    Symbol {
+        visible: !Prefs.resourceGraphs
+        icon: "developer_board"
+        font.pixelSize: 16
         color: pill.hot(Resources.cpu) ? Theme.error : Theme.primary
-        lineWidth: 1.2
-        showBaseline: false
+    }
+    Loader {
+        active: Prefs.resourceGraphs // the canvas costs memory: only when enabled
+        visible: active
+        sourceComponent: Graph {
+            implicitWidth: 44
+            implicitHeight: 18
+            values: Resources.cpuHistory
+            color: pill.hot(Resources.cpu) ? Theme.error : Theme.primary
+            lineWidth: 1.2
+            showBaseline: false
+        }
     }
     BarText {
         text: Math.round(Resources.cpu * 100) + "%"
@@ -126,7 +136,23 @@ Pill {
                 BarText { text: "System"; font.bold: true; color: Theme.primary; Layout.fillWidth: true }
                 BarText { text: mon.uptime; font.pixelSize: 11; color: Theme.fgVariant }
             }
+            RowLayout {
+                visible: !Prefs.resourceGraphs
+                Layout.fillWidth: true
+                spacing: 16
+                Meter {
+                    label: "CPU"
+                    value: Resources.cpu
+                    detail: isNaN(Resources.temp) ? "" : Math.round(Resources.temp) + " °C"
+                }
+                Meter {
+                    label: "Memory"
+                    value: Resources.mem
+                    detail: pill.gib(Resources.memUsed) + " / " + pill.gib(Resources.memTotal) + " GB"
+                }
+            }
             Section {
+                visible: Prefs.resourceGraphs
                 label: "CPU"
                 note: isNaN(Resources.temp) ? "" : "  " + Math.round(Resources.temp) + " °C"
                 value: Math.round(Resources.cpu * 100) + "%"
@@ -134,6 +160,7 @@ Pill {
                 history: Resources.cpuHistory
             }
             Section {
+                visible: Prefs.resourceGraphs
                 label: "Memory"
                 note: "  " + pill.gib(Resources.memUsed) + " / " + pill.gib(Resources.memTotal) + " GB"
                 value: Math.round(Resources.mem * 100) + "%"
