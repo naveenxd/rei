@@ -58,7 +58,7 @@ PanelWindow {
         width: parent.width
         implicitHeight: content.implicitHeight + 28
         radius: 22
-        color: Theme.bg
+        color: Theme.glass
         border.width: 1
         border.color: Theme.surfaceAlt
         focus: true

@@ -3,7 +3,7 @@ hl.config({
     general = {
         gaps_in = 4,
         gaps_out = 8,
-        border_size = 2,
+        border_size = 1,
         col = {
             active_border = "rgba(cba6f7ee)",
             inactive_border = "rgba(313244aa)",
@@ -16,13 +16,19 @@ hl.config({
         -- Translucency is what makes blur visible; values from end-4.
         active_opacity = 0.90,
         inactive_opacity = 0.80,
+        -- Values from end-4 (custom/general.lua) as it runs live.
         blur = {
             enabled = true,
-            size = 5,
-            passes = 2,
-            vibrancy = 0.16,
+            size = 6,
+            passes = 3,
+            ignore_opacity = true,
             new_optimizations = true,
             xray = false,
+            special = false,
+            noise = 0.05,
+            vibrancy = 0.16,
+            brightness = 1.0,
+            contrast = 1.0,
             popups = true,
         },
         shadow = { enabled = false },

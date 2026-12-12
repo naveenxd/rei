@@ -33,7 +33,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         radius: 24
-        color: Theme.bg
+        color: Theme.glass
         border.width: 1
         border.color: Theme.surfaceAlt
         focus: true
