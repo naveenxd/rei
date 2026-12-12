@@ -31,6 +31,8 @@ imagemagick
 xdg-desktop-portal-hyprland
 jq
 hyprshot
+wf-recorder
+pciutils
 hyprpicker
 tesseract
 tesseract-data-eng

@@ -10,6 +10,7 @@ Rectangle {
     default property alias content: row.data
     property bool interactive: false
     property real padding: 12
+    property alias rowSpacing: row.spacing
     readonly property alias hovered: hover.hovered
     signal clicked(var mouse)
     signal scrolled(int steps)

@@ -2,13 +2,18 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
+import qs
 
+// System tray, collapsed behind a chevron by default.
 Pill {
+    id: root
+    property bool expanded: false
+
     visible: SystemTray.items.values.length > 0
-    padding: 10
+    padding: 8
 
     Repeater {
-        model: SystemTray.items
+        model: root.expanded ? SystemTray.items : null
 
         IconImage {
             id: icon
@@ -32,6 +37,18 @@ Pill {
                     }
                 }
             }
+        }
+    }
+
+    BarText {
+        text: String.fromCodePoint(root.expanded ? 0xf0142 : 0xf0141) // md-chevron_right / left
+        font.pixelSize: 16
+        color: Theme.fgVariant
+        MouseArea {
+            anchors.fill: parent
+            anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.expanded = !root.expanded
         }
     }
 }

@@ -13,7 +13,7 @@ Rectangle {
 
     implicitWidth: col.implicitWidth + 24
     implicitHeight: col.implicitHeight + 24
-    radius: 16
+    radius: Theme.rNormal
     color: Theme.bg
     border.width: 1
     border.color: Theme.surfaceAlt
@@ -73,7 +73,7 @@ Rectangle {
 
                     width: 32
                     height: 28
-                    radius: 14
+                    radius: Theme.rSmall
                     color: isToday ? Theme.primary : "transparent"
 
                     BarText {
