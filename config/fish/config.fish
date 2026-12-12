@@ -1,11 +1,7 @@
 # Commands to run in interactive sessions can go here
 if status is-interactive
-    # Greeting: nitch system summary in graphical terminals (not on the TTY, not in nested shells).
-    function fish_greeting
-        if command -q nitch; and test "$TERM" != linux; and test "$SHLVL" -le 2
-            nitch
-        end
-    end
+    # No greeting (run `nitch` for a system summary)
+    set fish_greeting
 
     # Use starship
     function starship_transient_prompt_func
