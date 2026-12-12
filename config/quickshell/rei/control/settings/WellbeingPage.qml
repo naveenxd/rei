@@ -1,0 +1,150 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
+import qs
+import qs.bar
+import qs.services
+
+// Digital wellbeing: screen time today, the last 7 days, and the apps it went to.
+Page {
+    id: page
+    title: "Wellbeing"
+
+    // Selected day (bar clicked); today by default.
+    property string day: ScreenTime.today
+    readonly property var dayData: ScreenTime.days[day] ?? { total: 0, apps: {} }
+    readonly property var week: {
+        const out = [];
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const k = ScreenTime.key(d);
+            out.push({ key: k, label: i === 0 ? "Today" : Qt.formatDate(d, "ddd"), total: ScreenTime.days[k]?.total ?? 0 });
+        }
+        return out;
+    }
+    readonly property real weekMax: Math.max(3600, ...week.map(d => d.total))
+    readonly property real weekAvg: week.reduce((a, d) => a + d.total, 0) / Math.max(1, week.filter(d => d.total > 0).length)
+    readonly property var apps: Object.entries(dayData.apps).map(([id, s]) => ({ id, s })).sort((a, b) => b.s - a.s)
+
+    function fmt(s) {
+        const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60);
+        return h ? h + "h " + m + "m" : m + "m";
+    }
+    function appName(id) {
+        void DesktopEntries.applications.values; // re-run once entries load
+        return DesktopEntries.heuristicLookup(id)?.name ?? id;
+    }
+
+    // --- Summary ---
+    Card {
+        Layout.fillWidth: true
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 24
+            ColumnLayout {
+                spacing: 2
+                BarText {
+                    text: page.day === ScreenTime.today ? "Screen time today" : Qt.formatDate(new Date(page.day), "dddd, d MMM")
+                    color: Theme.fgVariant
+                }
+                BarText { text: page.fmt(page.dayData.total); font.pixelSize: 34; font.bold: true }
+                BarText {
+                    visible: page.weekAvg > 0
+                    text: "7-day average " + page.fmt(page.weekAvg)
+                    font.pixelSize: 11
+                    color: Theme.outline
+                }
+            }
+            Item { Layout.fillWidth: true }
+
+            // 7-day bars; click a day to see its apps.
+            RowLayout {
+                spacing: 10
+                Repeater {
+                    model: page.week
+                    ColumnLayout {
+                        id: bar
+                        required property var modelData
+                        readonly property bool selected: modelData.key === page.day
+                        spacing: 4
+                        Item {
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitWidth: 22
+                            implicitHeight: 90
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: Math.max(4, parent.height * bar.modelData.total / page.weekMax)
+                                radius: 6
+                                color: bar.selected ? Theme.primary : Theme.surfaceAlt
+                            }
+                        }
+                        BarText {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: bar.modelData.label
+                            font.pixelSize: 10
+                            font.bold: bar.selected
+                            color: bar.selected ? Theme.primary : Theme.fgVariant
+                        }
+                        TapHandler { onTapped: page.day = bar.modelData.key }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Apps ---
+    Card {
+        Layout.fillWidth: true
+        SectionLabel { text: "Apps" }
+        BarText {
+            visible: page.apps.length === 0
+            text: "No screen time recorded for this day yet."
+            color: Theme.outline
+        }
+        Repeater {
+            model: page.apps.slice(0, 12)
+            RowLayout {
+                id: row
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 12
+                IconImage {
+                    implicitSize: 26
+                    source: Icons.forApp(row.modelData.id)
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    RowLayout {
+                        Layout.fillWidth: true
+                        BarText { text: page.appName(row.modelData.id); Layout.fillWidth: true; elide: Text.ElideRight }
+                        BarText { text: page.fmt(row.modelData.s); color: Theme.fgVariant }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 4
+                        radius: 2
+                        color: Theme.surfaceAlt
+                        Rectangle {
+                            width: parent.width * row.modelData.s / Math.max(1, page.apps[0].s)
+                            height: parent.height
+                            radius: 2
+                            color: Theme.primary
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    BarText {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        font.pixelSize: 11
+        color: Theme.outline
+        text: "Counts time the screen is in use: it pauses after 2 minutes without input, unless an app keeps the screen awake (video). Stored on this computer only, for 30 days."
+    }
+}

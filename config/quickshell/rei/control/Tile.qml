@@ -3,20 +3,19 @@ import QtQuick.Layouts
 import qs
 import qs.bar
 
-// Quick toggle (end-4 style): icon bubble, label and state. With `more`, the right part opens a
+// Quick toggle (end-4 style), one line: icon bubble and label; color shows state. With `more`, the right part opens a
 // detail view (moreClicked) and only the icon toggles.
 Rectangle {
     id: t
     property int glyph: 0
     property string label: ""
-    property string sub: ""
     property bool active: false
     property bool more: false
     signal clicked()
     signal moreClicked()
 
     Layout.fillWidth: true
-    implicitHeight: 60
+    implicitHeight: 52
     radius: Theme.rNormal
     color: active ? Theme.primaryContainer : area.containsMouse ? Theme.surfaceAlt : Theme.surface
     Behavior on color { ColorAnimation { duration: Theme.anim } }
@@ -28,9 +27,9 @@ Rectangle {
         spacing: 10
 
         Rectangle {
-            implicitWidth: 40
-            implicitHeight: 40
-            radius: 20
+            implicitWidth: 34
+            implicitHeight: 34
+            radius: 17
             color: t.active ? Theme.primary : Theme.surfaceAlt
             Behavior on color { ColorAnimation { duration: Theme.anim } }
             BarText {
@@ -46,24 +45,12 @@ Rectangle {
                 onClicked: t.clicked()
             }
         }
-        ColumnLayout {
+        BarText {
             Layout.fillWidth: true
-            spacing: 0
-            BarText {
-                Layout.fillWidth: true
-                text: t.label
-                font.bold: true
-                elide: Text.ElideRight
-                color: t.active ? Theme.fgOnPrimaryContainer : Theme.fg
-            }
-            BarText {
-                Layout.fillWidth: true
-                visible: t.sub !== ""
-                text: t.sub
-                font.pixelSize: 10
-                elide: Text.ElideRight
-                color: t.active ? Theme.fgOnPrimaryContainer : Theme.fgVariant
-            }
+            text: t.label
+            font.bold: true
+            elide: Text.ElideRight
+            color: t.active ? Theme.fgOnPrimaryContainer : Theme.fg
         }
         BarText {
             visible: t.more

@@ -6,6 +6,8 @@ Rectangle {
     id: root
     property alias text: input.text
     property string placeholder: "Search"
+    property int glyph: 0xf0349 // md-magnify
+    property int textSize: Theme.fontSize
     // Every key press, before the input handles it; set event.accepted to consume.
     signal keyPressed(var event)
 
@@ -16,7 +18,8 @@ Rectangle {
     BarText {
         id: icon
         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-        text: String.fromCodePoint(0xf0349) // md-magnify
+        text: String.fromCodePoint(root.glyph)
+        font.pixelSize: root.textSize + 2
         color: Theme.outline
     }
     TextInput {
@@ -26,13 +29,14 @@ Rectangle {
         selectionColor: Theme.primary
         selectedTextColor: Theme.fgOnPrimary
         font.family: Theme.font
-        font.pixelSize: Theme.fontSize
+        font.pixelSize: root.textSize
         clip: true
         focus: true
         Keys.onPressed: event => root.keyPressed(event)
         BarText {
             visible: !input.text
             text: root.placeholder
+            font.pixelSize: root.textSize
             color: Theme.outline
         }
     }

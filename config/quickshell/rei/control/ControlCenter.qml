@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Bluetooth
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import qs
 import qs.bar
 import qs.notifs
@@ -23,7 +24,10 @@ PanelWindow {
     implicitHeight: panel.implicitHeight
     color: "transparent"
     WlrLayershell.namespace: "rei-control"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+    // Esc closes the Wi-Fi/Bluetooth sheet first, then the panel.
+    Shortcut { sequence: "Escape"; onActivated: win.view ? win.view = "" : ShellState.closeControlCenter() }
 
     HyprlandFocusGrab {
         active: true
@@ -36,7 +40,6 @@ PanelWindow {
     readonly property var wifiNet: wifiDev?.networks.values.find(n => n.connected) ?? null
     readonly property var bt: Bluetooth.defaultAdapter
     property bool nightLight: false
-    property string profile: ""
     property string vpn: "none" // "<backend> on|off" from scripts/vpn.sh
     readonly property bool vpnOn: vpn.endsWith(" on")
 
@@ -52,10 +55,14 @@ PanelWindow {
         command: ["pgrep", "-u", Quickshell.env("USER"), "-x", "hyprsunset"]
         onExited: code => win.nightLight = code === 0
     }
-    Process {
-        running: true
-        command: ["powerprofilesctl", "get"]
-        stdout: StdioCollector { onStreamFinished: win.profile = text.trim() }
+    // Uptime, read once on open.
+    property string uptime: ""
+    FileView {
+        path: "/proc/uptime"
+        onLoaded: {
+            const s = Math.floor(Number(text().split(" ")[0])), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+            win.uptime = (d ? d + "d " : "") + (d || h ? h + "h " : "") + m + "m";
+        }
     }
     Process {
         id: vpnProc
@@ -97,7 +104,6 @@ PanelWindow {
         border.width: 1
         border.color: Theme.outlineVariant
         focus: true
-        Keys.onEscapePressed: win.view ? win.view = "" : ShellState.closeControlCenter()
 
         ColumnLayout {
             id: content
@@ -109,7 +115,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 6
                 ColumnLayout {
-                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                     spacing: 0
                     BarText {
                         text: Quickshell.env("USER")
@@ -117,34 +123,21 @@ PanelWindow {
                         font.bold: true
                     }
                     BarText {
-                        text: hostFile.text().trim()
+                        text: hostFile.text().trim() + "  ·  up " + win.uptime
                         font.pixelSize: 10
                         color: Theme.fgVariant
                     }
                 }
+                Item { Layout.fillWidth: true }
                 HeaderButton { glyph: 0xf0493; onClicked: ShellState.openSettings() }               // md-cog
                 HeaderButton { glyph: 0xf033e; onClicked: win.run(["loginctl", "lock-session"]) }   // md-lock
                 HeaderButton {                                                                      // md-power
                     glyph: 0xf0425
-                    onClicked: win.run(["sh", "-c", "pkill -u \"$USER\" wlogout || wlogout -C \"$HOME/.cache/rei/wlogout.css\" -p layer-shell -b 5 -T 380 -B 380"])
+                    onClicked: win.run([Quickshell.env("HOME") + "/.config/wlogout/menu.sh"])
                 }
             }
 
-            Loader {
-                Layout.fillWidth: true
-                active: win.view === "wifi"
-                visible: active
-                sourceComponent: WifiView { device: win.wifiDev; onBack: win.view = "" }
-            }
-            Loader {
-                Layout.fillWidth: true
-                active: win.view === "bt"
-                visible: active
-                sourceComponent: BluetoothView { onBack: win.view = "" }
-            }
-
             ColumnLayout {
-                visible: win.view === ""
                 Layout.fillWidth: true
                 spacing: 12
 
@@ -156,8 +149,7 @@ PanelWindow {
 
                 Tile {
                     glyph: Networking.wifiEnabled ? 0xf05a9 : 0xf05aa
-                    label: "Wi-Fi"
-                    sub: win.wifiNet?.name ?? (Networking.wifiEnabled ? "Not connected" : "Off")
+                    label: win.wifiNet?.name ?? "Wi-Fi"
                     active: Networking.wifiEnabled
                     more: true
                     onMoreClicked: win.view = "wifi"
@@ -166,8 +158,7 @@ PanelWindow {
                 Tile {
                     readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
                     glyph: win.bt?.enabled ? 0xf00af : 0xf00b2
-                    label: "Bluetooth"
-                    sub: !win.bt ? "No adapter" : !win.bt.enabled ? "Off" : connected ? (connected.name || "Connected") : "On"
+                    label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
                     active: win.bt?.enabled ?? false
                     more: true
                     onMoreClicked: win.view = "bt"
@@ -175,8 +166,7 @@ PanelWindow {
                 }
                 Tile {
                     glyph: 0xf0582 // md-vpn
-                    label: "VPN"
-                    sub: win.vpn === "none" ? "Not installed" : win.vpn.split(" ")[0]
+                    label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
                     active: win.vpnOn
                     onClicked: {
                         if (win.vpn === "none" || vpnProc.running) return;
@@ -187,14 +177,12 @@ PanelWindow {
                 Tile {
                     glyph: 0xf0176 // md-coffee
                     label: "Stay awake"
-                    sub: Caffeine.active ? "No idle or sleep" : "Off"
                     active: Caffeine.active
                     onClicked: Caffeine.active = !Caffeine.active
                 }
                 Tile {
                     glyph: 0xf0594
                     label: "Night Light"
-                    sub: win.nightLight ? "4500K" : "Off"
                     active: win.nightLight
                     onClicked: {
                         if (win.nightLight) Quickshell.execDetached(["pkill", "-u", Quickshell.env("USER"), "-x", "hyprsunset"]);
@@ -205,7 +193,6 @@ PanelWindow {
                 Tile {
                     glyph: NotificationManager.dndEnabled ? 0xf009b : 0xf009a
                     label: "Do Not Disturb"
-                    sub: NotificationManager.dndEnabled ? "On" : "Off"
                     active: NotificationManager.dndEnabled
                     onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
                 }
@@ -213,17 +200,13 @@ PanelWindow {
 
             Segmented {
                 Layout.fillWidth: true
-                visible: win.profile !== ""
-                current: win.profile
+                current: PowerProfiles.profile
                 options: [
-                    { value: "power-saver", label: "Saver", glyph: 0xf032a },      // md-leaf
-                    { value: "balanced", label: "Balanced", glyph: 0xf05d1 },      // md-scale_balance
-                    { value: "performance", label: "Performance", glyph: 0xf04c5 } // md-speedometer
+                    { value: PowerProfile.PowerSaver, label: "Saver", glyph: 0xf032a },  // md-leaf
+                    { value: PowerProfile.Balanced, label: "Balanced", glyph: 0xf05d1 }, // md-scale_balance
+                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", glyph: 0xf04c5 }] : []) // md-speedometer
                 ]
-                onSelected: v => {
-                    Quickshell.execDetached(["powerprofilesctl", "set", v]);
-                    win.profile = v;
-                }
+                onSelected: v => PowerProfiles.profile = v
             }
 
             // --- Sliders ---
@@ -324,5 +307,37 @@ PanelWindow {
             }
             }
         }
+
+        // Wi-Fi / Bluetooth sheet over the panel: Esc closes it, a second Esc closes the panel.
+        Rectangle {
+            anchors.fill: parent
+            visible: win.view !== ""
+            radius: Theme.rLarge
+            color: Qt.alpha(Theme.barBg, 0.6)
+            MouseArea { anchors.fill: parent; onClicked: win.view = "" } // click outside the sheet
+
+            Rectangle {
+                id: sheet
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; topMargin: 64 }
+                height: sheetContent.implicitHeight + 28
+                radius: Theme.rLarge - 4
+                color: Theme.bg
+                border.width: 1
+                border.color: Theme.outlineVariant
+                opacity: win.view !== "" ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.anim } }
+                MouseArea { anchors.fill: parent } // swallow clicks
+
+                Loader {
+                    id: sheetContent
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                    active: win.view !== ""
+                    sourceComponent: win.view === "wifi" ? wifiView : btView
+                }
+            }
+        }
     }
+
+    Component { id: wifiView; WifiView { device: win.wifiDev; onBack: win.view = "" } }
+    Component { id: btView; BluetoothView { onBack: win.view = "" } }
 }

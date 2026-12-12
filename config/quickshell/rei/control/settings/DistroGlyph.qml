@@ -7,9 +7,10 @@ import qs.bar
 Rectangle {
     id: root
     property int glyph: 0xf31a
-    implicitWidth: 56
-    implicitHeight: 56
-    radius: 28
+    property color ink: Theme.fgOnPrimaryContainer
+    implicitWidth: 72
+    implicitHeight: 72
+    radius: 36
     color: Theme.primaryContainer
 
     FileView {
@@ -25,7 +26,7 @@ Rectangle {
     BarText {
         anchors.centerIn: parent
         text: String.fromCodePoint(root.glyph)
-        font.pixelSize: 28
-        color: Theme.fgOnPrimaryContainer
+        font.pixelSize: 36
+        color: root.ink
     }
 }

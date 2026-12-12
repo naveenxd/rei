@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # vpn.sh [status|toggle]: on-demand VPN for the Control Center.
-# Backend: whichever of tailscale / warp-cli is connected, else tailscale, else warp-cli.
+# Backend: whichever of warp-cli / tailscale is connected, else warp-cli, else tailscale.
 # Prints "<backend> on|off", or "none" when neither is installed.
 # toggle starts the backend daemon if needed (polkit prompt), so it need not run at boot.
 set -u
@@ -10,10 +10,10 @@ warp_on() { warp-cli status 2>/dev/null | grep -q '^Status update: Connected'; }
 has()     { command -v "$1" >/dev/null; }
 
 backend=none on=0
-if has tailscale && ts_on; then backend=tailscale on=1
-elif has warp-cli && warp_on; then backend=warp on=1
-elif has tailscale; then backend=tailscale
+if has warp-cli && warp_on; then backend=warp on=1
+elif has tailscale && ts_on; then backend=tailscale on=1
 elif has warp-cli; then backend=warp
+elif has tailscale; then backend=tailscale
 fi
 
 fail() {
