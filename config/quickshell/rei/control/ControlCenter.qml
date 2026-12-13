@@ -44,11 +44,6 @@ PanelWindow {
     readonly property bool vpnOn: vpn.endsWith(" on")
 
     property string view: "" // "", "wifi", "bt": detail views replace the main page
-    property int tab: 0 // 0 controls, 1 notifications
-    property bool pickSink: false
-    readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
-    function sinkName(n) { return n ? (n.description || n.nickname || n.name) : "No output"; }
-    Shortcut { sequence: "Tab"; enabled: win.view === ""; onActivated: win.tab = 1 - win.tab }
 
     function run(cmd) {
         Quickshell.execDetached(cmd);
@@ -109,45 +104,6 @@ PanelWindow {
         }
     }
 
-    component Card: Rectangle {
-        default property alias content: cardBody.data
-        Layout.fillWidth: true
-        implicitHeight: cardBody.implicitHeight + 24
-        radius: Theme.rNormal
-        color: Theme.layer1
-        ColumnLayout {
-            id: cardBody
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-            spacing: 10
-        }
-    }
-    component Caption: BarText {
-        font.pixelSize: 9
-        font.bold: true
-        font.letterSpacing: 1
-        color: Theme.outline
-    }
-    component Usage: ColumnLayout {
-        id: usage
-        property string label
-        property string value
-        property real frac: 0
-        Layout.fillWidth: true
-        spacing: 4
-        RowLayout {
-            Layout.fillWidth: true
-            BarText { Layout.fillWidth: true; text: usage.label; font.pixelSize: 11 }
-            BarText { text: usage.value; font.pixelSize: 11; font.bold: true; font.features: { "tnum": 1 } }
-        }
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 4
-            radius: 2
-            color: Theme.surfaceAlt
-            Rectangle { width: parent.width * Math.max(0, Math.min(1, usage.frac)); height: 4; radius: 2; color: Theme.primary }
-        }
-    }
-
     Rectangle {
         id: panel
         width: parent.width
@@ -192,40 +148,19 @@ PanelWindow {
                 }
             }
 
-            Segmented {
-                Layout.fillWidth: true
-                current: win.tab
-                options: [
-                    { value: 0, label: "Controls" },
-                    { value: 1, label: "Notifications" + (NotificationManager.history.length ? "  ·  " + NotificationManager.history.length : "") }
-                ]
-                onSelected: v => win.tab = v
-            }
-
-            // Both pages share the height of the controls, so switching tabs does not resize the panel.
-            Item {
-                Layout.fillWidth: true
-                implicitHeight: controls.implicitHeight
-
             ColumnLayout {
-                id: controls
-                width: parent.width
-                spacing: 10
-                opacity: win.tab === 0 ? 1 : 0 // not `visible`: the layout must keep its height
-                enabled: win.tab === 0
-                Behavior on opacity { NumberAnimation { duration: Theme.anim } }
+                Layout.fillWidth: true
+                spacing: 12
 
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
                 rowSpacing: 8
                 columnSpacing: 8
-                uniformCellWidths: true
 
                 Tile {
                     icon: !Networking.wifiEnabled ? "wifi-off" : !win.wifiNet ? "wifi-0" : ["wifi-1", "wifi-2", "wifi"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
                     label: win.wifiNet?.name ?? "Wi-Fi"
-                    status: !Networking.wifiEnabled ? "Off" : win.wifiNet ? "Connected" : "Not connected"
                     active: Networking.wifiEnabled
                     more: true
                     onMoreClicked: win.view = "wifi"
@@ -235,8 +170,6 @@ PanelWindow {
                     readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
                     icon: !win.bt?.enabled ? "bluetooth-off" : connected ? "bluetooth-connected" : "bluetooth"
                     label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
-                    status: !win.bt?.enabled ? "Off" : !connected ? "On"
-                        : "Connected" + (connected.batteryAvailable ? "  ·  " + Math.round(connected.battery * 100) + "%" : "")
                     active: win.bt?.enabled ?? false
                     more: true
                     onMoreClicked: win.view = "bt"
@@ -245,7 +178,6 @@ PanelWindow {
                 Tile {
                     icon: win.vpn.startsWith("warp") ? "brand-cloudflare" : "shield-lock"
                     label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
-                    status: win.vpn === "none" ? "Not installed" : win.vpnOn ? "On" : "Off"
                     active: win.vpnOn
                     onClicked: {
                         if (win.vpn === "none" || vpnProc.running) return;
@@ -256,14 +188,12 @@ PanelWindow {
                 Tile {
                     icon: "mug"
                     label: "Stay awake"
-                    status: Caffeine.active ? "On" : "Off"
                     active: Caffeine.active
                     onClicked: Caffeine.active = !Caffeine.active
                 }
                 Tile {
                     icon: "moon"
-                    label: "Night light"
-                    status: win.nightLight ? "On" : "Off"
+                    label: "Night Light"
                     active: win.nightLight
                     onClicked: {
                         if (win.nightLight) Quickshell.execDetached(["pkill", "-u", Quickshell.env("USER"), "-x", "hyprsunset"]);
@@ -273,14 +203,23 @@ PanelWindow {
                 }
                 Tile {
                     icon: NotificationManager.dndEnabled ? "bell-off" : "bell"
-                    label: "Silent"
-                    status: NotificationManager.dndEnabled ? "On" : "Off"
+                    label: "Do Not Disturb"
                     active: NotificationManager.dndEnabled
                     onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
                 }
             }
 
-            Card {
+            Segmented {
+                Layout.fillWidth: true
+                current: PowerProfiles.profile
+                options: [
+                    { value: PowerProfile.PowerSaver, label: "Saver", icon: "leaf" },
+                    { value: PowerProfile.Balanced, label: "Balanced", icon: "scale" },
+                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", icon: "gauge" }] : [])
+                ]
+                onSelected: v => PowerProfiles.profile = v
+            }
+
             // --- Sliders ---
             RowLayout {
                 Layout.fillWidth: true
@@ -334,84 +273,18 @@ PanelWindow {
                     horizontalAlignment: Text.AlignRight
                 }
             }
-            }
 
-            Card {
-                Caption { text: "POWER MODE" }
-                Segmented {
-                    Layout.fillWidth: true
-                    current: PowerProfiles.profile
-                    options: [
-                        { value: PowerProfile.PowerSaver, label: "Saver", icon: "leaf" },
-                        { value: PowerProfile.Balanced, label: "Balanced", icon: "scale" },
-                        ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", icon: "gauge" }] : [])
-                    ]
-                    onSelected: v => PowerProfiles.profile = v
-                }
-            }
-
-            MediaCard { Layout.fillWidth: true }
-
-            Card {
-                Caption { text: "OUTPUT DEVICE" }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 10
-                    Symbol { icon: "volume"; font.pixelSize: 18 }
-                    BarText { Layout.fillWidth: true; text: win.sinkName(win.sink); textFormat: Text.PlainText; font.bold: true; elide: Text.ElideRight }
-                    Symbol {
-                        visible: win.sinks.length > 1
-                        icon: "chevron-right"
-                        rotation: win.pickSink ? 90 : 0
-                        font.pixelSize: 16
-                        color: Theme.fgVariant
-                    }
-                    TapHandler { onTapped: win.pickSink = !win.pickSink && win.sinks.length > 1 }
-                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                }
-                Repeater {
-                    model: win.pickSink ? win.sinks.filter(n => n !== win.sink) : []
-                    BarText {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        leftPadding: 28
-                        text: win.sinkName(modelData)
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        color: Theme.fgVariant
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -4
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { Pipewire.preferredDefaultAudioSink = parent.modelData; win.pickSink = false; }
-                        }
-                    }
-                }
-            }
-
-            Card {
-                Caption { text: "SYSTEM" }
-                Usage {
-                    label: "CPU"
-                    frac: Resources.cpu
-                    value: Math.round(Resources.cpu * 100) + "%" + (isNaN(Resources.temp) ? "" : "  ·  " + Math.round(Resources.temp) + " °C")
-                }
-                Usage {
-                    label: "Memory"
-                    frac: Resources.mem
-                    value: (Resources.memUsed / 1048576).toFixed(1) + " / " + (Resources.memTotal / 1048576).toFixed(1) + " GB"
-                }
-            }
-            }
+            MediaCard {}
 
             // --- Notification history ---
-            ColumnLayout {
-                anchors.fill: parent
-                visible: win.tab === 1
-                spacing: 8
-
+            RowLayout {
+                Layout.fillWidth: true
                 BarText {
-                    Layout.alignment: Qt.AlignRight
+                    Layout.fillWidth: true
+                    text: "Notifications"
+                    font.bold: true
+                }
+                BarText {
                     visible: NotificationManager.history.length > 0
                     text: "Clear all"
                     color: Theme.primary
@@ -423,21 +296,27 @@ PanelWindow {
                         onClicked: NotificationManager.clearHistory()
                     }
                 }
-                ListView {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    clip: true
-                    spacing: 6
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: NotificationManager.history
-                    delegate: HistoryItem {}
-                    BarText {
-                        anchors.centerIn: parent
-                        visible: NotificationManager.history.length === 0
-                        text: "No notifications"
-                        color: Theme.outline
-                    }
-                }
+            }
+
+            BarText {
+                visible: NotificationManager.history.length === 0
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                Layout.bottomMargin: 8
+                horizontalAlignment: Text.AlignHCenter
+                text: "No notifications"
+                color: Theme.outline
+            }
+
+            ListView {
+                visible: count > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, 320)
+                clip: true
+                spacing: 6
+                boundsBehavior: Flickable.StopAtBounds
+                model: NotificationManager.history
+                delegate: HistoryItem {}
             }
             }
         }

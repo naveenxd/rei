@@ -11,7 +11,7 @@ Rectangle {
     width: ListView.view.width
     implicitHeight: col.implicitHeight + 20
     radius: Theme.rSmall
-    color: Theme.layer1
+    color: Theme.surface
 
     ColumnLayout {
         id: col
