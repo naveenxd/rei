@@ -39,7 +39,7 @@ case "${1:-}" in
     --restore)
         [ -s "$state" ] || { retheme ""; exit 0; } # also replaces a palette from an older default
         img="$(cat "$state")"
-        [ -f "$img" ] || exit 0
+        [ -r "$img" ] || exit 0
         do_retheme=false
         # Templates updated since the last palette (new rei version): regenerate the colors.
         tpl="$(dirname "$(realpath "$0")")/templates"
@@ -48,7 +48,8 @@ case "${1:-}" in
         fi ;;
     *)
         [ -f "${1:-}" ] || { echo "usage: wallpaper.sh IMAGE | --restore | --mode dark|light | --palette" >&2; exit 1; }
-        img="$(realpath "$1")"
+        [ -r "$1" ] || { echo "wallpaper.sh: cannot read $1" >&2; exit 1; } # keep the old one, not a blank screen
+        img="$(realpath -s "$1")" # keep symlinks: the picker lists paths through them
         do_retheme=true ;;
 esac
 

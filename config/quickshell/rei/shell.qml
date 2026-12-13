@@ -34,6 +34,10 @@ ShellRoot {
         SettingsModal {}
     }
     LazyLoader {
+        active: ShellState.pickerOpen
+        WallpaperPicker {}
+    }
+    LazyLoader {
         active: ShellState.launcherMode !== ""
         LauncherModal {}
     }
@@ -66,7 +70,7 @@ ShellRoot {
             if (ShellState.settingsOpen) ShellState.settingsOpen = false;
             else ShellState.openSettings(0);
         }
-        function wallpapers(): void { ShellState.openSettings(0); }
+        function wallpapers(): void { ShellState.openPicker(); }
         function keybinds(): void { ShellState.openSettings(4); }
     }
 

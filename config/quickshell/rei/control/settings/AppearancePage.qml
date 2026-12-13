@@ -6,7 +6,7 @@ import qs
 import qs.bar
 import qs.control
 
-// Appearance & Theme: color mode, wallpaper grid, live window look sliders (look.lua), and
+// Appearance & Theme: color mode and scheme, live window look sliders (look.lua), and
 // icon theme / cursor for apps (scripts/look.sh).
 ColumnLayout {
     id: page
@@ -40,7 +40,7 @@ ColumnLayout {
         Segmented {
             Layout.preferredWidth: 320
             current: page.sub
-            options: [{ value: 0, label: "Wallpaper" }, { value: 1, label: "Windows" }, { value: 2, label: "Icons & bar" }]
+            options: [{ value: 0, label: "Windows" }, { value: 1, label: "Icons & bar" }]
             onSelected: v => page.sub = v
         }
         Segmented {
@@ -75,13 +75,21 @@ ColumnLayout {
         }
     }
 
+    Rectangle {
+        implicitWidth: pickText.implicitWidth + 32
+        implicitHeight: 32
+        radius: 16
+        color: Theme.surface
+        BarText { id: pickText; anchors.centerIn: parent; text: "Choose wallpaper"; font.bold: true }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.openPicker() }
+    }
+
     Loader {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        sourceComponent: [wallpapers, windows, look][page.sub]
+        sourceComponent: [windows, look][page.sub]
     }
 
-    Component { id: wallpapers; WallpaperTab {} }
     Component {
         id: windows
         Flickable {
