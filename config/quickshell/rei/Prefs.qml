@@ -14,6 +14,13 @@ Singleton {
     property alias barSwap: adapter.barSwap
     property alias barDisk: adapter.barDisk
     property alias displayName: adapter.displayName               // shown in the panel and lock screen ("" = $USER)
+    property alias aboutStyle: adapter.aboutStyle                 // Settings > About: "collab" | "minimal"
+    property alias barLogo: adapter.barLogo                       // Settings > Features:
+    property alias barWorkspaces: adapter.barWorkspaces
+    property alias barTray: adapter.barTray
+    property alias clockDate: adapter.clockDate
+    property alias screenTime: adapter.screenTime
+    property alias autoUpdates: adapter.autoUpdates
     property int avatarVersion: 0 // bumped after scripts/avatar-set.sh, to reload the picture
 
     Process { running: true; command: ["mkdir", "-p", Quickshell.env("HOME") + "/.config/rei"] }
@@ -30,11 +37,18 @@ Singleton {
             property bool resourceGraphs: false
             property bool notificationSounds: true
             property string displayName: ""
+            property string aboutStyle: "collab"
             property bool barResources: true
             property bool barCpu: true
             property bool barRam: true
             property bool barSwap: false
             property bool barDisk: false
+            property bool barLogo: true
+            property bool barWorkspaces: true
+            property bool barTray: true
+            property bool clockDate: true
+            property bool screenTime: true
+            property bool autoUpdates: true
         }
     }
 }

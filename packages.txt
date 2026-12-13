@@ -47,6 +47,8 @@ gnome-keyring
 libnotify
 sound-theme-freedesktop
 papirus-icon-theme
+# Settings > Home update check (checkupdates, pacdiff)
+pacman-contrib
 # App theming (look.sh): GTK light/dark + colors, Qt colors, portal color-scheme for browsers
 adw-gtk-theme
 qt6ct
