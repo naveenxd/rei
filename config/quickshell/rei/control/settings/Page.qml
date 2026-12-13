@@ -20,6 +20,7 @@ Flickable {
         spacing: 16
 
         BarText {
+            visible: page.title !== "" // a page may draw its own title row
             text: page.title
             font.pixelSize: 18
             font.bold: true

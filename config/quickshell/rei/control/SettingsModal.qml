@@ -123,7 +123,7 @@ PanelWindow {
                             id: tabBtn
                             required property var modelData
                             required property int index
-                            readonly property bool current: win.tab === index
+                            readonly property bool current: win.tab === index || win.tab === 9 && index === 0 // Updates opens from Home
                             Layout.fillWidth: true
                             implicitHeight: 42
                             radius: 21
@@ -173,7 +173,7 @@ PanelWindow {
                 Layout.topMargin: 10
                 Layout.bottomMargin: 6
                 Layout.rightMargin: 10
-                sourceComponent: [home, appearance, displays, sound, apps, keybinds, wellbeing, features, about][win.tab]
+                sourceComponent: [home, appearance, displays, sound, apps, keybinds, wellbeing, features, about, updates][win.tab]
             }
         }
     }
@@ -185,6 +185,7 @@ PanelWindow {
     Component { id: apps; AppsPage {} }
     Component { id: features; FeaturesPage {} }
     Component { id: about; AboutPage {} }
+    Component { id: updates; UpdatesPage {} }
     Component { id: keybinds; KeybindsTab {} }
     Component { id: wellbeing; WellbeingPage {} }
 }

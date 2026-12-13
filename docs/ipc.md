@@ -12,6 +12,7 @@ arguments. The handlers are in [`shell.qml`](../config/quickshell/rei/shell.qml)
 | `qs -c rei ipc call settings toggle` | Toggle Settings (opens on Home) |
 | `qs -c rei ipc call settings wallpapers` | Open the wallpaper picker |
 | `qs -c rei ipc call settings keybinds` | Open the keybinding editor |
+| `qs -c rei ipc call settings updates` | Open the Updates page |
 | `qs -c rei ipc call keybinds toggle` | Toggle the cheat sheet |
 | `qs -c rei ipc call switcher next` | Open the window switcher or step forward |
 | `qs -c rei ipc call switcher prev` | Open the window switcher or step back |

@@ -12,6 +12,14 @@ Singleton {
     property var results: ({}) // key -> { n: count (-1 = could not check), items: [] }
     readonly property bool checking: proc.running
     property var checkedAt: null // Date of the last finished check
+    readonly property int systemCount: ["system", "aur", "flatpak"].reduce((n, k) => n + Math.max(0, results[k]?.n ?? 0), 0)
+    readonly property int reiCount: Math.max(0, results.rei?.n ?? 0)
+    readonly property int total: systemCount + reiCount
+    readonly property bool unsure: ["rei", "system", "aur", "flatpak"].some(k => results[k]?.n < 0)
+    readonly property int problems: ["failed", "pacnew", "orphans"].filter(k => results[k]?.n > 0).length + (results.reboot ? 1 : 0)
+    readonly property string headline: checking ? "Checking for updates…"
+        : total > 0 ? total + " update" + (total > 1 ? "s" : "") + " available"
+        : !checkedAt ? "Updates" : unsure ? "Could not check everything" : "Everything is up to date"
 
     function check() {
         if (proc.running) return;

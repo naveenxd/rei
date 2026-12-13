@@ -72,6 +72,7 @@ ShellRoot {
         }
         function wallpapers(): void { ShellState.openPicker(); }
         function keybinds(): void { ShellState.openSettings(5); }
+        function updates(): void { ShellState.openSettings(9); }
     }
 
     // qs -c rei ipc call keybinds toggle   (Super + /)
