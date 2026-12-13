@@ -341,14 +341,26 @@ stub autostart.lua '-- Apps to start with Hyprland, after rei'"'"'s own (hypr/au
 --     hl.exec_cmd("nextcloud --background")
 -- end)'
 
-# btop: rei's defaults (wallpaper theme from matugen, transparent background), only for a new
-# btop.conf. Not linked: btop rewrites the file on exit, and an existing one is the user's.
+# btop: the wallpaper theme from matugen ("rei") and a transparent background. A real file, not a
+# link: btop rewrites it on exit. Seeded when missing; an existing one gets the two keys set
+# (backed up first, only if they change).
 btop="$HOME/.config/btop/btop.conf"
-if [ -e "$btop" ]; then
-    skip "btop.conf exists: for the wallpaper colors pick the \"rei\" theme in btop's options"
+if [ -L "$btop" ]; then
+    warn "btop.conf is a link ($(readlink "$btop")): left as it is"
 else
-    run mkdir -p "$(dirname "$btop")"
-    run cp "$REPO_DIR/config/btop/btop.conf" "$btop"
+    [ -e "$btop" ] || { run mkdir -p "$(dirname "$btop")"; run cp "$REPO_DIR/config/btop/btop.conf" "$btop"; }
+    if [ -e "$btop" ] && grep -qx 'color_theme = "rei"' "$btop" && grep -qix 'theme_background = false' "$btop"; then
+        ok "btop: rei theme"
+    else
+        if [ -e "$btop" ]; then run cp -a "$btop" "$btop.bak.$STAMP"; BACKUPS+=("$btop.bak.$STAMP"); fi
+        for kv in 'color_theme = "rei"' 'theme_background = false'; do
+            key="${kv%% *}"
+            if grep -q "^${key}[[:space:]]*=" "$btop" 2>/dev/null; then run sed -i "s|^${key}[[:space:]]*=.*|$kv|" "$btop"
+            elif $dry; then info "append to $btop: $kv"
+            else printf '%s\n' "$kv" >> "$btop"; fi
+        done
+        ok "btop: rei theme set in $btop"
+    fi
 fi
 
 # --------------------------------------------------------------------------- first boot
