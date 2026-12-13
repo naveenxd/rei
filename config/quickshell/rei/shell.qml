@@ -49,6 +49,10 @@ ShellRoot {
         active: ShellState.switcherOpen
         Switcher {}
     }
+    LazyLoader {
+        active: ShellState.sessionOpen
+        SessionModal {}
+    }
 
     // qs -c rei ipc call launcher apps | clipboard | emoji   (calling the open mode again closes it)
     IpcHandler {
@@ -80,6 +84,14 @@ ShellRoot {
     IpcHandler {
         target: "keybinds"
         function toggle(): void { ShellState.keybindsOpen = !ShellState.keybindsOpen; }
+    }
+
+    // qs -c rei ipc call session toggle | open | close   (Ctrl + Alt + Delete)
+    IpcHandler {
+        target: "session"
+        function toggle(): void { ShellState.sessionOpen = !ShellState.sessionOpen; }
+        function open(): void { ShellState.closeControlCenter(); ShellState.sessionOpen = true; }
+        function close(): void { ShellState.sessionOpen = false; }
     }
 
     // Alt+Tab submap in keybinds.lua sends these as Hyprland global shortcuts (ordered, no process spawn).

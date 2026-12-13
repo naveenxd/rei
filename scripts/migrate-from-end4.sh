@@ -7,7 +7,7 @@
 set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_ROOT="$HOME/.local/share/rei-migration"
-ENTRIES=(hypr kitty fish matugen wlogout quickshell starship.toml)
+ENTRIES=(hypr kitty fish matugen quickshell starship.toml)
 
 confirm() {
     read -r -p "$1 [y/N] " answer

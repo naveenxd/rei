@@ -31,7 +31,6 @@ config/
     assets/fonts/          Tabler icon fonts (MIT)
   matugen/                 wallpaper.sh, config.toml, templates/
   kitty/  fish/  starship.toml
-  wlogout/                 session menu
 scripts/                   setup backup and restore
 install.sh  update.sh  packages.txt  packages-aur.txt
 ```
@@ -59,7 +58,6 @@ The repo holds defaults and is shared by every account. Generated and personal f
 | `colors.json` | Shell palette |
 | `hypr-colors.lua`, `kitty-theme.conf`, `hyprlock-colors.conf` | Palette per program |
 | `gtk.css`, `qt6ct-colors.conf` | GTK and Qt palettes |
-| `wlogout-colors.css`, `wlogout.css`, `wlogout-icons/` | Session menu styling |
 | `current_wallpaper`, `lock-wallpaper` | Saved wallpaper and lock screen link |
 | `mode`, `scheme`, `cursor`, `cursor-size`, `icons`, `shell-icons` | Look choices |
 | `thumbs/` | Wallpaper thumbnails |

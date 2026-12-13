@@ -279,7 +279,9 @@ link() { # link <repo source> <target>
     ok "link: $dst -> $src"
 }
 run mkdir -p "$HOME/.config"
-for dir in hypr kitty fish matugen wlogout; do link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"; done
+for dir in hypr kitty fish matugen; do link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"; done
+# wlogout was replaced by the shell's session menu: drop the old link into this repo.
+[ "$(readlink "$HOME/.config/wlogout" 2>/dev/null)" = "$REPO_DIR/config/wlogout" ] && run rm "$HOME/.config/wlogout"
 link "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
 # ~/.config/quickshell may itself be a symlink into another dotfiles repo: replace it with a real dir.
 if [ -L "$qs_dir" ]; then
@@ -343,7 +345,7 @@ ok "btop: theme_background = False"
 # --------------------------------------------------------------------------- first boot
 step "Theme and cache"
 run chmod +x "$REPO_DIR"/config/quickshell/rei/scripts/*.sh "$REPO_DIR"/config/matugen/wallpaper.sh \
-    "$REPO_DIR"/config/hypr/scripts/*.sh "$REPO_DIR"/config/wlogout/menu.sh "$REPO_DIR"/scripts/*.sh "$REPO_DIR"/update.sh
+    "$REPO_DIR"/config/hypr/scripts/*.sh "$REPO_DIR"/scripts/*.sh "$REPO_DIR"/update.sh
 has xdg-user-dirs-update && run xdg-user-dirs-update
 run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
 # Private on a shared machine: clipboard previews, screen time, avatar, settings.

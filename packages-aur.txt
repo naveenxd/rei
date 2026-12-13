@@ -1,3 +1,2 @@
 # AUR packages required by rei; install.sh installs them with yay or paru (bootstrapping yay-bin).
-wlogout
 bibata-cursor-theme-bin

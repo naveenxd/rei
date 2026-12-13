@@ -76,7 +76,7 @@ hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qs .. "settings wallpapers"))
 --| CTRL + SUPER + R | Shell: Restart rei shell
 hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd(qsDir .. "/scripts/shell.sh --restart"))
 --| CTRL + ALT + Delete | Shell: Session menu
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("~/.config/wlogout/menu.sh"))
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd(qs .. "session toggle"))
 --| CTRL + SHIFT + ALT + Delete | Shell: Exit Hyprland
 hl.bind("CTRL + SHIFT + ALT + Delete", hl.dsp.exit())
 

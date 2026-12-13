@@ -144,7 +144,7 @@ PanelWindow {
                 HeaderButton { icon: "lock"; onClicked: win.run(["loginctl", "lock-session"]) }
                 HeaderButton {
                     icon: "power"
-                    onClicked: win.run([Quickshell.env("HOME") + "/.config/wlogout/menu.sh"])
+                    onClicked: { ShellState.closeControlCenter(); ShellState.sessionOpen = true; }
                 }
             }
 

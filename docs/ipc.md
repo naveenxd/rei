@@ -14,6 +14,7 @@ arguments. The handlers are in [`shell.qml`](../config/quickshell/rei/shell.qml)
 | `qs -c rei ipc call settings keybinds` | Open the keybinding editor |
 | `qs -c rei ipc call settings updates` | Open the Updates page |
 | `qs -c rei ipc call settings about` | Open the About page |
+| `qs -c rei ipc call session toggle` | Toggle the session menu (also `open`, `close`) |
 | `qs -c rei ipc call keybinds toggle` | Toggle the cheat sheet |
 | `qs -c rei ipc call switcher next` | Open the window switcher or step forward |
 | `qs -c rei ipc call switcher prev` | Open the window switcher or step back |

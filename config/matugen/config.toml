@@ -33,11 +33,6 @@ input_path = '~/.config/matugen/templates/kitty-theme.conf'
 output_path = '~/.cache/rei/kitty-theme.conf'
 post_hook = 'pkill -u "$USER" -USR1 -x kitty || true'
 
-# Lands in the repo's config/wlogout (gitignored); style.css imports it.
-[templates.wlogout]
-input_path = '~/.config/matugen/templates/wlogout.css'
-output_path = '~/.cache/rei/wlogout-colors.css'
-
 [templates.hyprlock]
 input_path = '~/.config/matugen/templates/hyprlock-colors.conf'
 output_path = '~/.cache/rei/hyprlock-colors.conf'

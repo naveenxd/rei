@@ -5,5 +5,3 @@ hl.window_rule({ match = { title = "^(Open File|Save As|Select a File|Open Folde
 hl.window_rule({ match = { title = "^(Picture-in-Picture)$" }, float = true })
 hl.window_rule({ match = { class = ".*" }, suppress_event = "maximize" })
 
--- wlogout
-hl.layer_rule({ match = { namespace = "logout_dialog" }, blur = true })

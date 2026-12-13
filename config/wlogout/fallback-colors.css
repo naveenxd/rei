@@ -1,7 +1,0 @@
-/* Used until matugen generates ~/.cache/rei/wlogout-colors.css (neutral greys). */
-@define-color surface #0a0a0a;
-@define-color surface_container #1f1f1f;
-@define-color surface_container_high #2e2e2e;
-@define-color on_surface #ededed;
-@define-color primary #ffffff;
-@define-color on_primary #000000;

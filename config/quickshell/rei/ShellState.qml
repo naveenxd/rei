@@ -14,6 +14,7 @@ Singleton {
     property var sysinfo: ({}) // last scripts/sysinfo.sh result, so About opens filled in
     property bool pickerOpen: false // control/WallpaperPicker.qml
     property bool keybindsOpen: false
+    property bool sessionOpen: false // overlays/SessionModal.qml
     // Screen recording (scripts/record.sh): start time in ~/.cache/rei/recording, empty when idle.
     readonly property bool recording: recordingSince > 0
     property real recordingSince: 0

@@ -170,7 +170,7 @@ Changes are saved per user in `~/.config/rei/`, so updating the repo never overw
 `config/matugen/wallpaper.sh` sets the wallpaper (`awww`, `swww`, `hyprpaper` or `swaybg`),
 runs `matugen` and writes the palette to `~/.cache/rei/`.
 
-- Recolors the shell, Hyprland borders, Kitty, `hyprlock`, `wlogout`, and GTK and Qt apps.
+- Recolors the shell, Hyprland borders, Kitty, `hyprlock`, and GTK and Qt apps.
 - The shell, Hyprland and Kitty reload live; no logout needed.
 - Dark and light mode also switch the GTK theme and icon variant.
 - Gallery thumbnails are made once by ImageMagick in `~/.cache/rei/thumbs/`.
@@ -184,8 +184,8 @@ runs `matugen` and writes the palette to `~/.cache/rei/`.
 - **Lock screen** (`hyprlock`): clock, date, avatar, password field, failed-attempt and lockout
   messages, Caps Lock warning, keyboard layout and battery.
 - **Idle** (`hypridle`): lock, then screen off, then suspend.
-- **Session menu** (`wlogout`, `Ctrl + Alt + Delete`): lock, logout, suspend, reboot, shutdown,
-  recolored to the theme.
+- **Session menu** (`Ctrl + Alt + Delete`, or the power button in the Control Center): lock,
+  logout, suspend, reboot, shutdown; keys `1`-`5`, arrows or `h`/`l`, `Enter`, `Esc`.
 - **Terminal:** Kitty with in-terminal search, fish, and a compact Starship prompt.
 
 ## Installation
@@ -231,7 +231,7 @@ is. Later, `./update.sh` pulls the latest rei, re-links, lists new packages and 
 
 Both ask before doing anything. Backups go to `~/.local/share/rei-migration/<timestamp>/`.
 
-- **Backed up:** `~/.config/{hypr,kitty,fish,matugen,wlogout,quickshell,starship.toml}` and
+- **Backed up:** `~/.config/{hypr,kitty,fish,matugen,quickshell,starship.toml}` and
   `~/.local/state/quickshell`. Symlinks stay symlinks.
 - **Then:** it stops the running `quickshell` process, runs `install.sh` and generates a palette.
 - **Restore:** current entries are renamed to `<name>.rei.<timestamp>` and the backup is copied
