@@ -53,8 +53,8 @@ PanelWindow {
         property bool enabled: true
         signal clicked()
         implicitWidth: bRow.implicitWidth + 32
-        implicitHeight: 36
-        radius: 18
+        implicitHeight: 38
+        radius: 19
         color: primary ? Theme.primary : bArea.containsMouse ? Theme.surfaceAlt : Theme.surface
         opacity: enabled ? 1 : 0.5
         Behavior on color { ColorAnimation { duration: Theme.anim } }
@@ -170,12 +170,21 @@ PanelWindow {
                         enabled: win.flow.isResponseRequired
                         onAccepted: win.submit()
                         Keys.onEscapePressed: win.cancel()
-                        BarText {
+                        // Placeholder; after a failed attempt (the field is cleared) it shows the error,
+                        // so no extra row is needed.
+                        RowLayout {
                             visible: !field.text
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: win.waiting ? "Checking…" : (win.flow.inputPrompt || "Password").replace(/:\s*$/, "")
-                            font.pixelSize: 13
-                            color: Theme.outline
+                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+                            spacing: 6
+                            Symbol { visible: win.error !== "" && !win.waiting; icon: "alert-circle"; font.pixelSize: 15; color: Theme.error }
+                            BarText {
+                                Layout.fillWidth: true
+                                text: win.waiting ? "Checking…" : win.error || (win.flow.inputPrompt || "Password").replace(/:\s*$/, "")
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.pixelSize: 13
+                                color: win.error && !win.waiting ? Theme.error : Theme.outline
+                            }
                         }
                     }
                     // Show/hide: a bare icon with a round hover.
@@ -201,42 +210,15 @@ PanelWindow {
                 }
             }
 
-            // Error pill. Its row keeps its height when empty, so the card does not jump.
-            Item {
-                Layout.fillWidth: true
-                Layout.topMargin: 8
-                implicitHeight: 26
-                Rectangle {
-                    height: 26
-                    width: Math.min(parent.width, errRow.implicitWidth + 20)
-                    radius: 13
-                    color: Qt.alpha(Theme.error, 0.14)
-                    opacity: win.error ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.anim } }
-                    RowLayout {
-                        id: errRow
-                        anchors { fill: parent; leftMargin: 8; rightMargin: 12 }
-                        spacing: 6
-                        Symbol { icon: "alert-circle"; font.pixelSize: 15; color: Theme.error }
-                        BarText {
-                            Layout.fillWidth: true
-                            text: win.error
-                            textFormat: Text.PlainText
-                            font.pixelSize: 11
-                            color: Theme.error
-                            elide: Text.ElideRight
-                        }
-                    }
-                }
-            }
-
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 10
+                Layout.topMargin: 14
                 spacing: 8
-                Item { Layout.fillWidth: true }
-                Button { label: "Cancel"; key: "Esc"; onClicked: win.cancel() }
+                // Equal halves of the card's width.
+                Button { Layout.fillWidth: true; Layout.preferredWidth: 1; label: "Cancel"; key: "Esc"; onClicked: win.cancel() }
                 Button {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
                     label: win.waiting ? "Checking" : "Authenticate"
                     key: "Enter"
                     primary: true
