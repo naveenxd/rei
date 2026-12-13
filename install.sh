@@ -85,11 +85,6 @@ if $full; then
     missing="$(pacman -T $(list "$REPO_DIR/packages-aur.txt") || true)"
     # shellcheck disable=SC2086
     if [ -n "$missing" ]; then run "$aur" -S --needed --noconfirm $missing; else info "all installed"; fi
-    optional=""
-    ask "Install Antigravity (code editor, Super+C)?" && optional+=" antigravity"
-    ask "Install Cloudflare WARP (VPN tile in the Control Center)?" && optional+=" cloudflare-warp-bin"
-    # shellcheck disable=SC2086
-    [ -n "$optional" ] && run "$aur" -S --needed --noconfirm $optional
 
     step "Login screen"
     current="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"
@@ -124,7 +119,6 @@ user = "greeter"
     fi
     run sudo systemctl enable --now bluetooth.service
     run sudo systemctl enable --now power-profiles-daemon.service
-    pacman -Qq cloudflare-warp-bin >/dev/null 2>&1 && run sudo systemctl enable --now warp-svc.service
     # PipeWire and WirePlumber are socket/user units, enabled by their packages.
 
     step "Shell"
