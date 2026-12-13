@@ -8,7 +8,7 @@ hl.config({
         border_size = 1,
         resize_on_border = true,
         col = {
-            active_border = "rgba(cba6f777)",
+            active_border = "rgba(ffffff55)",
             inactive_border = "rgba(31313633)",
         },
         layout = "dwindle",

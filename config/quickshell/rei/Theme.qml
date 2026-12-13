@@ -5,7 +5,7 @@ import QtQuick
 
 // Reactive color tokens from ~/.cache/rei/colors.json (written by matugen).
 // "on*" names are reserved for signal handlers in QML, so on_surface is `fg`, on_primary is `fgOnPrimary`.
-// Defaults are Catppuccin Mocha, used until the first matugen run.
+// Defaults are neutral greys, used until the first matugen run.
 Singleton {
     // Layers, darkest first (end-4 style): bar/OSD, panels, cards, controls.
     readonly property color barBg: json.barBg
@@ -44,22 +44,22 @@ Singleton {
 
         JsonAdapter {
             id: json
-            property string barBg: "#11111b"
-            property string bg: "#1e1e2e"
-            property string layer1: "#181825"
-            property string surface: "#313244"
-            property string surfaceAlt: "#45475a"
-            property string primary: "#cba6f7"
-            property string fgOnPrimary: "#11111b"
-            property string fg: "#cdd6f4"
-            property string outline: "#6c7086"
-            property string outlineVariant: "#45475a"
-            property string fgVariant: "#bac2de"
-            property string primaryContainer: "#45385a"
-            property string fgOnPrimaryContainer: "#e8dcff"
-            property string error: "#f38ba8"
-            property string secondary: "#b4befe"
-            property string tertiary: "#94e2d5"
+            property string barBg: "#000000"
+            property string bg: "#0a0a0a"
+            property string layer1: "#141414"
+            property string surface: "#1f1f1f"
+            property string surfaceAlt: "#2e2e2e"
+            property string primary: "#ffffff"
+            property string fgOnPrimary: "#000000"
+            property string fg: "#ededed"
+            property string outline: "#7a7a7a"
+            property string outlineVariant: "#2a2a2a"
+            property string fgVariant: "#b8b8b8"
+            property string primaryContainer: "#333333"
+            property string fgOnPrimaryContainer: "#ffffff"
+            property string error: "#ff6b6b"
+            property string secondary: "#c8c8c8"
+            property string tertiary: "#a8a8a8"
         }
     }
 }

@@ -16,7 +16,7 @@ retheme() { # retheme IMAGE-or-empty
     if [ -n "$1" ]; then
         matugen image "$1" -t "$scheme" -m "$mode" --source-color-index 0 -q
     else
-        matugen color hex "#cba6f7" -t "$scheme" -m "$mode" -q
+        matugen color hex "#808080" -t scheme-monochrome -m "$mode" -q # no wallpaper: neutral greys
     fi
 }
 
@@ -37,7 +37,7 @@ case "${1:-}" in
         [ -f "$img" ] && retheme "$img" || retheme ""
         exit 0 ;;
     --restore)
-        [ -s "$state" ] || exit 0
+        [ -s "$state" ] || { retheme ""; exit 0; } # also replaces a palette from an older default
         img="$(cat "$state")"
         [ -f "$img" ] || exit 0
         do_retheme=false
