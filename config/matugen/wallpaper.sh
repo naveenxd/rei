@@ -13,9 +13,11 @@ mkdir -p "$cache"
 mode="$(cat "$cache/mode" 2>/dev/null || echo dark)"
 scheme="$(cat "$cache/scheme" 2>/dev/null || echo scheme-content)"
 
+warn() { echo "wallpaper.sh: $1" >&2; command -v notify-send >/dev/null && notify-send -a Wallpaper "Wallpaper" "$1"; return 0; }
 retheme() { # retheme IMAGE-or-empty
+    command -v matugen >/dev/null || { warn "matugen is not installed: colors not updated"; return 1; }
     if [ -n "$1" ]; then
-        matugen image "$1" -t "$scheme" -m "$mode" --source-color-index 0 -q
+        matugen image "$1" -t "$scheme" -m "$mode" --source-color-index 0 -q || { warn "matugen failed on $1: colors not updated"; return 1; }
     else
         matugen color hex "#808080" -t scheme-monochrome -m "$mode" -q # no wallpaper: neutral greys
     fi
@@ -27,7 +29,7 @@ case "${1:-}" in
         [[ "${2:-}" =~ ^(dark|light)$ ]] || { echo "usage: wallpaper.sh --mode dark|light" >&2; exit 1; }
         mode="$2"; printf '%s\n' "$mode" > "$cache/mode"
         img="$(cat "$state" 2>/dev/null || true)"
-        [ -f "$img" ] && retheme "$img" || retheme ""
+        if [ -f "$img" ]; then retheme "$img"; else retheme ""; fi
         # GTK/Qt light-dark, icon variant (restarts the shell if its icons change).
         "$HOME/.config/quickshell/rei/scripts/look.sh" apply
         exit 0 ;;
@@ -35,12 +37,12 @@ case "${1:-}" in
         [[ "${2:-}" =~ ^scheme-[a-z-]+$ ]] || { echo "usage: wallpaper.sh --scheme scheme-NAME" >&2; exit 1; }
         scheme="$2"; printf '%s\n' "$scheme" > "$cache/scheme"
         img="$(cat "$state" 2>/dev/null || true)"
-        [ -f "$img" ] && retheme "$img" || retheme ""
+        if [ -f "$img" ]; then retheme "$img"; else retheme ""; fi
         exit 0 ;;
     --restore)
         [ -s "$state" ] || { retheme ""; exit 0; } # also replaces a palette from an older default
         img="$(cat "$state")"
-        [ -r "$img" ] || exit 0
+        [ -r "$img" ] || { warn "saved wallpaper $img is missing: using the default colors"; retheme ""; exit 0; }
         do_retheme=false
         # Templates updated since the last palette (new rei version): regenerate the colors.
         tpl="$(dirname "$(realpath "$0")")/templates"

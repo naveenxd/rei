@@ -21,13 +21,16 @@ start() { # start region|full
         local geo; geo="$(slurp)" || exit 0 # cancelled
         args=(-g "$geo")
     else
-        args=(-o "$(hyprctl activeworkspace -j | jq -r .monitor)")
+        local mon; mon="$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.monitor // empty' 2>/dev/null)"
+        [ -n "$mon" ] && [ "$mon" != null ] || { notify-send -a Recorder "Recording failed" "No focused monitor found"; exit 1; }
+        args=(-o "$mon")
     fi
     date +%s > "$state"
     trap ': > "$state"' EXIT
     wf-recorder "${args[@]}" -f "$out" >/dev/null 2>&1
     : > "$state"
-    notify-send -a Recorder "Recording saved" "$out"
+    if [ -s "$out" ]; then notify-send -a Recorder "Recording saved" "$out"
+    else rm -f "$out"; notify-send -a Recorder "Recording failed" "wf-recorder did not write $out"; fi
 }
 
 case "${1:-}" in

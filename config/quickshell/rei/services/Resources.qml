@@ -64,10 +64,11 @@ Singleton {
         onLoaded: root.temp = Number(text()) / 1000
     }
 
-    // Package temperature zone (x86_pkg_temp), else the first thermal zone.
+    // CPU temperature: Intel package zone (x86_pkg_temp), AMD hwmon (k10temp, zenpower; Tctl is
+    // temp1), else the first thermal zone.
     Process {
         running: true
-        command: ["sh", "-c", "for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat $z/type)\" = x86_pkg_temp ] && { echo $z/temp; exit; }; done; ls -d /sys/class/thermal/thermal_zone0/temp 2>/dev/null"]
+        command: ["sh", "-c", "for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat $z/type)\" = x86_pkg_temp ] && { echo $z/temp; exit; }; done; for h in /sys/class/hwmon/hwmon*; do case \"$(cat $h/name 2>/dev/null)\" in k10temp|zenpower) [ -r $h/temp1_input ] && { echo $h/temp1_input; exit; } ;; esac; done; ls -d /sys/class/thermal/thermal_zone0/temp 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: root.tempPath = text.trim() }
     }
 

@@ -57,5 +57,5 @@ noto-fonts-emoji
 xdg-user-dirs
 # AUR packages: packages-aur.txt (install.sh builds them with yay/paru)
 # Optional, for the Control Center VPN tile: tailscale (or cloudflare-warp-bin, AUR)
-# Optional, for the OCR key (Super+Shift+T): tesseract tesseract-data-eng
+# Optional, for the OCR key (Super+Shift+X): tesseract tesseract-data-eng
 # Optional apps the default keys prefer when installed: zen-browser-bin, antigravity (AUR)

@@ -80,10 +80,15 @@ hl.bind("SUPER + V", hl.dsp.exec_cmd(qs .. "launcher clipboard"))
 --| SUPER + . | Utilities: Emoji picker
 hl.bind("SUPER + Period", hl.dsp.exec_cmd(qs .. "launcher emoji"))
 --| SUPER + SHIFT + S | Utilities: Screen snip >> clipboard
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("pidof slurp || hyprshot --freeze --clipboard-only --mode region --silent"))
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("pgrep -u \"$USER\" -x slurp >/dev/null || hyprshot --freeze --clipboard-only --mode region --silent"))
 --| SUPER + SHIFT + X | Utilities: Text recognition (OCR) >> clipboard
 hl.bind("SUPER + SHIFT + X", hl.dsp.exec_cmd(
-    "pidof slurp || grim -g \"$(slurp $SLURP_ARGS)\" \"/tmp/ocr_image.png\" && tesseract \"/tmp/ocr_image.png\" stdout -l $(tesseract --list-langs | awk 'NR>1{print $1}' | tr '\\n' '+' | sed 's/\\+$/\\n/') | wl-copy && rm \"/tmp/ocr_image.png\""))
+    -- One selection at a time (this user's); cancelling slurp stops here. Private temp file, removed on exit.
+    [[pgrep -u "$USER" -x slurp >/dev/null && exit
+    command -v tesseract >/dev/null || { notify-send -a OCR "Text recognition needs tesseract" "sudo pacman -S tesseract tesseract-data-eng"; exit 1; }
+    geo="$(slurp)" || exit 0
+    f="$(mktemp /tmp/rei-ocr-XXXXXX.png)" && trap 'rm -f "$f"' EXIT
+    grim -g "$geo" "$f" && tesseract "$f" stdout -l "$(tesseract --list-langs | awk 'NR>1{print $1}' | paste -sd+)" | wl-copy]]))
 --| SUPER + SHIFT + R | Utilities: Record region (again to stop)
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(qsDir .. "/scripts/record.sh toggle-region"))
 --| SUPER + ALT + R | Utilities: Record screen (again to stop)

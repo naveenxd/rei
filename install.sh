@@ -36,6 +36,16 @@ ask() { # ask "question" -> 0 for yes (default yes)
     $yes && return 0
     local a; read -r -p "    $1 [Y/n] " a; [[ -z "$a" || "$a" =~ ^[Yy] ]]
 }
+ask_no() { # ask_no "question" -> 0 for yes (default no, and no under --yes)
+    $yes && return 1
+    local a; read -r -p "    $1 [y/N] " a; [[ "$a" =~ ^[Yy] ]]
+}
+# Another desktop on this machine (GNOME, KDE, ...): rei must not change its shell or look unasked.
+other_de=false
+for s in /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop; do
+    [ -e "$s" ] || continue
+    case "$(basename "$s")" in hyprland*|Hyprland*) ;; *) other_de=true ;; esac
+done
 backup() { # backup PATH: move it aside if it exists
     if [ -e "$1" ] || [ -L "$1" ]; then run mv "$1" "$1.bak.$STAMP"; info "backup: $1 -> $1.bak.$STAMP"; fi
 }
@@ -52,7 +62,7 @@ if $full; then
     command -v sudo >/dev/null || die "sudo is required: as root, pacman -S sudo and add yourself to the wheel group"
     printf '%srei installer%s\n' "$bold" "$reset"
     info "This installs ~$(list "$REPO_DIR/packages.txt" | wc -l) packages + $(list "$REPO_DIR/packages-aur.txt" | wc -l) from the AUR, enables"
-    info "NetworkManager, Bluetooth and power profiles, $($dm && echo 'a login screen (greetd) if none is set up, ')sets fish as"
+    info "NetworkManager, Bluetooth and power profiles, $($dm && echo 'a login screen (greetd) if none is set up, ')offers fish as"
     info "your shell and links the configs. Existing configs are backed up."
     ask "Continue?" || exit 0
     $dry || sudo -v || die "sudo failed"
@@ -124,8 +134,10 @@ user = "greeter"
     step "Shell"
     fish="$(command -v fish || echo /usr/bin/fish)"
     if [ "$(getent passwd "$USER" | cut -d: -f7)" != "$fish" ]; then
-        run sudo chsh -s "$fish" "$USER"
-        info "login shell: fish"
+        # Default no: the login shell is used by every desktop and TTY, not only rei. kitty runs fish anyway.
+        $other_de && warn "another desktop is installed: your login shell is shared with it"
+        if ask_no "Make fish your login shell?"; then run sudo chsh -s "$fish" "$USER"; info "login shell: fish"
+        else info "login shell unchanged (kitty still opens fish)"; fi
     else
         info "fish is already your shell"
     fi
@@ -145,7 +157,11 @@ run mkdir -p "$HOME/.config"
 for dir in hypr kitty fish matugen wlogout; do link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"; done
 link "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
 # ~/.config/quickshell may itself be a symlink into another dotfiles repo: replace it with a real dir.
-[ -L "$HOME/.config/quickshell" ] && backup "$HOME/.config/quickshell"
+if [ -L "$HOME/.config/quickshell" ]; then
+    warn "~/.config/quickshell links to $(readlink "$HOME/.config/quickshell"): another shell setup will stop loading"
+    ask "Move it aside (to ~/.config/quickshell.bak.$STAMP)?" || die "stopped: ~/.config/quickshell left as it is"
+    backup "$HOME/.config/quickshell"
+fi
 run mkdir -p "$HOME/.config/quickshell"
 link "$REPO_DIR/config/quickshell/rei" "$HOME/.config/quickshell/rei"
 
@@ -160,7 +176,9 @@ gtk="/* rei: colors from matugen (~/.cache/rei/gtk.css), regenerated with the wa
 @import url(\"file://$HOME/.cache/rei/gtk.css\");"
 write "$HOME/.config/gtk-3.0/gtk.css" "$gtk"
 write "$HOME/.config/gtk-4.0/gtk.css" "$gtk"
-write "$HOME/.config/qt6ct/qt6ct.conf" "[Appearance]
+# qt6ct.conf: only when missing or different apart from icon_theme (look.sh rewrites that line).
+qt="$HOME/.config/qt6ct/qt6ct.conf"
+qtconf="[Appearance]
 color_scheme_path=$HOME/.cache/rei/qt6ct-colors.conf
 custom_palette=true
 icon_theme=Papirus-Dark
@@ -170,6 +188,11 @@ style=Fusion
 [Fonts]
 fixed=\"JetBrainsMono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"
 general=\"Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\""
+if [ -f "$qt" ] && [ "$(grep -v '^icon_theme=' "$qt")" = "$(grep -v '^icon_theme=' <<<"$qtconf")" ]; then
+    info "ok:   $qt"
+else
+    write "$qt" "$qtconf"
+fi
 # Per-user overrides (like end-4's custom/): updates to the repo never touch ~/.config/rei/.
 custom="$HOME/.config/rei/hyprland.lua"
 if [ ! -f "$custom" ]; then
@@ -202,6 +225,8 @@ run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei/clip" "$HOME/.config/
 run chmod 700 "$HOME/.cache/rei" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
 if command -v matugen >/dev/null; then
     [ -s "$HOME/.cache/rei/colors.json" ] || { run "$REPO_DIR/config/matugen/wallpaper.sh" --palette && info "palette: generated default colors"; }
+    # look.sh sets GTK theme, icons and cursor through gsettings, which GNOME itself also uses.
+    $other_de && warn "another desktop is installed: GNOME and GTK apps there take rei's theme, icons and cursor"
     run "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply || warn "look.sh: some settings need the desktop session; they apply at login"
 else
     warn "matugen is not installed: run ./install.sh (without --links-only) or install packages.txt"

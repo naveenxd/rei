@@ -16,7 +16,7 @@ Page {
 
     readonly property var r: Updates.results
     // Packages whose update only takes effect after a restart.
-    readonly property var restart: /^(linux(-lts|-zen|-hardened)?|linux-firmware.*|systemd|glibc|mesa|nvidia.*|intel-ucode|amd-ucode|hyprland|aquamarine|quickshell.*)$/
+    readonly property var restart: /^(linux(-lts|-zen|-hardened|-rt.*|-cachyos.*)?|linux-firmware.*|systemd|glibc|mesa|nvidia.*|intel-ucode|amd-ucode|hyprland|aquamarine|quickshell.*)$/
 
     component Pill: Rectangle {
         id: pill

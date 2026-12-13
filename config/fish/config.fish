@@ -1,6 +1,6 @@
 # Commands to run in interactive sessions can go here
 if status is-interactive
-    # No greeting (run `nitch` for a system summary)
+    # No greeting
     set fish_greeting
 
     # Use starship
@@ -19,6 +19,7 @@ if status is-interactive
     alias claer "printf '\033[2J\033[3J\033[1;1H'"
     alias pamcan pacman
     alias q 'qs -c rei'
+    alias .. 'cd ..'
     if test "$TERM" != "linux"
         alias ls 'eza --icons=auto'
     end
@@ -27,5 +28,7 @@ if status is-interactive
     end
 end
 
-# opencode
-test -d $HOME/.opencode/bin; and fish_add_path $HOME/.opencode/bin
+# Your own fish setup (PATH, aliases): ~/.config/rei/fish/*.fish. rei updates never touch it.
+for f in $HOME/.config/rei/fish/*.fish
+    source $f
+end
