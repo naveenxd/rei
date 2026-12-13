@@ -11,7 +11,10 @@ import qs.control
 Page {
     id: page
     title: "About"
-    property var info: ({})
+    readonly property var info: ShellState.sysinfo
+    // Nothing shows until the first answer: an empty page would jump as the values land.
+    opacity: Object.keys(info).length ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: Theme.anim } }
     readonly property bool collab: Prefs.aboutStyle !== "minimal"
     readonly property string distro: info.OS ?? ""
     readonly property string repo: "github.com/naveenxd/rei"
@@ -23,7 +26,7 @@ Page {
             onStreamFinished: {
                 const o = {};
                 for (const l of text.split("\n").filter(Boolean)) { const [k, v] = l.split("\t"); o[k] = v; }
-                page.info = o;
+                ShellState.sysinfo = o; // refreshed on every open; values change in place
             }
         }
     }

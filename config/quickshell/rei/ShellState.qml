@@ -11,6 +11,7 @@ Singleton {
     property bool settingsOpen: false
     property string launcherMode: "" // "", "apps", "clipboard", "emoji"
     property int settingsTab: 0 // see SettingsModal.tabs
+    property var sysinfo: ({}) // last scripts/sysinfo.sh result, so About opens filled in
     property bool pickerOpen: false // control/WallpaperPicker.qml
     property bool keybindsOpen: false
     // Screen recording (scripts/record.sh): start time in ~/.cache/rei/recording, empty when idle.
