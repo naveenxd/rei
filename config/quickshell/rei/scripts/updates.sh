@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # updates.sh check   "key<TAB>count<TAB>items" lines (items split by \x1f), each printed as its check
 #                    finishes (Settings > Home). count -1 = could not check. Changes nothing.
+# updates.sh rei     only the rei rows: "rei" (new commits upstream, after a git fetch) and "reihead"
+#                    (one item: "<short hash> <subject>" of the current commit). For the Updates page.
 # updates.sh run rei|system|failed|pacnew|orphans   the update or fix, interactive, in the user's terminal.
 # updates.sh apply system|aur|flatpak|rei...   the chosen updates without a terminal, for the Updates
 #                    page: plain output lines plus "@@step KEY" before and "@@done KEY STATUS" after each.
@@ -14,11 +16,16 @@ row() { printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}"; }
 count() { grep -c . <<<"$1"; } # non-empty lines
 list() { row "$1" "$(count "$2")" "$(grep . <<<"$2" | head -n 200 | tr '\t' ' ' | paste -sd$'\x1f')"; }
 
+check_rei() {
+    local out
+    [ -n "$repo" ] || return 0
+    row reihead 1 "$(git -C "$repo" log -1 --format='%h %s' 2>/dev/null | tr '\t' ' ')"
+    if timeout 30 git -C "$repo" fetch --quiet 2>/dev/null && out="$(git -C "$repo" log --format=%s 'HEAD..@{u}' 2>/dev/null)"; then list rei "$out"; else row rei -1; fi
+}
+
 check() {
     local out rc n err failed
-    if [ -n "$repo" ]; then
-        if timeout 30 git -C "$repo" fetch --quiet 2>/dev/null && out="$(git -C "$repo" log --format=%s 'HEAD..@{u}' 2>/dev/null)"; then list rei "$out"; else row rei -1; fi
-    fi
+    check_rei
 
     if command -v checkupdates >/dev/null; then # own copy of the package db: no partial-upgrade risk
         out="$(timeout 90 checkupdates 2>/dev/null)"; rc=$?
@@ -50,8 +57,7 @@ run() {
     local term cmd
     term="$(sed -n 's/^ *terminal = "\(.*\)",$/\1/p' "$HOME/.config/rei/apps.lua" 2>/dev/null)"
     case "$1" in
-        rei) cmd='git -C "$REPO" pull --ff-only && "$REPO/install.sh" --links-only
-            git -C "$REPO" diff --name-only ORIG_HEAD HEAD 2>/dev/null | grep -q "^packages" && echo "Packages changed: run $REPO/install.sh"' ;;
+        rei) cmd='"$REPO/update.sh"' ;;
         system) if [ -n "$helper" ]; then cmd='"$HELPER" -Syu'; else cmd='sudo pacman -Syu'; fi
             command -v flatpak >/dev/null && cmd="$cmd; flatpak update" ;;
         failed) cmd='for s in --system --user; do for u in $(systemctl $s --failed --no-legend --plain | awk "{print \$1}"); do
@@ -89,8 +95,8 @@ apply() {
             rei)
                 if [ -z "$repo" ]; then echo "This copy of rei is not yours to update."; one=1
                 else
-                    { git -C "$repo" pull --ff-only && "$repo/install.sh" --links-only --yes </dev/null; } 2>&1 | lines; one=${PIPESTATUS[0]}
-                    git -C "$repo" diff --name-only ORIG_HEAD HEAD 2>/dev/null | grep -q "^packages" && echo "Packages changed: run $repo/install.sh to install them."
+                    # The shell reloads changed QML by itself: no restart from under this page.
+                    "$repo/update.sh" --no-restart </dev/null 2>&1 | lines; one=${PIPESTATUS[0]}
                 fi ;;
         esac
         printf "\n@@done %s %s\n" "$key" "$one" # the page drops the empty line
@@ -102,7 +108,8 @@ apply() {
 
 case "${1:-}" in
     check) check ;;
+    rei) check_rei ;;
     apply) shift; apply "$@" ;;
     run) run "${2:-}" ;;
-    *) echo "usage: updates.sh check | apply system|aur|flatpak|rei... | run rei|system|failed|pacnew|orphans" >&2; exit 1 ;;
+    *) echo "usage: updates.sh check | rei | apply system|aur|flatpak|rei... | run rei|system|failed|pacnew|orphans" >&2; exit 1 ;;
 esac

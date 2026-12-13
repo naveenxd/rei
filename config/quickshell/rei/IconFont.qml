@@ -15,6 +15,7 @@ Singleton {
         "logout": [0xeba8, 0x0],
         "zzz": [0xf228, 0x0],
         "rotate-clockwise": [0xeb15, 0x0],
+        "git-branch": [0xeab2, 0x0],
         "refresh": [0xeb13, 0x0],
         "check": [0xea5e, 0x101e6],
         "x": [0xeb55, 0x101c6],

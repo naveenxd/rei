@@ -12,7 +12,7 @@ Page {
     id: page
     title: ""
     spacing: 12
-    Component.onCompleted: Updates.checkIfStale()
+    Component.onCompleted: { Updates.checkIfStale(); Updates.checkRei(); }
 
     readonly property var r: Updates.results
     // Packages whose update only takes effect after a restart.
@@ -141,7 +141,7 @@ Page {
                 }
             }
         }
-        Rectangle { visible: !src.last && (src.key !== "flatpak" || page.r.rei !== undefined); Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12; implicitHeight: 1; color: Theme.outlineVariant }
+        Rectangle { visible: !src.last; Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12; implicitHeight: 1; color: Theme.outlineVariant }
     }
 
     // --- Title row ---
@@ -158,6 +158,65 @@ Page {
         }
         BarText { Layout.fillWidth: true; text: "Updates"; font.pixelSize: 18; font.bold: true }
         Pill { visible: !Updates.checking; label: "Check now"; onClicked: Updates.check() }
+    }
+
+    // --- rei itself: its git clone (the target of ~/.config/quickshell/rei), checked when the page opens ---
+    Card {
+        visible: page.r.reihead !== undefined || Updates.checkingRei
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
+            Rectangle {
+                implicitWidth: 44
+                implicitHeight: 44
+                radius: 22
+                color: Updates.reiCount > 0 ? Theme.primaryContainer : Theme.surface
+                Symbol {
+                    anchors.centerIn: parent
+                    icon: "git-branch"
+                    font.pixelSize: 22
+                    color: Updates.reiCount > 0 ? Theme.fgOnPrimaryContainer : Theme.fgVariant
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                BarText {
+                    readonly property int n: page.r.rei?.n ?? 0
+                    text: "rei  \u00b7  " + (Updates.step === "rei" ? "Updating\u2026" : Updates.checkingRei || !page.r.rei ? "Checking\u2026"
+                        : n < 0 ? "Could not check" : n === 0 ? "Up to date" : n + " update" + (n > 1 ? "s" : "") + " available")
+                    font.pixelSize: 14
+                    font.bold: true
+                }
+                BarText {
+                    Layout.fillWidth: true
+                    text: Updates.reiHead ? "At " + Updates.reiHead : "Dotfiles and shell"
+                    textFormat: Text.PlainText
+                    font.pixelSize: 11
+                    color: Theme.fgVariant
+                    elide: Text.ElideRight
+                }
+            }
+            Pill {
+                visible: Updates.reiCount > 0 || Updates.step === "rei"
+                label: Updates.step === "rei" ? "Updating\u2026" : "Update"
+                strong: !Updates.applying
+                onClicked: Updates.updateRei()
+            }
+        }
+        // What the update brings: commit subjects.
+        Repeater {
+            model: Updates.reiCount > 0 ? page.r.rei.items.slice(0, 8) : []
+            BarText {
+                required property string modelData
+                Layout.fillWidth: true
+                Layout.leftMargin: 58
+                text: "\u2022  " + modelData
+                textFormat: Text.PlainText
+                font.pixelSize: 11
+                elide: Text.ElideRight
+            }
+        }
     }
 
     // --- Summary ---
@@ -204,7 +263,7 @@ Page {
                 onClicked: Updates.run(Updates.systemCount > 0 ? "system" : "rei")
             }
             Pill {
-                visible: Updates.total > 0 || Updates.applying
+                visible: Updates.systemCount > 0 || (Updates.applying && Updates.step !== "rei")
                 label: Updates.applying ? "Updating\u2026" : "Update selected (" + Updates.chosen.length + ")"
                 strong: Updates.chosen.length > 0 && !Updates.applying
                 opacity: strong || Updates.applying ? 1 : 0.5
@@ -218,8 +277,7 @@ Page {
         spacing: 0
         Source { key: "system"; name: "Pacman"; note: "Official Arch packages" }
         Source { key: "aur"; name: "AUR"; note: "Built here without a PKGBUILD review; In terminal shows them" }
-        Source { key: "flatpak"; name: "Flatpak"; note: "Sandboxed apps" }
-        Source { key: "rei"; name: "rei"; note: "This desktop"; packages: false; last: true }
+        Source { key: "flatpak"; name: "Flatpak"; note: "Sandboxed apps"; last: true }
     }
 
     // --- Live output of the last update ---

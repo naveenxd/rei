@@ -27,6 +27,21 @@ Singleton {
         selected = {};
         proc.running = true;
     }
+    // Only rei (git fetch + count), when the Updates page opens: cheap next to the package checks.
+    readonly property bool checkingRei: reiProc.running
+    readonly property string reiHead: results.reihead?.items[0] ?? ""
+    function checkRei() {
+        if (proc.running || reiProc.running || applyProc.running) return;
+        reiProc.running = true;
+    }
+    function updateRei() {
+        if (applyProc.running || proc.running || reiProc.running) return;
+        log = [];
+        stepStatus = {};
+        applyExit = -1;
+        applyProc.command = [script, "apply", "rei"];
+        applyProc.running = true;
+    }
     function checkIfStale() {
         if (!Prefs.autoUpdates) return;
         if (!checkedAt || Date.now() - checkedAt.getTime() > 6 * 3600 * 1000) check();
@@ -47,7 +62,7 @@ Singleton {
         next[k] = !isSelected(k);
         selected = next;
     }
-    readonly property var chosen: ["system", "aur", "flatpak", "rei"].filter(k => (results[k]?.n ?? 0) > 0 && isSelected(k))
+    readonly property var chosen: ["system", "aur", "flatpak"].filter(k => (results[k]?.n ?? 0) > 0 && isSelected(k))
     property var log: []          // output lines, the last 400
     property var stepStatus: ({}) // key -> "running" | "ok" | "failed"
     property string step: ""      // key being updated
@@ -82,17 +97,21 @@ Singleton {
         }
     }
 
+    function addRow(line) {
+        const [key, n, items] = line.split("\t");
+        const next = Object.assign({}, results);
+        next[key] = { n: Number(n), items: items ? items.split("\x1f") : [] };
+        results = next;
+    }
     Process {
         id: proc
         command: [root.script, "check"]
-        stdout: SplitParser {
-            onRead: line => {
-                const [key, n, items] = line.split("\t");
-                const next = Object.assign({}, root.results);
-                next[key] = { n: Number(n), items: items ? items.split("\x1f") : [] };
-                root.results = next;
-            }
-        }
+        stdout: SplitParser { onRead: line => root.addRow(line) }
         onExited: root.checkedAt = new Date()
+    }
+    Process {
+        id: reiProc
+        command: [root.script, "rei"]
+        stdout: SplitParser { onRead: line => root.addRow(line) }
     }
 }

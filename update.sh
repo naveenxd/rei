@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Update rei for an existing install: pull the repo, re-check the config links and the theme cache,
 # report packages added since, and reload Hyprland and the shell. No system setup (see install.sh).
-#   ./update.sh
+#   ./update.sh               (--no-restart: leave the running shell alone; it reloads changed QML)
 set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"
@@ -24,7 +24,7 @@ fi
 
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null && echo "Hyprland reloaded."
-    if pgrep -u "$USER" -f '^qs -c rei( -n)?$' >/dev/null; then
+    if [ "${1:-}" != --no-restart ] && pgrep -u "$USER" -f '^qs -c rei( -n)?$' >/dev/null; then
         setsid -f "$REPO_DIR/config/quickshell/rei/scripts/shell.sh" --restart >/dev/null 2>&1
         echo "Shell restarted."
     fi
