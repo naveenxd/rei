@@ -9,19 +9,19 @@ import qs
 import qs.bar
 import qs.control
 
-// Keyboard-driven launcher with three separate looks, one per mode (no tabs: each opens from its
-// own key): apps as a compact list, clipboard as a list with a preview pane, emoji as a grid.
+// Spotlight-style launcher. One window, three tools that never mention each other (each opens from
+// its own key): apps and files as one list, clipboard with a preview pane, emoji as a grid.
 // Loaded only while ShellState.launcherMode is set (see shell.qml).
 PanelWindow {
     id: win
     readonly property string mode: ShellState.launcherMode
+    readonly property string home: Quickshell.env("HOME")
     property var clips: []   // "id\tpreview" lines from cliphist
     property var emojis: []  // "<emoji> <name> <keywords>" lines
+    property var files: []   // paths from fd for the current query; directories end in "/"
     readonly property string query: search.text.trim().toLowerCase()
     property int current: 0
-    readonly property int emojiColumns: 9
-    // Each mode has its own accent so the three feel like separate tools.
-    readonly property color accent: mode === "clipboard" ? Theme.tertiary : mode === "emoji" ? Theme.secondary : Theme.primary
+    readonly property int emojiColumns: 10
 
     // Higher is better; 0 = no match. Subsequence match catches "ffx" -> "Firefox".
     function score(e, q) {
@@ -36,36 +36,68 @@ PanelWindow {
         return i === q.length ? 20 : 0;
     }
 
+    // Apps mode: { app } entries, then { file } entries once a query is typed.
     readonly property var results: {
         const q = query;
         if (mode === "apps") {
             const apps = DesktopEntries.applications.values.filter(e => !e.noDisplay);
-            if (!q) return apps.sort((a, b) => a.name.localeCompare(b.name));
+            if (!q) return apps.sort((a, b) => a.name.localeCompare(b.name)).map(e => ({ app: e }));
             return apps.map(e => ({ e, s: score(e, q) })).filter(r => r.s > 0)
-                .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name)).map(r => r.e);
+                .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name))
+                .map(r => ({ app: r.e })).concat(files.map(p => ({ file: p })));
         }
         const list = mode === "clipboard" ? clips : emojis;
         return q ? list.filter(l => l.toLowerCase().includes(q)) : list;
     }
-    onResultsChanged: current = 0
+    readonly property int firstFile: mode === "apps" ? results.findIndex(r => r.file !== undefined) : -1
+    onResultsChanged: if (current >= results.length) current = 0
+    onQueryChanged: {
+        current = 0;
+        files = [];
+        if (mode === "apps") fileDelay.restart();
+    }
 
     function move(by) {
         if (results.length) current = Math.max(0, Math.min(results.length - 1, current + by));
     }
 
+    function baseName(p) { return p.replace(/\/$/, "").split("/").pop(); }
+    function folderOf(p) { return p.replace(/\/$/, "").replace(/\/[^/]*$/, "").replace(home, "~"); }
+    function fileIcon(p) {
+        if (p.endsWith("/")) return "folder";
+        const ext = (p.match(/\.(\w+)$/)?.[1] ?? "").toLowerCase();
+        if (/^(png|jpe?g|webp|gif|bmp|svg|avif|heic)$/.test(ext)) return "image-x-generic";
+        if (/^(mp4|mkv|webm|mov|avi)$/.test(ext)) return "video-x-generic";
+        if (/^(mp3|flac|ogg|opus|wav|m4a)$/.test(ext)) return "audio-x-generic";
+        if (ext === "pdf") return "application-pdf";
+        if (/^(zip|tar|gz|xz|zst|7z|rar)$/.test(ext)) return "package-x-generic";
+        return "text-x-generic";
+    }
+
     // Selected clipboard entry: text preview, or an image thumbnail made out of process
     // (cliphist decode | magick), cached by entry.
     readonly property string currentClip: mode === "clipboard" ? (results[current] ?? "") : ""
-    readonly property string clipText: currentClip.slice(currentClip.indexOf("\t") + 1)
-    readonly property bool clipIsImage: /\[\[ binary data .* (png|jpe?g|webp|gif|bmp) \d+x\d+ \]\]$/.test(currentClip)
+    // cliphist list flattens newlines; the full text comes from cliphist decode.
+    property string clipText: ""
+    onCurrentClipChanged: {
+        clipText = currentClip.slice(currentClip.indexOf("\t") + 1);
+        textProc.running = false;
+        if (currentClip && !clipIsImage) {
+            textProc.clip = currentClip;
+            textProc.command = ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 4000', "sh", currentClip];
+            textProc.running = true;
+        }
+    }
+    readonly property var clipImage: currentClip.match(/\[\[ binary data (.*) (png|jpe?g|webp|gif|bmp) (\d+x\d+) \]\]$/)
+    readonly property bool clipIsImage: clipImage !== null
     property string clipThumb: ""
-    readonly property string clipTarget: clipIsImage ? Quickshell.env("HOME") + "/.cache/rei/clip/" + Qt.md5(currentClip) + ".jpg" : ""
+    readonly property string clipTarget: clipIsImage ? home + "/.cache/rei/clip/" + Qt.md5(currentClip) + ".jpg" : ""
     onClipTargetChanged: { clipThumb = ""; makeThumb(); }
     function makeThumb() {
         // One at a time; a selection change while running is picked up in onExited.
         if (!clipTarget || thumbProc.running) return;
         thumbProc.target = clipTarget;
-        thumbProc.command = ["sh", "-c", 'mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | magick - -thumbnail "400x400>" "$2"',
+        thumbProc.command = ["sh", "-c", 'mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | magick - -thumbnail "600x600>" "$2"',
             "sh", currentClip, clipTarget];
         thumbProc.running = true;
     }
@@ -75,15 +107,27 @@ PanelWindow {
     function activate(index) {
         const item = results[index];
         if (item === undefined) return;
-        if (mode === "apps") item.execute();
-        else if (mode === "clipboard")
+        if (mode === "apps") {
+            if (item.app) item.app.execute();
+            else Quickshell.execDetached(["xdg-open", item.file]);
+        } else if (mode === "clipboard")
             Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | cliphist decode | wl-copy", "sh", item]);
         else Quickshell.execDetached(["wl-copy", item.split(" ")[0]]);
         close();
     }
 
-    implicitWidth: mode === "clipboard" ? 780 : mode === "emoji" ? 560 : 560
-    implicitHeight: mode === "apps" ? 470 : 500
+    function removeClip(all) {
+        if (all) {
+            Quickshell.execDetached(["sh", "-c", "cliphist wipe; rm -rf \"$HOME/.cache/rei/clip\""]);
+            clips = [];
+        } else if (currentClip) {
+            Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | cliphist delete", "sh", currentClip]);
+            clips = clips.filter(c => c !== currentClip);
+        }
+    }
+
+    implicitWidth: mode === "clipboard" ? 800 : mode === "emoji" ? 580 : 640
+    implicitHeight: mode === "clipboard" ? 500 : mode === "emoji" ? 380 : 470
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -109,9 +153,56 @@ PanelWindow {
             else if (code === 0) win.clipThumb = "file://" + target;
         }
     }
+    Process {
+        id: textProc
+        property string clip
+        stdout: StdioCollector { onStreamFinished: if (textProc.clip === win.currentClip && text) win.clipText = text }
+    }
     FileView {
         path: win.mode === "emoji" ? Quickshell.shellDir + "/launcher/emoji.txt" : ""
         onLoaded: win.emojis = text().split("\n").filter(Boolean)
+    }
+
+    // Files: fd by name under $HOME (skips hidden and git-ignored), after typing settles.
+    Timer {
+        id: fileDelay
+        interval: 250
+        onTriggered: {
+            fileProc.running = false;
+            if (win.query.length < 2) return;
+            fileProc.q = win.query;
+            fileProc.command = ["fd", "--ignore-case", "--fixed-strings", "--max-depth", "6", "--max-results", "40", "--", win.query, win.home];
+            fileProc.running = true;
+        }
+    }
+    Process {
+        id: fileProc
+        property string q
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (fileProc.q !== win.query) return; // a newer query is on its way
+                const q = fileProc.q;
+                // Names that start with the query first, then the shallowest paths.
+                win.files = text.split("\n").filter(Boolean).map(p => ({ p, s: (win.baseName(p).toLowerCase().startsWith(q) ? 0 : 100) + p.split("/").length }))
+                    .sort((a, b) => a.s - b.s).slice(0, 8).map(r => r.p);
+            }
+        }
+    }
+
+    component Key: RowLayout {
+        property string k
+        property string t
+        spacing: 6
+        Rectangle {
+            implicitWidth: Math.max(20, keyText.implicitWidth + 10)
+            implicitHeight: 18
+            radius: 4
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.outlineVariant
+            BarText { id: keyText; anchors.centerIn: parent; text: parent.parent.k; font.pixelSize: 10; color: Theme.fgVariant }
+        }
+        BarText { text: parent.t; font.pixelSize: 11; color: Theme.fgVariant }
     }
 
     Rectangle {
@@ -123,65 +214,32 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 12
+            anchors.margins: 1
+            spacing: 0
 
-            // Header: a mode badge and the search field; clipboard adds its count and wipe.
-            RowLayout {
+            SearchField {
+                id: search
                 Layout.fillWidth: true
-                spacing: 10
-
-                Rectangle {
-                    implicitWidth: 44
-                    implicitHeight: 44
-                    radius: Theme.rNormal
-                    color: Qt.alpha(win.accent, 0.22)
-                    BarText {
-                        anchors.centerIn: parent
-                        // md-apps / md-clipboard_text_clock / md-emoticon_happy
-                        text: String.fromCodePoint(win.mode === "apps" ? 0xf003b : win.mode === "clipboard" ? 0xf1ad2 : 0xf01f5)
-                        font.pixelSize: 20
-                        color: win.accent
-                    }
-                }
-
-                SearchField {
-                    id: search
-                    Layout.fillWidth: true
-                    implicitHeight: 44
-                    glyph: 0xf0349
-                    textSize: 14
-                    placeholder: win.mode === "apps" ? "Search apps" : win.mode === "clipboard" ? "Search clipboard history" : "Search emoji"
-                    onKeyPressed: event => {
-                        const grid = win.mode === "emoji";
-                        if (event.key === Qt.Key_Escape) win.close();
-                        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) win.activate(win.current);
-                        else if (event.key === Qt.Key_Down) win.move(grid ? win.emojiColumns : 1);
-                        else if (event.key === Qt.Key_Up) win.move(grid ? -win.emojiColumns : -1);
-                        else if (grid && event.key === Qt.Key_Right) win.move(1);
-                        else if (grid && event.key === Qt.Key_Left) win.move(-1);
-                        else if (event.key === Qt.Key_Tab) win.move(1);
-                        else if (event.key === Qt.Key_Backtab) win.move(-1);
-                        else return;
-                        event.accepted = true;
-                    }
-                }
-
-                Pill {
-                    visible: win.mode === "clipboard" && win.clips.length > 0
-                    implicitHeight: 44
-                    interactive: true
-                    onClicked: {
-                        Quickshell.execDetached(["sh", "-c", "cliphist wipe; rm -rf \"$HOME/.cache/rei/clip\""]);
-                        win.clips = [];
-                    }
-                    BarText {
-                        text: String.fromCodePoint(0xf05e9) // md-delete_sweep
-                        font.pixelSize: 18
-                        color: Theme.error
-                    }
+                implicitHeight: 58
+                color: "transparent"
+                textSize: 18
+                placeholder: win.mode === "apps" ? "Search apps and files" : win.mode === "clipboard" ? "Search clipboard" : "Search emoji"
+                onKeyPressed: event => {
+                    const grid = win.mode === "emoji";
+                    if (event.key === Qt.Key_Escape) win.close();
+                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) win.activate(win.current);
+                    else if (event.key === Qt.Key_Down) win.move(grid ? win.emojiColumns : 1);
+                    else if (event.key === Qt.Key_Up) win.move(grid ? -win.emojiColumns : -1);
+                    else if (grid && event.key === Qt.Key_Right) win.move(1);
+                    else if (grid && event.key === Qt.Key_Left) win.move(-1);
+                    else if (event.key === Qt.Key_Tab) win.move(1);
+                    else if (event.key === Qt.Key_Backtab) win.move(-1);
+                    else if (win.mode === "clipboard" && event.key === Qt.Key_Delete) win.removeClip(event.modifiers & Qt.ShiftModifier);
+                    else return;
+                    event.accepted = true;
                 }
             }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.outlineVariant }
 
             Loader {
                 Layout.fillWidth: true
@@ -189,126 +247,122 @@ PanelWindow {
                 sourceComponent: win.mode === "apps" ? appsView : win.mode === "clipboard" ? clipView : emojiView
             }
 
-            // Footer hint.
-            BarText {
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.outlineVariant }
+            // Footer: what the keys do, and the mode's own status on the right.
+            RowLayout {
                 Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: 10
-                color: Theme.outline
-                text: win.results.length === 0
-                    ? (win.mode === "clipboard" && win.clips.length === 0 ? "Clipboard history is empty" : "No results")
-                    : win.mode === "apps" ? "Enter launch  ·  ↑↓ move  ·  Esc close"
-                    : win.mode === "clipboard" ? win.results.length + " entries  ·  Enter copy  ·  Esc close"
-                    : "Enter copy  ·  arrows move  ·  Esc close"
+                Layout.margins: 10
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                spacing: 16
+
+                // Emoji: the selected one and its name.
+                BarText {
+                    visible: win.mode === "emoji" && win.results.length > 0
+                    text: (win.results[win.current] ?? "").split(" ")[0]
+                    font.pixelSize: 16
+                }
+                BarText {
+                    visible: win.mode === "emoji" && win.results.length > 0
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    font.pixelSize: 12
+                    text: {
+                        const e = win.results[win.current] ?? "";
+                        return e.slice(e.indexOf(" ") + 1);
+                    }
+                }
+                Key { visible: win.mode !== "emoji" && win.results.length > 0; k: "↵"; t: win.mode === "clipboard" ? "Copy" : win.results[win.current]?.file ? "Open file" : "Open" }
+                Key { visible: win.mode === "apps" && win.results.length > 0; k: "↑↓"; t: "Move" }
+                Key { visible: win.mode === "clipboard" && win.results.length > 0; k: "Del"; t: "Remove" }
+                Key { visible: win.mode === "clipboard" && win.clips.length > 0; k: "Shift Del"; t: "Clear all" }
+                BarText {
+                    visible: win.results.length === 0
+                    text: win.mode === "clipboard" && win.clips.length === 0 ? "Clipboard history is empty" : "No results"
+                    font.pixelSize: 11
+                    color: Theme.fgVariant
+                }
+                Item { visible: win.mode !== "emoji" || win.results.length === 0; Layout.fillWidth: true }
+                BarText {
+                    visible: win.mode === "clipboard" && win.results.length > 0
+                    text: win.results.length + " entries"
+                    font.pixelSize: 11
+                    color: Theme.fgVariant
+                }
+                Key { visible: win.mode === "emoji" && win.results.length > 0; k: "↵"; t: "Copy" }
+                Key { k: "Esc"; t: "Close" }
             }
         }
     }
 
-    // --- Apps: icon list ---
+    // --- Apps and files: one list; a "Files" label above the first file ---
     Component {
         id: appsView
         ListView {
-            id: list
             clip: true
+            topMargin: 8
+            bottomMargin: 8
+            leftMargin: 8
+            rightMargin: 8
             spacing: 2
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: 0
             model: win.results
             currentIndex: win.current
 
-            delegate: Rectangle {
+            delegate: Item {
                 id: row
                 required property var modelData
                 required property int index
-                width: ListView.view.width
-                height: 48
-                radius: Theme.rNormal
-                color: ListView.isCurrentItem ? Theme.surface : "transparent"
+                readonly property bool isFile: modelData.file !== undefined
+                readonly property bool labelled: index === win.firstFile
+                readonly property bool current: index === win.current
+                width: ListView.view.width - 16
+                height: 48 + (labelled ? 26 : 0)
 
+                BarText {
+                    visible: row.labelled
+                    x: 10
+                    y: 8
+                    text: "Files"
+                    font.pixelSize: 11
+                    color: Theme.outline
+                }
                 Rectangle {
-                    visible: row.ListView.isCurrentItem
-                    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                    width: 3
-                    height: 20
-                    radius: 2
-                    color: Theme.primary
-                }
-                RowLayout {
-                    anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
-                    spacing: 14
-                    IconImage {
-                        implicitSize: 30
-                        source: row.modelData.icon.startsWith("/") ? "file://" + row.modelData.icon
-                            : Quickshell.iconPath(row.modelData.icon, "application-x-executable")
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        BarText {
-                            Layout.fillWidth: true
-                            text: row.modelData.name
-                            elide: Text.ElideRight
-                            font.bold: row.ListView.isCurrentItem
-                        }
-                        BarText {
-                            Layout.fillWidth: true
-                            visible: text !== ""
-                            text: row.modelData.genericName || row.modelData.comment
-                            elide: Text.ElideRight
-                            font.pixelSize: 10
-                            color: Theme.fgVariant
-                        }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: win.current = row.index
-                    onClicked: win.activate(row.index)
-                }
-            }
-        }
-    }
-
-    // --- Clipboard: entries left, preview right ---
-    Component {
-        id: clipView
-        RowLayout {
-            spacing: 12
-            ListView {
-                id: list
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                spacing: 4
-                boundsBehavior: Flickable.StopAtBounds
-                highlightMoveDuration: 0
-                model: win.results
-                currentIndex: win.current
-
-                delegate: Rectangle {
-                    id: row
-                    required property var modelData
-                    required property int index
-                    readonly property bool image: /\[\[ binary data /.test(modelData)
-                    width: ListView.view.width
-                    height: 40
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: 48
                     radius: Theme.rSmall
-                    color: ListView.isCurrentItem ? Theme.primaryContainer : Theme.layer1
+                    color: row.current ? Theme.surface : "transparent"
+
                     RowLayout {
-                        anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                        spacing: 10
-                        BarText {
-                            text: String.fromCodePoint(row.image ? 0xf02e9 : 0xf09ed) // md-image / md-text_short
-                            color: row.ListView.isCurrentItem ? Theme.fgOnPrimaryContainer : Theme.outline
+                        anchors { fill: parent; leftMargin: 10; rightMargin: 12 }
+                        spacing: 12
+                        IconImage {
+                            implicitSize: row.isFile ? 24 : 28
+                            Layout.preferredWidth: 28
+                            source: row.isFile ? Quickshell.iconPath(win.fileIcon(row.modelData.file), "text-x-generic")
+                                : row.modelData.app.icon.startsWith("/") ? "file://" + row.modelData.app.icon
+                                : Quickshell.iconPath(row.modelData.app.icon, "application-x-executable")
                         }
-                        BarText {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            textFormat: Text.PlainText
-                            text: row.modelData.slice(row.modelData.indexOf("\t") + 1).replace(/\s+/g, " ")
-                            color: row.ListView.isCurrentItem ? Theme.fgOnPrimaryContainer : Theme.fg
+                            spacing: 0
+                            BarText {
+                                Layout.fillWidth: true
+                                text: row.isFile ? win.baseName(row.modelData.file) : row.modelData.app.name
+                                textFormat: Text.PlainText
+                                elide: Text.ElideRight
+                                font.pixelSize: 14
+                            }
+                            BarText {
+                                Layout.fillWidth: true
+                                visible: text !== ""
+                                text: row.isFile ? win.folderOf(row.modelData.file) : row.modelData.app.genericName || row.modelData.app.comment
+                                textFormat: Text.PlainText
+                                elide: row.isFile ? Text.ElideMiddle : Text.ElideRight
+                                font.pixelSize: 11
+                                color: Theme.fgVariant
+                            }
                         }
                     }
                     MouseArea {
@@ -320,98 +374,161 @@ PanelWindow {
                     }
                 }
             }
-            Rectangle {
-                Layout.preferredWidth: 280
+        }
+    }
+
+    // --- Clipboard: entries left, a large preview right ---
+    Component {
+        id: clipView
+        RowLayout {
+            spacing: 0
+            ListView {
+                Layout.preferredWidth: 400
                 Layout.fillHeight: true
-                radius: Theme.rNormal
-                color: Theme.layer1
+                clip: true
+                topMargin: 8
+                bottomMargin: 8
+                leftMargin: 8
+                rightMargin: 8
+                spacing: 2
+                boundsBehavior: Flickable.StopAtBounds
+                highlightMoveDuration: 0
+                model: win.results
+                currentIndex: win.current
+
+                delegate: Rectangle {
+                    id: row
+                    required property var modelData
+                    required property int index
+                    readonly property bool image: /\[\[ binary data /.test(modelData)
+                    width: ListView.view.width - 16
+                    height: 36
+                    radius: Theme.rSmall
+                    color: index === win.current ? Theme.surface : "transparent"
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                        spacing: 10
+                        Symbol { icon: row.image ? "photo" : "clipboard"; font.pixelSize: 15; color: Theme.fgVariant }
+                        BarText {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            font.pixelSize: 13
+                            text: row.image ? "Image" : row.modelData.slice(row.modelData.indexOf("\t") + 1).replace(/\s+/g, " ")
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: win.current = row.index
+                        onClicked: win.activate(row.index)
+                    }
+                }
+            }
+            Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.outlineVariant }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 16
+                spacing: 12
                 visible: win.currentClip !== ""
 
-                Image {
-                    visible: win.clipIsImage
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    source: win.clipThumb
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    cache: false
-                    sourceSize.width: 260
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: Theme.rSmall
+                    color: Theme.layer1
+
+                    Image {
+                        visible: win.clipIsImage
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        source: win.clipThumb
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        cache: false
+                        sourceSize.width: 340
+                    }
+                    BarText {
+                        visible: win.clipIsImage && win.clipThumb === ""
+                        anchors.centerIn: parent
+                        text: "Loading…"
+                        color: Theme.outline
+                    }
+                    BarText {
+                        visible: !win.clipIsImage
+                        anchors.fill: parent
+                        anchors.margins: 12
+                        text: win.clipText
+                        textFormat: Text.PlainText
+                        verticalAlignment: Text.AlignTop
+                        wrapMode: Text.WrapAnywhere
+                        elide: Text.ElideRight
+                        font.family: "monospace"
+                        font.pixelSize: 12
+                    }
                 }
-                BarText {
-                    visible: win.clipIsImage && win.clipThumb === ""
-                    anchors.centerIn: parent
-                    text: "Loading…"
-                    color: Theme.outline
-                }
-                BarText {
-                    visible: !win.clipIsImage
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    text: win.clipText
-                    textFormat: Text.PlainText
-                    wrapMode: Text.WrapAnywhere
-                    elide: Text.ElideRight
-                    font.pixelSize: 11
-                    color: Theme.fgVariant
+                GridLayout {
+                    columns: 2
+                    columnSpacing: 16
+                    rowSpacing: 4
+                    BarText { text: "Type"; font.pixelSize: 12; color: Theme.fgVariant }
+                    BarText { text: win.clipIsImage ? win.clipImage[2].toUpperCase() + " image" : "Text"; font.pixelSize: 12 }
+                    BarText { text: "Size"; font.pixelSize: 12; color: Theme.fgVariant }
+                    BarText {
+                        font.pixelSize: 12
+                        text: {
+                            if (win.clipIsImage) return win.clipImage[3].replace("x", " × ") + "  ·  " + win.clipImage[1];
+                            const t = win.clipText.replace(/\n+$/, ""), n = t.split("\n").length;
+                            return t.length + " characters  ·  " + n + (n > 1 ? " lines" : " line");
+                        }
+                    }
                 }
             }
         }
     }
 
-    // --- Emoji: big grid, name of the selected one below ---
+    // --- Emoji: grid; the footer names the selected one ---
     Component {
         id: emojiView
-        ColumnLayout {
-            spacing: 8
-            GridView {
-                id: grid
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                highlightMoveDuration: 0
-                cellWidth: Math.floor(width / win.emojiColumns)
-                cellHeight: cellWidth
-                model: win.results
-                currentIndex: win.current
+        GridView {
+            id: grid
+            clip: true
+            topMargin: 10
+            leftMargin: 10
+            rightMargin: 10
+            boundsBehavior: Flickable.StopAtBounds
+            highlightMoveDuration: 0
+            cellWidth: Math.floor((width - 20) / win.emojiColumns)
+            cellHeight: 48
+            model: win.results
+            currentIndex: win.current
 
-                delegate: Item {
-                    id: cell
-                    required property var modelData
-                    required property int index
-                    width: grid.cellWidth
-                    height: grid.cellHeight
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 3
-                        radius: Theme.rSmall
-                        color: cell.GridView.isCurrentItem ? Theme.primaryContainer : hit.containsMouse ? Theme.layer1 : "transparent"
-                        border.width: cell.GridView.isCurrentItem ? 1 : 0
-                        border.color: Theme.primary
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        text: cell.modelData.split(" ")[0]
-                        font.pixelSize: 26
-                    }
-                    MouseArea {
-                        id: hit
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onEntered: win.current = cell.index
-                        onClicked: win.activate(cell.index)
-                    }
+            delegate: Item {
+                id: cell
+                required property var modelData
+                required property int index
+                width: grid.cellWidth
+                height: grid.cellHeight
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: Theme.rSmall
+                    color: cell.index === win.current ? Theme.surface : hit.containsMouse ? Theme.layer1 : "transparent"
                 }
-            }
-            BarText {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                font.bold: true
-                text: {
-                    const e = win.results[win.current] ?? "";
-                    return e.slice(e.indexOf(" ") + 1);
+                Text {
+                    anchors.centerIn: parent
+                    text: cell.modelData.split(" ")[0]
+                    font.pixelSize: 24
+                }
+                MouseArea {
+                    id: hit
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: win.current = cell.index
+                    onClicked: win.activate(cell.index)
                 }
             }
         }

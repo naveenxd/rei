@@ -46,6 +46,7 @@ Singleton {
         "shield-lock": [0xed58, 0xf763],
         "user": [0xeb4d, 0xfd19],
         "photo": [0xeb0a, 0xfa4a],
+        "clipboard": [0xea6f, 0x100cc],
         "cpu": [0xef8e, 0x0],
         "database": [0xea88, 0x101e1],
         "device-desktop": [0xea89, 0x1004a]
