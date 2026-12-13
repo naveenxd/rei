@@ -58,8 +58,14 @@ local user = os.getenv("HOME") .. "/.config/rei/"
 local okSettings, settings = pcall(dofile, user .. "settings.lua")
 if okSettings and type(settings) == "table" then
     -- { ["general.gaps_in"] = 5 } -> hl.config({ general = { gaps_in = 5 } })
+    -- { ["monitor.eDP-1"] = 1.25 } -> that monitor's scale (Settings › Displays)
     local tree = {}
     for path, value in pairs(settings) do
+        local output = tostring(path):match("^monitor%.(.+)$")
+        if output then
+            pcall(hl.monitor, { output = output, mode = "preferred", position = "auto", scale = value })
+            goto continue
+        end
         local node, parts = tree, {}
         for part in tostring(path):gmatch("[^.]+") do parts[#parts + 1] = part end
         for i = 1, #parts - 1 do
@@ -67,6 +73,7 @@ if okSettings and type(settings) == "table" then
             node = node[parts[i]]
         end
         node[parts[#parts]] = value
+        ::continue::
     end
     pcall(hl.config, tree)
 end

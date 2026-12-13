@@ -29,7 +29,8 @@ Singleton {
 
     // First `key = value` in a config text: number, bool or quoted string.
     function read(text: string, key: string): var {
-        const m = text.match(new RegExp("^\\s*" + key.replace(/\$/g, "\\$") + " = ([^,\\n]+)", "m"));
+        // A quoted string may hold commas ("us,de"); other values end at the first comma.
+        const m = text.match(new RegExp("^\\s*" + key.replace(/\$/g, "\\$") + ' = ("[^"\\n]*"|[^,\\n]+)', "m"));
         if (!m) return undefined;
         const v = m[1].trim();
         if (v === "true" || v === "false") return v === "true";

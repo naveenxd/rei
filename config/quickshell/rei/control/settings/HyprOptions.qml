@@ -9,7 +9,8 @@ import qs.services
 
 // Sliders / switches for options whose defaults are `key = value` lines of a file in ~/.config/hypr;
 // changes are saved per user in ~/.config/rei/ (settings.lua, or a file of the same name).
-// options: [{ key, label, path?, min, max, step, unit?, scale?, type?: "bool" }]
+// options: [{ key, label, path?, min, max, step, unit?, scale?, type?: "bool" | "text", valid? }]
+//   text:  a field, applied and saved on Enter when valid(text) is true (else shown in red)
 //   path:  Hyprland section for live apply (omit for non-Hyprland files like hypridle.conf)
 //   scale: stored = shown * scale (e.g. 60 to show minutes for a seconds value)
 // `then`: shell command run after each save (e.g. restart a daemon).
@@ -67,6 +68,7 @@ ColumnLayout {
             id: row
             required property var modelData
             readonly property bool isBool: modelData.type === "bool"
+            readonly property bool isText: modelData.type === "text"
             readonly property real scale: modelData.scale ?? 1
             readonly property var stored: root.values[modelData.key]
             Layout.fillWidth: true
@@ -76,8 +78,36 @@ ColumnLayout {
                 text: row.modelData.label
                 Layout.preferredWidth: 180
             }
+            Rectangle {
+                visible: row.isText
+                Layout.fillWidth: true
+                implicitHeight: 34
+                radius: Theme.rSmall
+                color: Theme.bg
+                border.width: 1
+                border.color: field.bad ? Theme.error : field.activeFocus ? Theme.primary : Theme.outlineVariant
+                TextInput {
+                    id: field
+                    property bool bad: false
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize
+                    text: row.stored ?? ""
+                    onTextEdited: bad = false
+                    onAccepted: {
+                        const v = text.trim();
+                        bad = !(row.modelData.valid ? row.modelData.valid(v) : v !== "");
+                        if (bad) return;
+                        root.set(row.modelData, v);
+                        root.save(row.modelData);
+                        focus = false;
+                    }
+                }
+            }
             Slider {
-                visible: !row.isBool
+                visible: !row.isBool && !row.isText
                 Layout.fillWidth: true
                 from: row.modelData.min ?? 0
                 to: row.modelData.max ?? 1
@@ -94,7 +124,7 @@ ColumnLayout {
                 onToggled: { root.set(row.modelData, !checked); root.save(row.modelData); }
             }
             BarText {
-                visible: !row.isBool
+                visible: !row.isBool && !row.isText
                 text: row.stored === undefined ? "–" : Number((row.stored / row.scale).toFixed(2)) + (row.modelData.unit ?? "")
                 Layout.preferredWidth: 64
                 horizontalAlignment: Text.AlignRight

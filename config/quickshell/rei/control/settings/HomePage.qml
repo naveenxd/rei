@@ -290,4 +290,31 @@ Page {
             }
         }
     }
+
+    // Your own Hyprland files (hyprland.lua, windowrules.lua, autostart.lua; rei updates never touch
+    // them), opened in the file manager. Settings closes: it would cover the window.
+    Item {
+        Layout.alignment: Qt.AlignHCenter
+        implicitWidth: overridesRow.implicitWidth
+        implicitHeight: overridesRow.implicitHeight + 8
+        opacity: overridesArea.containsMouse ? 1 : 0.7
+        RowLayout {
+            id: overridesRow
+            anchors.centerIn: parent
+            spacing: 6
+            Symbol { icon: "folder"; font.pixelSize: 14; color: Theme.fgVariant }
+            BarText { text: "Edit your overrides in ~/.config/rei"; font.pixelSize: 11; color: Theme.fgVariant }
+        }
+        MouseArea {
+            id: overridesArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                ShellState.settingsOpen = false;
+                Quickshell.execDetached(["sh", "-c", 'mkdir -p "$HOME/.config/rei" && chmod 700 "$HOME/.config/rei" && exec "$1" -- xdg-open "$HOME/.config/rei"',
+                    "sh", Quickshell.shellDir + "/scripts/launch.sh"]);
+            }
+        }
+    }
 }
