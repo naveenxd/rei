@@ -22,7 +22,8 @@ PanelWindow {
         : tried && flow.failed ? "Wrong password, try again" : ""
 
     function submit() {
-        if (!flow.isResponseRequired) return;
+        // An empty submit would count as a failed attempt (pam_faillock locks after 3).
+        if (!flow.isResponseRequired || field.text === "") return;
         tried = true;
         flow.submit(field.text);
         field.text = "";
@@ -222,7 +223,7 @@ PanelWindow {
                     label: win.waiting ? "Checking" : "Authenticate"
                     key: "Enter"
                     primary: true
-                    enabled: win.flow.isResponseRequired
+                    enabled: win.flow.isResponseRequired && field.text !== ""
                     onClicked: win.submit()
                 }
             }
