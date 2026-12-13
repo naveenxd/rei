@@ -321,17 +321,26 @@ else
     write "$qt" "$qtconf"
 fi
 # Per-user overrides (like end-4's custom/): updates to the repo never touch ~/.config/rei/.
-custom="$HOME/.config/rei/hyprland.lua"
-if [ ! -f "$custom" ]; then
-    run mkdir -p "$(dirname "$custom")"
-    if $dry; then info "write $custom"; else cat > "$custom" <<'LUA'
--- Your own Hyprland settings, loaded after rei's defaults (hypr/hyprland.lua).
+# Starter files, written only when missing; hypr/hyprland.lua loads them after rei's defaults.
+stub() { # stub NAME CONTENT
+    local f="$HOME/.config/rei/$1"
+    [ -f "$f" ] && return
+    run mkdir -p "$HOME/.config/rei"
+    run chmod 700 "$HOME/.config/rei"
+    if $dry; then info "write $f"; else printf '%s\n' "$2" > "$f"; ok "write: $f"; fi
+}
+stub hyprland.lua '-- Your own Hyprland settings, loaded last (after windowrules.lua and autostart.lua).
 -- rei updates never change this file. Examples:
 -- hl.config({ general = { gaps_out = 10 } })
--- hl.bind("SUPER + G", hl.dsp.exec_cmd("gimp"))
-LUA
-    ok "write: $custom"; fi
-fi
+-- hl.bind("SUPER + G", hl.dsp.exec_cmd("gimp"))'
+stub windowrules.lua '-- Your own window rules, loaded after rei'"'"'s (hypr/windowrules.lua). Examples:
+-- hl.window_rule({ match = { class = "^(org.gnome.Calculator)$" }, float = true, center = true })
+-- hl.window_rule({ match = { class = "^(steam)$" }, workspace = "5" })'
+stub autostart.lua '-- Apps to start with Hyprland, after rei'"'"'s own (hypr/autostart.lua). Example:
+-- hl.on("hyprland.start", function()
+--     hl.exec_cmd("nextcloud --background")
+-- end)'
+
 # btop: transparent background, so it takes the terminal's (wallpaper) colors.
 btop="$HOME/.config/btop/btop.conf"
 if grep -q '^theme_background' "$btop" 2>/dev/null; then

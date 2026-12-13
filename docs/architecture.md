@@ -47,6 +47,8 @@ The repo holds defaults and is shared by every account. Generated and personal f
 | `keybinds.lua` | Rebinds, `["DEFAULT"] = "NEW"` |
 | `apps.lua` | Default apps |
 | `hypridle.conf` | Idle timeouts |
+| `windowrules.lua` | Your window rules (after rei's) |
+| `autostart.lua` | Your startup apps (`hl.on("hyprland.start", ...)`) |
 | `hyprland.lua` | Your own Lua, loaded last |
 | `shell.json` | Display name, bar resources, graphs, notification sound |
 | `avatar.png` | Profile picture |

@@ -179,7 +179,8 @@ runs `matugen` and writes the palette to `~/.cache/rei/`.
 ### Hyprland & environment
 
 - **Modular Lua config:** `hyprland.lua` loads `look.lua`, `keybinds.lua`, `windowrules.lua` and
-  `autostart.lua`, then your overrides from `~/.config/rei/`.
+  `autostart.lua`, then your overrides from `~/.config/rei/` (`windowrules.lua`, `autostart.lua`,
+  `hyprland.lua`; `install.sh` writes commented starters), which `git pull` never touches.
 - **Touchpad gestures** for moving windows, fullscreen, workspaces and the Control Center.
 - **Lock screen** (`hyprlock`): clock, date, avatar, password field, failed-attempt and lockout
   messages, Caps Lock warning, keyboard layout and battery.
