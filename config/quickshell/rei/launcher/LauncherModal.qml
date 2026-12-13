@@ -8,6 +8,7 @@ import Quickshell.Hyprland
 import qs
 import qs.bar
 import qs.control
+import "Calc.js" as Calc
 
 // Spotlight-style launcher. One window, three tools that never mention each other (each opens from
 // its own key): apps and files as one list, clipboard with a preview pane, emoji as a grid.
@@ -36,15 +37,17 @@ PanelWindow {
         return i === q.length ? 20 : 0;
     }
 
-    // Apps mode: { app } entries, then { file } entries once a query is typed.
+    // Apps mode: a { calc } result first when the query is a calculation, then { app } entries,
+    // then { file } entries once a query is typed.
+    readonly property var calcResult: mode === "apps" ? Calc.calc(query) : null
     readonly property var results: {
         const q = query;
         if (mode === "apps") {
             const apps = DesktopEntries.applications.values.filter(e => !e.noDisplay);
             if (!q) return apps.sort((a, b) => a.name.localeCompare(b.name)).map(e => ({ app: e }));
-            return apps.map(e => ({ e, s: score(e, q) })).filter(r => r.s > 0)
+            return (calcResult ? [{ calc: calcResult }] : []).concat(apps.map(e => ({ e, s: score(e, q) })).filter(r => r.s > 0)
                 .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name))
-                .map(r => ({ app: r.e })).concat(files.map(p => ({ file: p })));
+                .map(r => ({ app: r.e })), files.map(p => ({ file: p })));
         }
         const list = mode === "clipboard" ? clips : emojis;
         return q ? list.filter(l => l.toLowerCase().includes(q)) : list;
@@ -109,7 +112,8 @@ PanelWindow {
     function activate(index) {
         const item = results[index];
         if (item === undefined) return;
-        if (mode === "apps") {
+        if (item.calc) Quickshell.execDetached(["wl-copy", item.calc.copy]);
+        else if (mode === "apps") {
             const launch = Quickshell.shellDir + "/scripts/launch.sh";
             if (item.file) Quickshell.execDetached([launch, "--", "xdg-open", item.file]);
             else {
@@ -326,10 +330,11 @@ PanelWindow {
                 required property var modelData
                 required property int index
                 readonly property bool isFile: modelData.file !== undefined
+                readonly property bool isCalc: modelData.calc !== undefined
                 readonly property bool labelled: index === win.firstFile
                 readonly property bool current: index === win.current
                 width: ListView.view.width - 16
-                height: 48 + (labelled ? 26 : 0)
+                height: (isCalc ? 64 : 48) + (labelled ? 26 : 0)
 
                 BarText {
                     visible: row.labelled
@@ -341,17 +346,25 @@ PanelWindow {
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                    height: 48
+                    height: row.isCalc ? 64 : 48
                     radius: Theme.rSmall
-                    color: row.current ? Theme.surface : "transparent"
+                    color: row.current ? Theme.surface : row.isCalc ? Theme.layer1 : "transparent"
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 12 }
                         spacing: 12
+                        Symbol {
+                            visible: row.isCalc
+                            Layout.preferredWidth: 28
+                            icon: "calculator"
+                            font.pixelSize: 24
+                            color: Theme.primary
+                        }
                         IconImage {
+                            visible: !row.isCalc
                             implicitSize: row.isFile ? 24 : 28
                             Layout.preferredWidth: 28
-                            source: row.isFile ? Quickshell.iconPath(win.fileIcon(row.modelData.file), "text-x-generic")
+                            source: row.isCalc ? "" : row.isFile ? Quickshell.iconPath(win.fileIcon(row.modelData.file), "text-x-generic")
                                 : row.modelData.app.icon.startsWith("/") ? "file://" + row.modelData.app.icon
                                 : Quickshell.iconPath(row.modelData.app.icon, "application-x-executable")
                         }
@@ -360,15 +373,17 @@ PanelWindow {
                             spacing: 0
                             BarText {
                                 Layout.fillWidth: true
-                                text: row.isFile ? win.baseName(row.modelData.file) : row.modelData.app.name
+                                text: row.isCalc ? row.modelData.calc.text : row.isFile ? win.baseName(row.modelData.file) : row.modelData.app.name
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
-                                font.pixelSize: 14
+                                font.pixelSize: row.isCalc ? 20 : 14
+                                font.bold: row.isCalc
                             }
                             BarText {
                                 Layout.fillWidth: true
                                 visible: text !== ""
-                                text: row.isFile ? win.folderOf(row.modelData.file) : row.modelData.app.genericName || row.modelData.app.comment
+                                text: row.isCalc ? row.modelData.calc.detail + "  ·  Enter to copy"
+                                    : row.isFile ? win.folderOf(row.modelData.file) : row.modelData.app.genericName || row.modelData.app.comment
                                 textFormat: Text.PlainText
                                 elide: row.isFile ? Text.ElideMiddle : Text.ElideRight
                                 font.pixelSize: 11

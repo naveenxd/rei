@@ -19,6 +19,7 @@ Singleton {
         "folder": [0xeaad, 0xf749],
         "eye": [0xea9a, 0xf679],
         "eye-off": [0xecf0, 0x0],
+        "calculator": [0xeb80, 0xfb26],
         "refresh": [0xeb13, 0x0],
         "check": [0xea5e, 0x101e6],
         "x": [0xeb55, 0x101c6],
