@@ -14,7 +14,7 @@ LazyLoader {
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "rei-notifications"
-        implicitWidth: 360
+        implicitWidth: 352
         implicitHeight: stack.implicitHeight
         color: "transparent"
 

@@ -290,24 +290,35 @@ PanelWindow {
             MediaCard {}
 
             // --- Notification history ---
+            // Header: title, Do Not Disturb pill, Clear all.
             RowLayout {
                 Layout.fillWidth: true
+                spacing: 6
                 BarText {
                     Layout.fillWidth: true
                     text: "Notifications"
                     font.bold: true
                 }
-                BarText {
+                Pill {
+                    interactive: true
+                    implicitHeight: 26
+                    padding: 10
+                    rowSpacing: 5
+                    color: Prefs.dnd ? Theme.primary : hovered ? Theme.surfaceAlt : Theme.surface
+                    onClicked: Prefs.dnd = !Prefs.dnd
+                    Symbol { icon: "bell-z"; fill: Prefs.dnd; font.pixelSize: 14; color: Prefs.dnd ? Theme.fgOnPrimary : Theme.fgVariant }
+                    BarText { text: "DND"; font.pixelSize: 10; font.bold: true; color: Prefs.dnd ? Theme.fgOnPrimary : Theme.fgVariant }
+                }
+                Pill {
                     visible: NotificationManager.history.length > 0
-                    text: "Clear all"
-                    color: Theme.primary
-                    font.pixelSize: 11
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -4
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: NotificationManager.clearHistory()
-                    }
+                    interactive: true
+                    implicitHeight: 26
+                    padding: 10
+                    rowSpacing: 5
+                    color: hovered ? Theme.surfaceAlt : Theme.surface
+                    onClicked: NotificationManager.clearHistory()
+                    Symbol { icon: "clear-all"; font.pixelSize: 14; color: Theme.fgVariant }
+                    BarText { text: "Clear all"; font.pixelSize: 10; font.bold: true; color: Theme.fgVariant }
                 }
             }
 

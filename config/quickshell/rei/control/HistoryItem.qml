@@ -7,7 +7,7 @@ import qs.bar
 import qs.notifs
 
 // One Control Center notification. The first of an app's group carries the app header (icon,
-// name, count, clear the app's notifications). Actions show while the app keeps it open.
+// name, count badge, clear the app's notifications). Actions show while the app keeps it open.
 ColumnLayout {
     id: item
     required property var modelData // history entry + { first, groupSize }
@@ -24,35 +24,50 @@ ColumnLayout {
     }
 
     width: ListView.view.width
-    spacing: 4
+    spacing: 6
 
+    // App header.
     RowLayout {
         visible: item.modelData.first
         Layout.fillWidth: true
-        Layout.topMargin: 4
+        Layout.topMargin: 6
+        Layout.leftMargin: 4
         spacing: 8
         IconImage {
+            id: appIcon
             readonly property string src: NotificationManager.iconFor(item.modelData.appIcon, "")
             visible: src !== ""
             source: src
             implicitSize: 16
         }
+        Symbol { visible: !appIcon.visible; icon: "bell"; font.pixelSize: 15; color: Theme.fgVariant }
         BarText {
-            Layout.fillWidth: true
-            text: item.modelData.appName + (item.modelData.groupSize > 1 ? "  ·  " + item.modelData.groupSize : "")
+            text: item.modelData.appName
             font.pixelSize: 11
             font.bold: true
             color: Theme.fgVariant
             elide: Text.ElideRight
+            Layout.maximumWidth: 220
         }
-        BarText {
+        Rectangle {
             visible: item.modelData.groupSize > 1
-            text: "Clear"
-            font.pixelSize: 10
-            color: Theme.outline
+            implicitWidth: Math.max(18, countText.implicitWidth + 10)
+            implicitHeight: 16
+            radius: 8
+            color: Theme.surface
+            BarText { id: countText; anchors.centerIn: parent; text: item.modelData.groupSize; font.pixelSize: 9; color: Theme.fgVariant }
+        }
+        Item { Layout.fillWidth: true }
+        Rectangle {
+            implicitWidth: 22
+            implicitHeight: 22
+            radius: 11
+            color: clearArea.containsMouse ? Theme.surface : "transparent"
+            Symbol { anchors.centerIn: parent; icon: "clear-all"; font.pixelSize: 14; color: clearArea.containsMouse ? Theme.fg : Theme.outline }
             MouseArea {
+                id: clearArea
                 anchors.fill: parent
-                anchors.margins: -4
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: NotificationManager.removeApp(item.modelData.appName)
             }
@@ -61,29 +76,63 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        implicitHeight: col.implicitHeight + 20
+        implicitHeight: col.implicitHeight + 22
         radius: Theme.rSmall
-        color: Theme.surface
-        border.width: item.critical ? 1 : 0
-        border.color: Theme.error
+        color: cardHover.hovered ? Theme.surface : Theme.layer1
+        Behavior on color { ColorAnimation { duration: Theme.anim } }
+        HoverHandler { id: cardHover }
+
+        // Critical: accent bar inside the left edge.
+        Rectangle {
+            visible: item.critical
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 8; leftMargin: 4 }
+            width: 3
+            radius: 2
+            color: Theme.error
+        }
 
         ColumnLayout {
             id: col
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10; rightMargin: 34 }
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 11; leftMargin: 14 }
             spacing: 2
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
                 BarText {
                     Layout.fillWidth: true
                     text: item.modelData.summary
+                    textFormat: Text.PlainText
                     font.bold: true
                     elide: Text.ElideRight
                 }
-                BarText {
-                    text: (item.critical ? "Urgent  ·  " : "") + item.ago(item.modelData.time)
-                    color: item.critical ? Theme.error : Theme.outline
-                    font.pixelSize: 10
+                // Time, or dismiss while hovered (same spot, so nothing moves).
+                Item {
+                    implicitWidth: Math.max(timeText.implicitWidth, 20)
+                    implicitHeight: 18
+                    BarText {
+                        id: timeText
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        visible: !cardHover.hovered
+                        text: (item.critical ? "Urgent · " : "") + item.ago(item.modelData.time)
+                        color: item.critical ? Theme.error : Theme.outline
+                        font.pixelSize: 10
+                    }
+                    Rectangle {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        visible: cardHover.hovered
+                        width: 20
+                        height: 20
+                        radius: 10
+                        color: xArea.containsMouse ? Theme.surfaceAlt : "transparent"
+                        Symbol { anchors.centerIn: parent; icon: "x"; font.pixelSize: 13; color: Theme.fgVariant }
+                        MouseArea {
+                            id: xArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: NotificationManager.removeFromHistory(item.modelData.id)
+                        }
+                    }
                 }
             }
             BarText {
@@ -95,10 +144,11 @@ ColumnLayout {
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 font.pixelSize: 11
+                color: Theme.fgVariant
             }
             RowLayout {
                 visible: item.actions.length > 0
-                Layout.topMargin: 4
+                Layout.topMargin: 6
                 spacing: 6
                 Repeater {
                     model: item.actions
@@ -106,24 +156,13 @@ ColumnLayout {
                         id: action
                         required property NotificationAction modelData
                         interactive: true
-                        implicitHeight: 22
-                        color: Theme.surfaceAlt
+                        implicitHeight: 24
+                        padding: 10
+                        color: hovered ? Theme.surfaceAlt : Theme.surface
                         onClicked: modelData.invoke()
                         BarText { text: action.modelData.text; font.pixelSize: 10 }
                     }
                 }
-            }
-        }
-
-        BarText {
-            anchors { top: parent.top; right: parent.right; margins: 10 }
-            text: String.fromCodePoint(0xf0156) // md-close
-            color: Theme.outline
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -4
-                cursorShape: Qt.PointingHandCursor
-                onClicked: NotificationManager.removeFromHistory(item.modelData.id)
             }
         }
     }
