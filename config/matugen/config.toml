@@ -46,3 +46,8 @@ output_path = '~/.cache/rei/gtk.css'
 [templates.qt6ct]
 input_path = '~/.config/matugen/templates/qt6ct-colors.conf'
 output_path = '~/.cache/rei/qt6ct-colors.conf'
+
+# btop (color_theme = "rei" in config/btop/btop.conf, which install.sh copies for new users).
+[templates.btop]
+input_path = '~/.config/matugen/templates/btop.theme'
+output_path = '~/.config/btop/themes/rei.theme'

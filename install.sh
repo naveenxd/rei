@@ -341,15 +341,15 @@ stub autostart.lua '-- Apps to start with Hyprland, after rei'"'"'s own (hypr/au
 --     hl.exec_cmd("nextcloud --background")
 -- end)'
 
-# btop: transparent background, so it takes the terminal's (wallpaper) colors.
+# btop: rei's defaults (wallpaper theme from matugen, transparent background), only for a new
+# btop.conf. Not linked: btop rewrites the file on exit, and an existing one is the user's.
 btop="$HOME/.config/btop/btop.conf"
-if grep -q '^theme_background' "$btop" 2>/dev/null; then
-    run sed -i 's/^theme_background.*/theme_background = False/' "$btop"
+if [ -e "$btop" ]; then
+    skip "btop.conf exists: for the wallpaper colors pick the \"rei\" theme in btop's options"
 else
     run mkdir -p "$(dirname "$btop")"
-    if $dry; then info "write $btop"; else echo 'theme_background = False' >> "$btop"; fi
+    run cp "$REPO_DIR/config/btop/btop.conf" "$btop"
 fi
-ok "btop: theme_background = False"
 
 # --------------------------------------------------------------------------- first boot
 step "Theme and cache"
