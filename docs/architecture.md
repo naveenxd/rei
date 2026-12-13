@@ -9,7 +9,7 @@ config/
     look.lua               gaps, borders, rounding, opacity, blur, animations
     keybinds.lua           all binds; `--|` comments feed the cheat sheet
     windowrules.lua        floating dialogs, layer rules
-    autostart.lua          wallpaper, shell, hypridle, keyring, polkit, clipboard watcher
+    autostart.lua          wallpaper, shell, hypridle, keyring, clipboard watcher
     hyprlock.conf          lock screen
     hypridle.conf          lock / screen off / suspend timeouts
     scripts/lock-status.sh lock screen status lines
@@ -25,7 +25,7 @@ config/
     launcher/              apps, clipboard, emoji
     notifs/                notification daemon and popups
     osd/                   volume / brightness OSD
-    overlays/              window switcher, keybinding cheat sheet
+    overlays/              window switcher, keybinding cheat sheet, session menu, polkit prompt
     services/              brightness, resources, screen time, keybinds, live Hyprland options, updates
     scripts/               theming, thumbnails, recording, VPN, updates, settings writers
     assets/fonts/          Tabler icon fonts (MIT)

@@ -3,7 +3,7 @@
 -- Small utility windows and dialogs float, centered: volume mixer, password prompt, zenity, and the
 -- portal's file chooser (used by browsers and Flatpak apps).
 hl.window_rule({
-    match = { class = "^(pavucontrol|pavucontrol-qt|org.pulseaudio.pavucontrol|org.kde.polkit-kde-authentication-agent-1|zenity|xdg-desktop-portal-gtk)$" },
+    match = { class = "^(pavucontrol|pavucontrol-qt|org.pulseaudio.pavucontrol|zenity|xdg-desktop-portal-gtk)$" },
     float = true,
     center = true,
 })

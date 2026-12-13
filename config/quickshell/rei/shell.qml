@@ -4,6 +4,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Services.Polkit
 import qs
 import qs.bar
 import qs.osd
@@ -52,6 +53,14 @@ ShellRoot {
     LazyLoader {
         active: ShellState.sessionOpen
         SessionModal {}
+    }
+
+    // The session's polkit agent (password prompts for pkexec, systemctl, ...). The dialog exists
+    // only while a request is open.
+    PolkitAgent { id: polkit }
+    LazyLoader {
+        active: polkit.isActive && polkit.flow !== null
+        PolkitModal { flow: polkit.flow }
     }
 
     // qs -c rei ipc call launcher apps | clipboard | emoji   (calling the open mode again closes it)

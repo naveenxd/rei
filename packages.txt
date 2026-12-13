@@ -25,7 +25,7 @@ power-profiles-daemon
 hyprsunset
 hyprlock
 hypridle
-polkit-kde-agent
+polkit
 nemo
 imagemagick
 xdg-desktop-portal-hyprland
