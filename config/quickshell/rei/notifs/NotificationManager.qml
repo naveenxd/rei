@@ -4,14 +4,25 @@ import Quickshell
 import Quickshell.Services.Notifications
 import qs
 
-// Notification daemon. Live popups = server.trackedNotifications.
-// History holds plain copies so it survives dismissal.
+// Notification daemon: popups, history (with the live notification while it is open), DND.
 Singleton {
     id: root
 
-    property bool dndEnabled: false
-    property var history: [] // newest first, max 25: { id, appName, appIcon, summary, body, time }
-    readonly property var popups: server.trackedNotifications
+    // Do Not Disturb lives in Prefs, so it survives restarts. Notifications still arrive and go to
+    // the history; only the popup and the sound are skipped.
+    readonly property bool dndEnabled: Prefs.dnd
+    // History, newest first, max 25: { id, appName, appIcon, image, summary, body, time, urgency, n }.
+    // `n` is the live Notification while the app keeps it open (its actions work until then);
+    // the rest is a plain copy that stays after it closes.
+    property var history: []
+    property var popups: [] // Notifications shown as popups now (a popup hiding does not close it)
+
+    // Icon for a notification or a history entry: its image, else the app icon (path or theme name).
+    function iconFor(appIcon, image) {
+        if (image) return image;
+        if (appIcon.startsWith("/") || appIcon.startsWith("file:")) return appIcon;
+        return appIcon ? Quickshell.iconPath(appIcon, true) : "";
+    }
 
     // Sound for a new notification (freedesktop sound theme via pw-play), at most one per 0.4 s
     // (a burst of notifications would otherwise pile up dings).
@@ -29,8 +40,22 @@ Singleton {
         Quickshell.execDetached(["pw-play", file]);
     }
 
-    function clearHistory() { history = []; }
-    function removeFromHistory(id) { history = history.filter(h => h.id !== id); }
+    function hidePopup(n) {
+        popups = popups.filter(p => p !== n);
+        if (n?.transient) n.expire(); // not in the history: nothing else holds it
+    }
+    function clearHistory() {
+        for (const h of history) h.n?.dismiss();
+        history = [];
+    }
+    function removeFromHistory(id) {
+        history.find(h => h.id === id)?.n?.dismiss();
+        history = history.filter(h => h.id !== id);
+    }
+    function removeApp(appName) {
+        for (const h of history) if (h.appName === appName) h.n?.dismiss();
+        history = history.filter(h => h.appName !== appName);
+    }
 
     NotificationServer {
         id: server
@@ -40,17 +65,22 @@ Singleton {
         imageSupported: true
 
         onNotification: n => {
+            n.tracked = true; // kept open so history actions keep working
+            n.closed.connect(() => {
+                root.popups = root.popups.filter(p => p !== n);
+                root.history = root.history.map(h => h.n === n ? Object.assign({}, h, { n: null }) : h);
+            });
             // Transient ones (e.g. the reload toast) only pop up.
-            if (!n.transient) root.history = [{
-                id: n.id,
-                appName: n.appName,
-                appIcon: n.appIcon,
-                summary: n.summary,
-                body: n.body,
-                time: new Date()
-            }, ...root.history].slice(0, 25);
-            // Untracked notifications are dropped by the server: that is the DND mute.
-            if (!root.dndEnabled) n.tracked = true;
+            if (!n.transient) {
+                const next = [{
+                    id: n.id, appName: n.appName || "Unknown app", appIcon: n.appIcon, image: n.image,
+                    summary: n.summary, body: n.body, time: new Date(), urgency: n.urgency, n: n
+                }, ...root.history];
+                for (const old of next.slice(25)) old.n?.dismiss();
+                root.history = next.slice(0, 25);
+            }
+            if (!root.dndEnabled) root.popups = [n, ...root.popups];
+            else if (n.transient) n.expire();
             root.playSound(n);
         }
     }

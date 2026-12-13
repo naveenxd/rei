@@ -1,10 +1,12 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs
 
-// Top-right popup stack. The window exists only while popups are live.
+// Top-right popup stack. The window exists only while popups are live, and not while the Control
+// Center (which lists them) is open.
 LazyLoader {
-    active: NotificationManager.popups.values.length > 0
+    active: NotificationManager.popups.length > 0 && !ShellState.controlCenterOpen
 
     PanelWindow {
         anchors { top: true; right: true }

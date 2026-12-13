@@ -45,6 +45,19 @@ PanelWindow {
 
     property string view: "" // "", "wifi", "bt": detail views replace the main page
 
+    // Notifications grouped by app, apps ordered by their newest; the first of each group carries
+    // the app header (HistoryItem). `now` ticks while the panel is open, for "5m ago" times.
+    readonly property var groupedHistory: {
+        const order = [], by = {};
+        for (const h of NotificationManager.history) {
+            if (!by[h.appName]) { by[h.appName] = []; order.push(h.appName); }
+            by[h.appName].push(h);
+        }
+        return order.reduce((all, app) => all.concat(by[app].map((h, i) => Object.assign({}, h, { first: i === 0, groupSize: by[app].length }))), []);
+    }
+    property real now: Date.now()
+    Timer { interval: 30000; running: true; repeat: true; onTriggered: win.now = Date.now() }
+
     function run(cmd) {
         Quickshell.execDetached(cmd);
         ShellState.closeControlCenter();
@@ -205,7 +218,7 @@ PanelWindow {
                     icon: NotificationManager.dndEnabled ? "bell-off" : "bell"
                     label: "Do Not Disturb"
                     active: NotificationManager.dndEnabled
-                    onClicked: NotificationManager.dndEnabled = !NotificationManager.dndEnabled
+                    onClicked: Prefs.dnd = !Prefs.dnd
                 }
             }
 
@@ -315,8 +328,8 @@ PanelWindow {
                 clip: true
                 spacing: 6
                 boundsBehavior: Flickable.StopAtBounds
-                model: NotificationManager.history
-                delegate: HistoryItem {}
+                model: win.groupedHistory
+                delegate: HistoryItem { now: win.now }
             }
             }
         }

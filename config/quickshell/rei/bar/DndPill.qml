@@ -6,7 +6,7 @@ import qs.notifs
 Pill {
     visible: NotificationManager.dndEnabled
     interactive: true
-    onClicked: NotificationManager.dndEnabled = false
+    onClicked: Prefs.dnd = false
     BarText {
         text: String.fromCodePoint(0xf009b) // md-bell_off
         font.pixelSize: 15

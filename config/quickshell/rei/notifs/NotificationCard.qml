@@ -9,25 +9,27 @@ import qs.bar
 Rectangle {
     id: card
     required property Notification modelData
-    readonly property string iconSource: {
-        const n = modelData;
-        if (n.image) return n.image;
-        if (n.appIcon.startsWith("/") || n.appIcon.startsWith("file:")) return n.appIcon;
-        return n.appIcon ? Quickshell.iconPath(n.appIcon, true) : "";
+    readonly property string iconSource: NotificationManager.iconFor(modelData.appIcon, modelData.image)
+    readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
+    // Clicking the popup runs the app's default action, if it has one, and hides the popup; the
+    // notification stays in the Control Center until dismissed there.
+    function activate() {
+        Array.from(modelData.actions).find(a => a.identifier === "default")?.invoke();
+        NotificationManager.hidePopup(modelData);
     }
 
     width: 360
     implicitHeight: content.implicitHeight + 24
     radius: Theme.rNormal
     color: Theme.bg
-    border.width: 1
-    border.color: modelData.urgency === NotificationUrgency.Critical ? Theme.primary : Theme.surfaceAlt
+    border.width: critical ? 2 : 1
+    border.color: critical ? Theme.error : Theme.surfaceAlt
 
-    // 5 s auto-expire, paused while hovered; critical stays until dismissed.
+    // Hides after 5 s, paused while hovered; critical stays until clicked.
     Timer {
         interval: 5000
-        running: card.modelData.urgency !== NotificationUrgency.Critical && !hover.hovered
-        onTriggered: card.modelData.expire()
+        running: !card.critical && !hover.hovered
+        onTriggered: NotificationManager.hidePopup(card.modelData)
     }
 
     HoverHandler { id: hover }
@@ -35,7 +37,7 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: card.modelData.dismiss()
+        onClicked: card.activate()
     }
 
     RowLayout {
@@ -56,8 +58,8 @@ Rectangle {
 
             BarText {
                 Layout.fillWidth: true
-                text: card.modelData.appName
-                color: Theme.outline
+                text: (card.critical ? "Urgent  \u00b7  " : "") + card.modelData.appName
+                color: card.critical ? Theme.error : Theme.outline
                 font.pixelSize: 11
                 elide: Text.ElideRight
             }
@@ -78,19 +80,19 @@ Rectangle {
             }
 
             RowLayout {
-                visible: card.modelData.actions.length > 0
+                visible: Array.from(card.modelData.actions).some(a => a.identifier !== "default")
                 Layout.topMargin: 6
                 spacing: 6
 
                 Repeater {
-                    model: card.modelData.actions
+                    model: Array.from(card.modelData.actions).filter(a => a.identifier !== "default")
                     Pill {
                         id: action
                         required property NotificationAction modelData
                         interactive: true
                         implicitHeight: 24
                         color: Theme.surfaceAlt
-                        onClicked: modelData.invoke()
+                        onClicked: { modelData.invoke(); NotificationManager.hidePopup(card.modelData); }
                         BarText { text: action.modelData.text; font.pixelSize: 11 }
                     }
                 }

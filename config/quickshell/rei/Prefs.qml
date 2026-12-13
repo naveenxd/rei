@@ -21,6 +21,7 @@ Singleton {
     property alias clockDate: adapter.clockDate
     property alias screenTime: adapter.screenTime
     property alias autoUpdates: adapter.autoUpdates
+    property alias dnd: adapter.dnd                               // Do Not Disturb: no popups, no sound
     property int avatarVersion: 0 // bumped after scripts/avatar-set.sh, to reload the picture
 
     Process { running: true; command: ["sh", "-c", "mkdir -p \"$HOME/.config/rei\" && chmod 700 \"$HOME/.config/rei\""] }
@@ -49,6 +50,7 @@ Singleton {
             property bool clockDate: true
             property bool screenTime: true
             property bool autoUpdates: true
+            property bool dnd: false
         }
     }
 }
