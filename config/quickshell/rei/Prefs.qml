@@ -23,7 +23,7 @@ Singleton {
     property alias autoUpdates: adapter.autoUpdates
     property int avatarVersion: 0 // bumped after scripts/avatar-set.sh, to reload the picture
 
-    Process { running: true; command: ["mkdir", "-p", Quickshell.env("HOME") + "/.config/rei"] }
+    Process { running: true; command: ["sh", "-c", "mkdir -p \"$HOME/.config/rei\" && chmod 700 \"$HOME/.config/rei\""] }
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/rei/shell.json"

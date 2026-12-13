@@ -99,7 +99,7 @@ PanelWindow {
         // One at a time; a selection change while running is picked up in onExited.
         if (!clipTarget || thumbProc.running) return;
         thumbProc.target = clipTarget;
-        thumbProc.command = ["sh", "-c", 'mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | magick - -thumbnail "600x600>" "$2"',
+        thumbProc.command = ["sh", "-c", 'umask 077; mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | magick - -thumbnail "600x600>" "$2"',
             "sh", currentClip, clipTarget];
         thumbProc.running = true;
     }

@@ -4,6 +4,7 @@
 # ~/.cache/rei/recording holds the start time (epoch seconds); otherwise it is empty. The shell
 # watches that file (inotify), so the bar pill and its timer never miss a stop, even across reloads.
 set -u
+umask 077
 dir="$HOME/Videos/Recordings"
 state="$HOME/.cache/rei/recording"
 mkdir -p "$(dirname "$state")"

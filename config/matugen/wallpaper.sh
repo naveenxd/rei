@@ -6,6 +6,7 @@
 # wallpaper.sh --palette         Generate a palette without a wallpaper (first boot fallback).
 # Backend: first available of awww, swww, hyprpaper, swaybg. Its daemon is started if needed.
 set -euo pipefail
+umask 077 # wallpaper path and palette are this user's
 cache="$HOME/.cache/rei"
 state="$cache/current_wallpaper"
 mkdir -p "$cache"

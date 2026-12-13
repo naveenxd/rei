@@ -46,7 +46,7 @@ Singleton {
         file.setText(JSON.stringify(out));
     }
 
-    Process { running: true; command: ["mkdir", "-p", Quickshell.env("HOME") + "/.local/share/rei"] }
+    Process { running: true; command: ["sh", "-c", "mkdir -p \"$HOME/.local/share/rei\" && chmod 700 \"$HOME/.local/share/rei\""] }
 
     IdleMonitor {
         id: idle

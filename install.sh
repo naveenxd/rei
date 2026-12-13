@@ -91,13 +91,6 @@ if $full; then
     # shellcheck disable=SC2086
     [ -n "$optional" ] && run "$aur" -S --needed --noconfirm $optional
 
-    step "Services"
-    run sudo systemctl enable --now NetworkManager.service
-    run sudo systemctl enable --now bluetooth.service
-    run sudo systemctl enable --now power-profiles-daemon.service
-    pacman -Qq cloudflare-warp-bin >/dev/null 2>&1 && run sudo systemctl enable --now warp-svc.service
-    # PipeWire and WirePlumber are socket/user units, enabled by their packages.
-
     step "Login screen"
     current="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"
     if ! $dm; then
@@ -118,6 +111,21 @@ user = "greeter"
         run sudo systemctl enable greetd.service
         info "greetd + tuigreet will show on boot"
     fi
+
+    step "Services"
+    # archinstall may have set up iwd or systemd-networkd: starting NetworkManager now would fight
+    # them for the Wi-Fi card and could drop the connection mid-install. Then it starts at boot.
+    if systemctl is-active -q iwd.service || systemctl is-active -q systemd-networkd.service; then
+        run sudo systemctl enable NetworkManager.service
+        warn "iwd or systemd-networkd is running: NetworkManager starts after the reboot."
+        warn "Disable the old one then: sudo systemctl disable --now iwd systemd-networkd"
+    else
+        run sudo systemctl enable --now NetworkManager.service
+    fi
+    run sudo systemctl enable --now bluetooth.service
+    run sudo systemctl enable --now power-profiles-daemon.service
+    pacman -Qq cloudflare-warp-bin >/dev/null 2>&1 && run sudo systemctl enable --now warp-svc.service
+    # PipeWire and WirePlumber are socket/user units, enabled by their packages.
 
     step "Shell"
     fish="$(command -v fish || echo /usr/bin/fish)"
@@ -195,7 +203,9 @@ step "Theme"
 run chmod +x "$REPO_DIR"/config/quickshell/rei/scripts/*.sh "$REPO_DIR"/config/matugen/wallpaper.sh \
     "$REPO_DIR"/config/hypr/scripts/*.sh "$REPO_DIR"/config/wlogout/menu.sh "$REPO_DIR"/scripts/*.sh
 command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
-run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei"
+run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
+# Private on a shared machine: clipboard previews, screen time, avatar, settings.
+run chmod 700 "$HOME/.cache/rei" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
 if command -v matugen >/dev/null; then
     [ -s "$HOME/.cache/rei/colors.json" ] || { run "$REPO_DIR/config/matugen/wallpaper.sh" --palette && info "palette: generated default colors"; }
     run "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply || warn "look.sh: some settings need the desktop session; they apply at login"

@@ -17,11 +17,13 @@ if [ -z "$img" ]; then
 fi
 [ -f "$img" ] || { echo "avatar-set: no such file: $img" >&2; exit 1; }
 
+umask 077 # private copies; ~/.face is opened up below for the login screen
 mkdir -p "$HOME/.config/rei" "$HOME/.cache/rei"
 sq="$HOME/.config/rei/avatar.png"
 magick "$img[0]" -auto-orient -resize '512x512^' -gravity center -extent 512x512 "$sq.tmp.png"
 mv "$sq.tmp.png" "$sq"
 cp "$sq" "$HOME/.face"
+chmod 644 "$HOME/.face" # display managers read it as another user
 magick "$sq" -resize 256x256 -alpha set \( -size 256x256 xc:black -fill white -draw 'circle 127.5,127.5 127.5,0' \) \
     -alpha off -compose CopyOpacity -composite "PNG32:$HOME/.cache/rei/avatar.png"
 echo ok
