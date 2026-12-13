@@ -11,9 +11,11 @@ import qs.bar
 Rectangle {
     id: card
     required property Notification modelData
-    readonly property string iconSource: NotificationManager.iconFor(modelData.appIcon, modelData.image)
+    // Badge: the app icon (or the image when that is all there is). An image next to an app icon is
+    // content (a photo, a contact, album art) and shows as a thumbnail on the right.
+    readonly property string iconSource: NotificationManager.iconFor(modelData.appIcon, modelData.appIcon ? "" : modelData.image)
+    readonly property string thumb: modelData.appIcon ? modelData.image : ""
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
-    readonly property var actions: Array.from(modelData.actions).filter(a => a.identifier !== "default")
     // Clicking the popup runs the app's default action, if it has one, and hides the popup; the
     // notification stays in the Control Center until dismissed there.
     function activate() {
@@ -31,7 +33,7 @@ Rectangle {
     // Hides after 5 s, paused while hovered; critical stays until clicked.
     Timer {
         interval: 5000
-        running: !card.critical && !hover.hovered
+        running: !card.critical && !hover.hovered && !extras.typing
         onTriggered: NotificationManager.hidePopup(card.modelData)
     }
 
@@ -109,24 +111,25 @@ Rectangle {
                 color: Theme.fgVariant
             }
 
-            RowLayout {
-                visible: card.actions.length > 0
-                Layout.topMargin: 8
-                spacing: 6
-                Repeater {
-                    model: card.actions
-                    Pill {
-                        id: action
-                        required property NotificationAction modelData
-                        interactive: true
-                        implicitHeight: 26
-                        padding: 12
-                        color: hovered ? Theme.surfaceAlt : Theme.surface
-                        onClicked: { modelData.invoke(); NotificationManager.hidePopup(card.modelData); }
-                        BarText { text: action.modelData.text; font.pixelSize: 11 }
-                    }
-                }
+            NotifExtras {
+                id: extras
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                notification: card.modelData
+                text: card.modelData.summary + " " + card.modelData.body
+                onActed: NotificationManager.hidePopup(card.modelData)
             }
+        }
+
+        Image {
+            visible: card.thumb !== "" && status === Image.Ready
+            Layout.alignment: Qt.AlignTop
+            Layout.preferredWidth: 52
+            Layout.preferredHeight: 52
+            source: card.thumb
+            sourceSize: Qt.size(104, 104)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
         }
     }
 

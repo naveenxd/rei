@@ -25,6 +25,7 @@ Singleton {
         "alert-circle": [0xea05, 0xf6ee],
         "clear-all": [0xee41, 0x0],
         "bell-z": [0xeff1, 0xf727],
+        "send": [0xeb1e, 0x101ca],
         "refresh": [0xeb13, 0x0],
         "check": [0xea5e, 0x101e6],
         "x": [0xeb55, 0x101c6],

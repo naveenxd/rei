@@ -13,7 +13,6 @@ ColumnLayout {
     required property var modelData // history entry + { first, groupSize }
     property real now: Date.now()
     readonly property bool critical: modelData.urgency === NotificationUrgency.Critical
-    readonly property var actions: Array.from(modelData.n?.actions ?? []).filter(a => a.identifier !== "default")
 
     function ago(t) {
         const s = (now - t.getTime()) / 1000;
@@ -146,23 +145,12 @@ ColumnLayout {
                 font.pixelSize: 11
                 color: Theme.fgVariant
             }
-            RowLayout {
-                visible: item.actions.length > 0
+            NotifExtras {
+                Layout.fillWidth: true
                 Layout.topMargin: 6
-                spacing: 6
-                Repeater {
-                    model: item.actions
-                    Pill {
-                        id: action
-                        required property NotificationAction modelData
-                        interactive: true
-                        implicitHeight: 24
-                        padding: 10
-                        color: hovered ? Theme.surfaceAlt : Theme.surface
-                        onClicked: modelData.invoke()
-                        BarText { text: action.modelData.text; font.pixelSize: 10 }
-                    }
-                }
+                small: true
+                notification: item.modelData.n
+                text: item.modelData.summary + " " + item.modelData.body
             }
         }
     }

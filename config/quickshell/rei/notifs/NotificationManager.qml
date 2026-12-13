@@ -63,6 +63,7 @@ Singleton {
         actionsSupported: true
         bodySupported: true
         imageSupported: true
+        inlineReplySupported: true
 
         onNotification: n => {
             n.tracked = true; // kept open so history actions keep working

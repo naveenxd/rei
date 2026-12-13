@@ -14,6 +14,7 @@ LazyLoader {
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "rei-notifications"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand // the reply field takes keys once clicked
         implicitWidth: 352
         implicitHeight: stack.implicitHeight
         color: "transparent"
