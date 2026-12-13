@@ -2,15 +2,17 @@
 # Install rei on Arch Linux (or an Arch-based distro), from a bare TTY install to a ready desktop:
 # packages (pacman + AUR), services, login screen, shell, config links, theme. Then reboot.
 #
-#   ./install.sh               everything (asks once before changing the system)
+#   ./install.sh               everything: checks the system, shows a setup menu, then installs
 #   ./install.sh --links-only  only link the configs into ~/.config and prepare the theme cache
-#   ./install.sh --dry-run     print what would run, change nothing
-#   ./install.sh --yes         do not ask (still asks for the sudo password)
+#   ./install.sh --dry-run     show the menu and every step, change nothing
+#   ./install.sh --yes         no menu or questions: the defaults (still asks for the sudo password)
 #   ./install.sh --no-dm       do not set up a login screen (start Hyprland yourself: start-hyprland)
 #
 # Safe to run again: packages use --needed, links that already point here are kept, and anything
-# replaced in ~/.config or /etc is moved to <name>.bak.<timestamp>.
-set -euo pipefail
+# replaced in ~/.config or /etc is moved to <name>.bak.<timestamp>. Build output goes to
+# ~/.local/share/rei/install-<timestamp>.log. Existing users: ./update.sh is faster.
+# shellcheck disable=SC2088 # "~/..." in messages is meant literally
+set -Eeuo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%s)"
 full=true dry=false yes=false dm=true
@@ -20,157 +22,280 @@ for arg in "$@"; do
         --dry-run) dry=true ;;
         --yes|-y) yes=true ;;
         --no-dm) dm=false ;;
-        -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "install.sh: unknown option $arg (see --help)" >&2; exit 1 ;;
     esac
 done
 
-bold=$'\e[1m' dim=$'\e[2m' green=$'\e[32m' yellow=$'\e[33m' red=$'\e[31m' reset=$'\e[0m'
-step() { printf '\n%s==> %s%s\n' "$bold" "$*" "$reset"; }
+# --------------------------------------------------------------------------- output
+bold=$'\e[1m' dim=$'\e[2m' green=$'\e[32m' yellow=$'\e[33m' red=$'\e[31m' blue=$'\e[34m' reset=$'\e[0m'
+[ -t 1 ] || bold="" dim="" green="" yellow="" red="" blue="" reset=""
+STEP_N=0 STEPS=2 CURRENT="setup"
+$full && STEPS=6
+step() { STEP_N=$((STEP_N + 1)); CURRENT="$*"; printf '\n%s[%d/%d] %s%s\n' "$bold$blue" "$STEP_N" "$STEPS" "$*" "$reset"; }
 info() { printf '    %s\n' "$*"; }
-warn() { printf '    %s! %s%s\n' "$yellow" "$*" "$reset"; }
-die() { printf '%serror: %s%s\n' "$red" "$*" "$reset" >&2; exit 1; }
-# run CMD...: run it, or print it with --dry-run.
+ok() { printf '    %s[OK]%s   %s\n' "$green" "$reset" "$*"; }
+skip() { printf '    %s[SKIP] %s%s\n' "$dim" "$*" "$reset"; }
+warn() { printf '    %s[WARN]%s %s\n' "$yellow" "$reset" "$*"; }
+die() { printf '%s[FAIL]%s %s\n' "$red" "$reset" "$*" >&2; exit 1; }
+# run CMD...: small, quick commands, shown with --dry-run.
 run() { if $dry; then printf '    %s$ %s%s\n' "$dim" "$*" "$reset"; else "$@"; fi; }
+
+LOG=/dev/null
+if ! $dry; then
+    mkdir -p "$HOME/.local/share/rei" && chmod 700 "$HOME/.local/share/rei"
+    LOG="$HOME/.local/share/rei/install-$STAMP.log"
+    : > "$LOG"
+fi
+# task LABEL CMD...: long command (packages, builds): output to the log, a spinner, then a badge.
+task() {
+    local label="$1"; shift
+    if $dry; then printf '    %s[DRY]%s  %s  %s$ %s%s\n' "$blue" "$reset" "$label" "$dim" "$*" "$reset"; return 0; fi
+    printf '\n==> %s\n$ %s\n' "$label" "$*" >> "$LOG"
+    "$@" >> "$LOG" 2>&1 < /dev/null &
+    local pid=$! i=0 frames='|/-\'
+    if [ -t 1 ]; then
+        while kill -0 "$pid" 2>/dev/null; do printf '\r    [%s]    %s' "${frames:i++%4:1}" "$label"; sleep 0.1; done
+        printf '\r\e[K'
+    fi
+    if wait "$pid"; then ok "$label"; else printf '    %s[FAIL]%s %s\n' "$red" "$reset" "$label"; return 1; fi
+}
+on_err() {
+    local rc=$? line=$1
+    trap - ERR
+    printf '\n%s[FAIL]%s "%s" stopped (exit %d, install.sh line %d).\n' "$red" "$reset" "$CURRENT" "$rc" "$line" >&2
+    if [ "$LOG" != /dev/null ]; then
+        printf '       Full log: %s\n       Last lines:\n' "$LOG" >&2
+        tail -n 15 "$LOG" | sed 's/^/         /' >&2
+    fi
+    printf '       Fix the cause and run ./install.sh again: finished steps are skipped.\n' >&2
+    exit "$rc"
+}
+trap 'on_err $LINENO' ERR
+
 ask() { # ask "question" -> 0 for yes (default yes)
     $yes && return 0
     local a; read -r -p "    $1 [Y/n] " a; [[ -z "$a" || "$a" =~ ^[Yy] ]]
 }
-ask_no() { # ask_no "question" -> 0 for yes (default no, and no under --yes)
-    $yes && return 1
-    local a; read -r -p "    $1 [y/N] " a; [[ "$a" =~ ^[Yy] ]]
-}
-# Another desktop on this machine (GNOME, KDE, ...): rei must not change its shell or look unasked.
-other_de=false
-for s in /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop; do
-    [ -e "$s" ] || continue
-    case "$(basename "$s")" in hyprland*|Hyprland*) ;; *) other_de=true ;; esac
-done
+BACKUPS=()
 backup() { # backup PATH: move it aside if it exists
-    if [ -e "$1" ] || [ -L "$1" ]; then run mv "$1" "$1.bak.$STAMP"; info "backup: $1 -> $1.bak.$STAMP"; fi
+    if [ -e "$1" ] || [ -L "$1" ]; then run mv "$1" "$1.bak.$STAMP"; BACKUPS+=("$1.bak.$STAMP"); info "backup: $1 -> $1.bak.$STAMP"; fi
 }
 sbackup() { # backup a root-owned PATH
     $dry && { info "backup: $1 (if present)"; return; }
-    if sudo test -e "$1"; then run sudo cp -a "$1" "$1.bak.$STAMP"; info "backup: $1 -> $1.bak.$STAMP"; fi
+    if sudo test -e "$1"; then run sudo cp -a "$1" "$1.bak.$STAMP"; BACKUPS+=("$1.bak.$STAMP"); info "backup: $1 -> $1.bak.$STAMP"; fi
 }
 list() { sed -e 's/#.*//' -e '/^\s*$/d' "$1"; }
+has() { command -v "$1" >/dev/null 2>&1; }
 
-# --------------------------------------------------------------------------- checks
+# --------------------------------------------------------------------------- probe (read-only)
 [ "$(id -u)" -ne 0 ] || die "run as your normal user, not root (sudo is used when needed)"
 if $full; then
-    command -v pacman >/dev/null || die "rei installs packages with pacman (Arch or Arch-based). Elsewhere, install the packages in packages.txt yourself and run ./install.sh --links-only"
-    command -v sudo >/dev/null || die "sudo is required: as root, pacman -S sudo and add yourself to the wheel group"
-    printf '%srei installer%s\n' "$bold" "$reset"
-    info "This installs ~$(list "$REPO_DIR/packages.txt" | wc -l) packages + $(list "$REPO_DIR/packages-aur.txt" | wc -l) from the AUR, enables"
-    info "NetworkManager, Bluetooth and power profiles, $($dm && echo 'a login screen (greetd) if none is set up, ')offers fish as"
-    info "your shell and links the configs. Existing configs are backed up."
-    ask "Continue?" || exit 0
+    has pacman || die "rei installs packages with pacman (Arch or Arch-based). Elsewhere, install the packages in packages.txt yourself and run ./install.sh --links-only"
+    has sudo || die "sudo is required: as root, pacman -S sudo and add yourself to the wheel group"
+fi
+distro="$( (. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-Linux}") || echo Linux)"
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then session="Wayland (${XDG_CURRENT_DESKTOP:-unknown desktop})"
+elif [ -n "${DISPLAY:-}" ]; then session="X11 (${XDG_CURRENT_DESKTOP:-unknown desktop})"
+else session="TTY"; fi
+laptop=false
+for b in /sys/class/power_supply/BAT*; do [ -e "$b" ] && laptop=true; done
+case "$(cat /sys/class/dmi/id/chassis_type 2>/dev/null || true)" in 8|9|10|14|31|32) laptop=true ;; esac
+bt=false
+[ -n "$(ls -A /sys/class/bluetooth 2>/dev/null || true)" ] && bt=true
+current_dm="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"
+current_dm="$(basename "${current_dm:-none}" .service)"
+# Another desktop on this machine (GNOME, KDE, ...): rei must not change its shell or look unasked.
+other_de=false desktops=""
+for s in /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop; do
+    [ -e "$s" ] || continue
+    case "$(basename "$s")" in hyprland*|Hyprland*) ;; *) other_de=true; desktops+="$(basename "$s" .desktop) " ;; esac
+done
+qs_dir="$HOME/.config/quickshell"
+if [ -L "$qs_dir" ]; then qs_state="link to $(readlink "$qs_dir")"
+elif [ -d "$qs_dir" ]; then qs_state="folder: $(ls "$qs_dir" 2>/dev/null | tr '\n' ' ')"
+else qs_state="none"; fi
+browsers=(zen-browser firefox brave chromium librewolf)
+found_browser() { local b; for b in "${browsers[@]}"; do has "$b" && { echo "$b"; return; }; done; echo ""; }
+browser="$(found_browser)"
+fish="$(command -v fish || echo /usr/bin/fish)"
+login_shell="$(getent passwd "$USER" | cut -d: -f7 || true)"
+
+row() { printf '  %s%-12s%s %s\n' "$dim" "$1" "$reset" "$2"; }
+yn() { if $1; then echo "${2:-yes}"; else echo "${3:-no}"; fi; }
+printf '%srei installer%s\n\n' "$bold" "$reset"
+row "System" "$distro, kernel $(uname -r)"
+row "Session" "$session"
+row "Hardware" "$(yn $laptop laptop desktop), Bluetooth $(yn $bt yes no)"
+row "Login" "display manager: $current_dm"
+desktops="${desktops% }"
+row "Desktops" "${desktops:-none besides Hyprland}"
+row "Quickshell" "$qs_state"
+row "Browser" "${browser:-none found}"
+$dry && printf '\n  %sDry run: nothing is changed.%s\n' "$yellow" "$reset"
+
+# --------------------------------------------------------------------------- setup menu
+# Defaults; --yes takes them as they are.
+if [ -n "$browser" ]; then opt_browser=keep; elif $yes; then opt_browser=none; else opt_browser=firefox; fi
+opt_ocr=false
+if $laptop || $bt; then opt_hw=true; else opt_hw=false; fi
+if [ "$current_dm" != none ]; then opt_dm=keep; elif $dm; then opt_dm=on; else opt_dm=off; fi
+if [ "$login_shell" = "$fish" ]; then opt_fish=already; elif $other_de; then opt_fish=off; else opt_fish=on; fi
+
+badge() { # badge VALUE
+    case "$1" in
+        on|true) printf '%s[ON]%s' "$green" "$reset" ;;
+        off|false|none) printf '%s[OFF]%s' "$dim" "$reset" ;;
+        *) printf '%s[%s]%s' "$blue" "$1" "$reset" ;;
+    esac
+}
+browser_label() { case "$opt_browser" in keep) echo "keep $browser" ;; none) echo none ;; firefox) echo "Firefox (repo)" ;; zen) echo "Zen Browser (AUR)" ;; esac; }
+menu() {
+    printf '\n%sSetup%s\n' "$bold" "$reset"
+    printf '  1  %-46s %s\n' "Hyprland + Quickshell stack" "$(badge REQUIRED)"
+    printf '  2  %-46s %s\n' "Web browser (Super+B)" "$(badge "$(browser_label)")"
+    printf '  3  %-46s %s\n' "Text recognition, OCR (Super+Shift+X)" "$(badge $opt_ocr)"
+    printf '  4  %-46s %s\n' "Bluetooth + power profiles services" "$(badge $opt_hw)"
+    printf '  5  %-46s %s\n' "Login screen (greetd + tuigreet)" "$(badge "$([ "$opt_dm" = keep ] && echo "KEEP $current_dm" || echo $opt_dm)")"
+    printf '  6  %-46s %s\n' "fish as login shell" "$(badge "$([ "$opt_fish" = already ] && echo ALREADY || echo $opt_fish)")"
+}
+if $full && ! $yes && [ -t 0 ]; then
+    while true; do
+        menu
+        read -r -p "    Number to change, Enter to install, q to quit: " c
+        case "$c" in
+            "") break ;;
+            q|Q) exit 0 ;;
+            2) case "$opt_browser" in keep) warn "$browser is installed: nothing to choose" ;;
+                   none) opt_browser=firefox ;; firefox) opt_browser=zen ;; zen) opt_browser=none ;; esac ;;
+            3) if $opt_ocr; then opt_ocr=false; else opt_ocr=true; fi ;;
+            4) if $opt_hw; then opt_hw=false; else opt_hw=true; fi ;;
+            5) case "$opt_dm" in keep) warn "$current_dm stays: pick the Hyprland session there" ;;
+                   on) opt_dm=off ;; off) opt_dm=on ;; esac ;;
+            6) case "$opt_fish" in already) warn "fish is already your login shell" ;;
+                   on) opt_fish=off ;; off) opt_fish=on ;; esac
+               [ "$opt_fish" = on ] && $other_de && warn "the login shell is shared with ${desktops% }" ;;
+            1) warn "required" ;;
+            *) warn "unknown choice: $c" ;;
+        esac
+    done
+elif $full; then
+    menu
+fi
+
+if $full; then
     $dry || sudo -v || die "sudo failed"
     # Keep sudo alive during long AUR builds.
     if ! $dry; then (while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done) 2>/dev/null & fi
+    [ "$LOG" != /dev/null ] && info "Build output: $LOG"
 fi
 
 # --------------------------------------------------------------------------- packages
 if $full; then
-    step "System update and official packages"
+    step "System upgrade"
     # A full upgrade first: installing on top of an outdated system is a partial upgrade.
-    run sudo pacman -Syu --needed --noconfirm base-devel git
+    task "pacman -Syu (and base-devel, git)" sudo pacman -Syu --needed --noconfirm base-devel git
+
+    step "Core packages"
+    extra=()
+    [ "$opt_browser" = firefox ] && extra+=(firefox)
+    $opt_ocr && extra+=(tesseract tesseract-data-eng)
+    # The login screen is installed here, before NetworkManager is enabled (step 4).
+    [ "$opt_dm" = on ] && extra+=(greetd greetd-tuigreet)
     # Only what is missing: pacman -T honours provides, so an installed -git variant counts.
-    missing="$(pacman -T $(list "$REPO_DIR/packages.txt") || true)"
-    # shellcheck disable=SC2086
-    if [ -n "$missing" ]; then run sudo pacman -S --needed --noconfirm $missing; else info "all installed"; fi
+    # shellcheck disable=SC2046 # one package per word
+    mapfile -t missing < <(pacman -T $(list "$REPO_DIR/packages.txt") "${extra[@]}" || true)
+    if [ ${#missing[@]} -gt 0 ]; then task "install ${#missing[@]} packages" sudo pacman -S --needed --noconfirm "${missing[@]}"
+    else ok "all $(list "$REPO_DIR/packages.txt" | wc -l) packages installed"; fi
 
     step "AUR packages"
     aur=""
-    for h in paru yay; do command -v "$h" >/dev/null && { aur="$h"; break; }; done
+    for h in paru yay; do has "$h" && { aur="$h"; break; }; done
     if [ -z "$aur" ]; then
-        info "no AUR helper found: building yay-bin"
         tmp="$(mktemp -d)"
-        run git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
-        if $dry; then info "(cd $tmp/yay-bin && makepkg -si --noconfirm)"; else (cd "$tmp/yay-bin" && makepkg -si --noconfirm); fi
+        task "download yay-bin" git clone --depth 1 https://aur.archlinux.org/yay-bin.git "$tmp/yay-bin"
+        task "build yay-bin (AUR helper)" bash -c 'cd "$1" && makepkg -si --noconfirm' _ "$tmp/yay-bin"
         rm -rf "$tmp"
         aur=yay
     fi
-    info "using $aur"
-    missing="$(pacman -T $(list "$REPO_DIR/packages-aur.txt") || true)"
-    # shellcheck disable=SC2086
-    if [ -n "$missing" ]; then run "$aur" -S --needed --noconfirm $missing; else info "all installed"; fi
+    info "AUR helper: $aur"
+    aur_extra=()
+    [ "$opt_browser" = zen ] && aur_extra+=(zen-browser-bin)
+    # shellcheck disable=SC2046 # one package per word
+    mapfile -t missing < <(pacman -T $(list "$REPO_DIR/packages-aur.txt") "${aur_extra[@]}" || true)
+    if [ ${#missing[@]} -gt 0 ]; then task "build ${missing[*]}" "$aur" -S --needed --noconfirm "${missing[@]}"
+    else ok "AUR packages installed"; fi
 
-    step "Login screen"
-    current="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"
-    if ! $dm; then
-        info "skipped (--no-dm): log in on a TTY and run start-hyprland"
-    elif [ -n "$current" ]; then
-        info "keeping your display manager ($(basename "$current" .service)); pick the Hyprland session there"
-    else
-        run sudo pacman -S --needed --noconfirm greetd greetd-tuigreet
-        sbackup /etc/greetd/config.toml
-        conf='[terminal]
+    step "Services and login screen"
+    case "$opt_dm" in
+        keep) skip "keeping $current_dm: pick the Hyprland session there" ;;
+        off) skip "no login screen: log in on a TTY and run start-hyprland" ;;
+        on)
+            sbackup /etc/greetd/config.toml
+            conf='[terminal]
 vt = 1
 
 [default_session]
 command = "tuigreet --time --remember --remember-session --asterisks --cmd start-hyprland"
 user = "greeter"
 '
-        if $dry; then info "write /etc/greetd/config.toml (tuigreet, starts start-hyprland)"; else printf '%s' "$conf" | sudo tee /etc/greetd/config.toml >/dev/null; fi
-        run sudo systemctl enable greetd.service
-        info "greetd + tuigreet will show on boot"
-    fi
-
-    step "Services"
+            if $dry; then info "write /etc/greetd/config.toml (tuigreet, starts start-hyprland)"; else printf '%s' "$conf" | sudo tee /etc/greetd/config.toml >/dev/null; fi
+            run sudo systemctl enable -q greetd.service
+            ok "greetd + tuigreet show on boot" ;;
+    esac
     # archinstall may have set up iwd or systemd-networkd: starting NetworkManager now would fight
     # them for the Wi-Fi card and could drop the connection mid-install. Then it starts at boot.
     if systemctl is-active -q iwd.service || systemctl is-active -q systemd-networkd.service; then
-        run sudo systemctl enable NetworkManager.service
+        run sudo systemctl enable -q NetworkManager.service
         warn "iwd or systemd-networkd is running: NetworkManager starts after the reboot."
         warn "Disable the old one then: sudo systemctl disable --now iwd systemd-networkd"
     else
-        run sudo systemctl enable --now NetworkManager.service
+        run sudo systemctl enable -q --now NetworkManager.service
+        ok "NetworkManager"
     fi
-    run sudo systemctl enable --now bluetooth.service
-    run sudo systemctl enable --now power-profiles-daemon.service
-    # PipeWire and WirePlumber are socket/user units, enabled by their packages.
-
-    step "Shell"
-    fish="$(command -v fish || echo /usr/bin/fish)"
-    if [ "$(getent passwd "$USER" | cut -d: -f7)" != "$fish" ]; then
-        # Default no: the login shell is used by every desktop and TTY, not only rei. kitty runs fish anyway.
-        $other_de && warn "another desktop is installed: your login shell is shared with it"
-        if ask_no "Make fish your login shell?"; then run sudo chsh -s "$fish" "$USER"; info "login shell: fish"
-        else info "login shell unchanged (kitty still opens fish)"; fi
+    if $opt_hw; then
+        run sudo systemctl enable -q --now bluetooth.service
+        run sudo systemctl enable -q --now power-profiles-daemon.service
+        ok "Bluetooth and power profiles"
     else
-        info "fish is already your shell"
+        skip "Bluetooth and power profiles (enable later: sudo systemctl enable --now bluetooth power-profiles-daemon)"
     fi
+    # PipeWire and WirePlumber are socket/user units, enabled by their packages.
+    case "$opt_fish" in
+        already) ok "login shell: fish" ;;
+        on) run sudo chsh -s "$fish" "$USER"; ok "login shell: fish" ;;
+        off) skip "login shell unchanged (kitty still opens fish)" ;;
+    esac
 fi
 
 # --------------------------------------------------------------------------- configs
-step "Configs"
+step "Dotfiles and links"
 link() { # link <repo source> <target>
     local src="$1" dst="$2"
     [ -e "$src" ] || { warn "skip: $src (not in repo)"; return; }
-    if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then info "ok:   $dst"; return; fi
+    if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then ok "$dst"; return; fi
     backup "$dst"
     run ln -s "$src" "$dst"
-    info "link: $dst -> $src"
+    ok "link: $dst -> $src"
 }
 run mkdir -p "$HOME/.config"
 for dir in hypr kitty fish matugen wlogout; do link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"; done
 link "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
 # ~/.config/quickshell may itself be a symlink into another dotfiles repo: replace it with a real dir.
-if [ -L "$HOME/.config/quickshell" ]; then
-    warn "~/.config/quickshell links to $(readlink "$HOME/.config/quickshell"): another shell setup will stop loading"
+if [ -L "$qs_dir" ]; then
+    warn "~/.config/quickshell links to $(readlink "$qs_dir"): another shell setup will stop loading"
     ask "Move it aside (to ~/.config/quickshell.bak.$STAMP)?" || die "stopped: ~/.config/quickshell left as it is"
-    backup "$HOME/.config/quickshell"
+    backup "$qs_dir"
 fi
-run mkdir -p "$HOME/.config/quickshell"
-link "$REPO_DIR/config/quickshell/rei" "$HOME/.config/quickshell/rei"
+run mkdir -p "$qs_dir"
+link "$REPO_DIR/config/quickshell/rei" "$qs_dir/rei"
 
 # GTK 3/4 and Qt read their colors from the matugen output in ~/.cache/rei (see look.sh).
 write() { # write PATH CONTENT: replace PATH (backed up) unless it already has CONTENT
-    if [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]; then info "ok:   $1"; return; fi
+    if [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]; then ok "$1"; return; fi
     backup "$1"
     run mkdir -p "$(dirname "$1")"
-    if $dry; then info "write $1"; else printf '%s\n' "$2" > "$1"; info "write: $1"; fi
+    if $dry; then info "write $1"; else printf '%s\n' "$2" > "$1"; ok "write: $1"; fi
 }
 gtk="/* rei: colors from matugen (~/.cache/rei/gtk.css), regenerated with the wallpaper. */
 @import url(\"file://$HOME/.cache/rei/gtk.css\");"
@@ -189,7 +314,7 @@ style=Fusion
 fixed=\"JetBrainsMono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\"
 general=\"Noto Sans,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\""
 if [ -f "$qt" ] && [ "$(grep -v '^icon_theme=' "$qt")" = "$(grep -v '^icon_theme=' <<<"$qtconf")" ]; then
-    info "ok:   $qt"
+    ok "$qt"
 else
     write "$qt" "$qtconf"
 fi
@@ -203,7 +328,7 @@ if [ ! -f "$custom" ]; then
 -- hl.config({ general = { gaps_out = 10 } })
 -- hl.bind("SUPER + G", hl.dsp.exec_cmd("gimp"))
 LUA
-    info "write: $custom"; fi
+    ok "write: $custom"; fi
 fi
 # btop: transparent background, so it takes the terminal's (wallpaper) colors.
 btop="$HOME/.config/btop/btop.conf"
@@ -213,28 +338,68 @@ else
     run mkdir -p "$(dirname "$btop")"
     if $dry; then info "write $btop"; else echo 'theme_background = False' >> "$btop"; fi
 fi
-info "btop: theme_background = False"
+ok "btop: theme_background = False"
 
 # --------------------------------------------------------------------------- first boot
-step "Theme"
+step "Theme and cache"
 run chmod +x "$REPO_DIR"/config/quickshell/rei/scripts/*.sh "$REPO_DIR"/config/matugen/wallpaper.sh \
-    "$REPO_DIR"/config/hypr/scripts/*.sh "$REPO_DIR"/config/wlogout/menu.sh "$REPO_DIR"/scripts/*.sh
-command -v xdg-user-dirs-update >/dev/null && run xdg-user-dirs-update
+    "$REPO_DIR"/config/hypr/scripts/*.sh "$REPO_DIR"/config/wlogout/menu.sh "$REPO_DIR"/scripts/*.sh "$REPO_DIR"/update.sh
+has xdg-user-dirs-update && run xdg-user-dirs-update
 run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
 # Private on a shared machine: clipboard previews, screen time, avatar, settings.
 run chmod 700 "$HOME/.cache/rei" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
-if command -v matugen >/dev/null; then
-    [ -s "$HOME/.cache/rei/colors.json" ] || { run "$REPO_DIR/config/matugen/wallpaper.sh" --palette && info "palette: generated default colors"; }
+ok "~/.cache/rei, ~/.config/rei, ~/.local/share/rei are private (0700)"
+if has matugen; then
+    if [ -s "$HOME/.cache/rei/colors.json" ]; then ok "palette exists"
+    else run "$REPO_DIR/config/matugen/wallpaper.sh" --palette && ok "palette: default colors"; fi
     # look.sh sets GTK theme, icons and cursor through gsettings, which GNOME itself also uses.
     $other_de && warn "another desktop is installed: GNOME and GTK apps there take rei's theme, icons and cursor"
-    run "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply || warn "look.sh: some settings need the desktop session; they apply at login"
+    if run "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then ok "GTK, Qt, icons and cursor"
+    else warn "look.sh: some settings need the desktop session; they apply at login"; fi
 else
     warn "matugen is not installed: run ./install.sh (without --links-only) or install packages.txt"
 fi
 
-step "Done"
-printf '    %srei is installed.%s Put wallpapers in ~/Pictures/Wallpapers and pick one in Settings (Super + I).\n' "$green" "$reset"
-info "Keys: Super + / shows every shortcut."
-if $full && ! $dry && [ -z "${WAYLAND_DISPLAY:-}" ]; then
-    ask "Reboot now?" && sudo systemctl reboot
+# --------------------------------------------------------------------------- summary
+CURRENT="summary"
+version() { pacman -Q "$1" 2>/dev/null | cut -d' ' -f2 || true; }
+hypr_v="$(version hyprland)" qs_v="$(version quickshell)"
+browser_now="$(found_browser)"
+[ -z "$browser_now" ] && $dry && [ "$opt_browser" != none ] && browser_now="$(browser_label) (after install)"
+case "${opt_dm:-}" in on) dm_now="greetd + tuigreet" ;; keep) dm_now="$current_dm (kept)" ;; *) dm_now="none: run start-hyprland on a TTY" ;; esac
+$full || dm_now="$current_dm"
+shell_now="$(getent passwd "$USER" | cut -d: -f7 || true)"
+[ "${opt_fish:-}" = on ] && $dry && shell_now="$fish (after install)"
+line() { printf '  %s│%s %-12s %-47s %s│%s\n' "$dim" "$reset" "$1" "${2:0:47}" "$dim" "$reset"; }
+rule() { printf '  %s%s%s\n' "$dim" "$1" "$reset"; }
+echo
+rule "┌──────────────────────────────────────────────────────────────┐"
+line "rei" "$($dry && echo "dry run: nothing changed" || echo "installed")"
+rule "├──────────────────────────────────────────────────────────────┤"
+line "Compositor" "Hyprland ${hypr_v:-not installed}"
+line "Shell" "Quickshell ${qs_v:-not installed}"
+line "Browser" "${browser_now:-none (Super+B opens the default browser)}"
+line "Login" "$dm_now"
+line "Login shell" "${shell_now:-unknown}"
+if [ ${#BACKUPS[@]} -gt 0 ]; then line "Backups" "${#BACKUPS[@]} moved to *.bak.$STAMP"; for b in "${BACKUPS[@]}"; do line "" "${b/#$HOME/\~}"; done; fi
+[ "$LOG" != /dev/null ] && line "Log" "${LOG/#$HOME/\~}"
+rule "├──────────────────────────────────────────────────────────────┤"
+line "Super+Return" "Terminal"
+line "Super+Space" "Apps and files"
+line "Super+A" "Control Center"
+line "Super+I" "Settings (wallpaper, look, apps)"
+line "Super+/" "Every shortcut"
+line "Super+L" "Lock"
+rule "└──────────────────────────────────────────────────────────────┘"
+info "Wallpapers go in ~/Pictures/Wallpapers; pick one in Settings."
+
+if $full && ! $dry; then
+    if [ "$session" = TTY ]; then
+        if ! $yes && ask "Reboot now?"; then sudo systemctl reboot; fi
+        info "Reboot when ready: sudo systemctl reboot"
+    elif [ "${XDG_CURRENT_DESKTOP:-}" = Hyprland ]; then
+        info "Already in Hyprland: log out and back in, or run hyprctl reload and ~/.config/quickshell/rei/scripts/shell.sh"
+    else
+        info "Log out, then choose Hyprland at the login screen."
+    fi
 fi

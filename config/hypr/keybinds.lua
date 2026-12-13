@@ -28,8 +28,9 @@ if okApps and type(userApps) == "table" then
         if apps[k] ~= nil and type(v) == "string" then apps[k] = v end
     end
 end
--- The browser and code editor defaults are optional AUR apps: when one is not installed, use the
--- system default browser and the text editor, so a fresh install works. Searches PATH, no process.
+-- The browser and code editor defaults are optional apps: when one is not installed, use the first
+-- installed browser (else the system default) and the text editor, so a fresh install works.
+-- Searches PATH, no process.
 local function installed(cmd)
     local bin = cmd:match("^%S+")
     local paths = bin:find("/") and { bin } or {}
@@ -40,7 +41,12 @@ local function installed(cmd)
     end
     return false
 end
-if not installed(apps.browser) then apps.browser = "sh -c 'gtk-launch \"$(xdg-settings get default-web-browser)\" || xdg-open https://archlinux.org'" end
+if not installed(apps.browser) then
+    apps.browser = "sh -c 'gtk-launch \"$(xdg-settings get default-web-browser)\" || xdg-open https://archlinux.org'"
+    for _, b in ipairs({ "zen-browser", "firefox", "brave", "chromium", "librewolf" }) do
+        if installed(b) then apps.browser = b; break end
+    end
+end
 if not installed(apps.codeEditor) then
     apps.codeEditor = installed(apps.textEditor) and apps.textEditor or apps.terminal .. " -e " .. (os.getenv("EDITOR") or "nano")
 end

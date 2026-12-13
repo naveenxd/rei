@@ -196,24 +196,28 @@ cd ~/rei
 ./install.sh
 ```
 
-Run it as your normal user. It asks once, then:
+Run it as your normal user. It first shows your system (laptop or desktop, Bluetooth, login
+screen, other desktops, browser) and a setup menu: browser (Firefox, Zen or none, skipped when one
+is installed), OCR, Bluetooth and power services, login screen and fish as login shell. Defaults
+follow the hardware. Then:
 
-1. Updates the system and installs [`packages.txt`](packages.txt).
+1. Updates the system and installs [`packages.txt`](packages.txt) plus your choices.
 2. Installs [`packages-aur.txt`](packages-aur.txt) with `paru` or `yay`, building `yay-bin` if you
-   have neither. Antigravity and Cloudflare WARP are optional prompts.
-3. Enables NetworkManager, Bluetooth and power profiles.
-4. Sets up `greetd` + `tuigreet` if you have no display manager.
-5. Makes fish your login shell.
-6. Links the configs into `~/.config` and generates the first palette.
+   have neither.
+3. Sets up `greetd` + `tuigreet` if you have no display manager, then enables NetworkManager (and
+   Bluetooth and power profiles if chosen).
+4. Links the configs into `~/.config` and generates the first palette.
 
-Anything it replaces is moved to `<name>.bak.<timestamp>`. The links point into the clone, so keep
-it where it is.
+Build output goes to `~/.local/share/rei/install-<timestamp>.log`; on an error the installer names
+the failed step and shows the end of the log. It ends with a summary and the main keys. Anything it
+replaces is moved to `<name>.bak.<timestamp>`. The links point into the clone, so keep it where it
+is. Later, `./update.sh` pulls the latest rei, re-links, lists new packages and reloads the shell.
 
 | Option | Effect |
 |---|---|
 | `--links-only` | Only link configs and prepare the theme cache |
-| `--dry-run` | Print what would run, change nothing |
-| `--yes` | Do not ask (sudo still asks for your password) |
+| `--dry-run` | Show the menu and every step, change nothing |
+| `--yes` | No menu or questions, take the defaults (sudo still asks for your password) |
 | `--no-dm` | Skip the login screen; start with `start-hyprland` |
 
 **First login:** put images in `~/Pictures/Wallpapers`, press `Super + I` and pick one.

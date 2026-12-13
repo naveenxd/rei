@@ -33,7 +33,7 @@ config/
   kitty/  fish/  starship.toml
   wlogout/                 session menu
 scripts/                   setup backup and restore
-install.sh  packages.txt  packages-aur.txt
+install.sh  update.sh  packages.txt  packages-aur.txt
 ```
 
 ## State and user files
