@@ -81,12 +81,14 @@ PanelWindow {
     property string clipText: ""
     onCurrentClipChanged: {
         clipText = currentClip.slice(currentClip.indexOf("\t") + 1);
-        textProc.running = false;
-        if (currentClip && !clipIsImage) {
-            textProc.clip = currentClip;
-            textProc.command = ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 4000', "sh", currentClip];
-            textProc.running = true;
-        }
+        loadText();
+    }
+    function loadText() {
+        // One at a time, like the thumbnails; a selection change while running is picked up in onExited.
+        if (!currentClip || clipIsImage || textProc.running) return;
+        textProc.clip = currentClip;
+        textProc.command = ["sh", "-c", 'printf "%s" "$1" | cliphist decode | head -c 4000', "sh", currentClip];
+        textProc.running = true;
     }
     readonly property var clipImage: currentClip.match(/\[\[ binary data (.*) (png|jpe?g|webp|gif|bmp) (\d+x\d+) \]\]$/)
     readonly property bool clipIsImage: clipImage !== null
@@ -157,6 +159,7 @@ PanelWindow {
         id: textProc
         property string clip
         stdout: StdioCollector { onStreamFinished: if (textProc.clip === win.currentClip && text) win.clipText = text }
+        onExited: if (clip !== win.currentClip) win.loadText()
     }
     FileView {
         path: win.mode === "emoji" ? Quickshell.shellDir + "/launcher/emoji.txt" : ""
@@ -259,7 +262,7 @@ PanelWindow {
                 // Emoji: the selected one and its name.
                 BarText {
                     visible: win.mode === "emoji" && win.results.length > 0
-                    text: (win.results[win.current] ?? "").split(" ")[0]
+                    text: win.mode === "emoji" ? (win.results[win.current] ?? "").split(" ")[0] : ""
                     font.pixelSize: 16
                 }
                 BarText {
@@ -268,7 +271,7 @@ PanelWindow {
                     elide: Text.ElideRight
                     font.pixelSize: 12
                     text: {
-                        const e = win.results[win.current] ?? "";
+                        const e = win.mode === "emoji" ? win.results[win.current] ?? "" : "";
                         return e.slice(e.indexOf(" ") + 1);
                     }
                 }
