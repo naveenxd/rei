@@ -2,6 +2,9 @@
 # updates.sh check   "key<TAB>count<TAB>items" lines (items split by \x1f), each printed as its check
 #                    finishes (Settings > Home). count -1 = could not check. Changes nothing.
 # updates.sh run rei|system|failed|pacnew|orphans   the update or fix, interactive, in the user's terminal.
+# updates.sh apply system|aur|flatpak|rei...   the chosen updates without a terminal, for the Updates
+#                    page: plain output lines plus "@@step KEY" before and "@@done KEY STATUS" after each.
+#                    Root goes through pkexec (the session's polkit agent asks); nothing is stored.
 repo="$(readlink -f "$(dirname "$(readlink -f "$0")")/../../../..")" # config/quickshell/rei/scripts
 # Another account using a shared clone cannot update it: its owner does.
 [ -d "$repo/.git" ] && [ -O "$repo" ] || repo=""
@@ -62,8 +65,44 @@ run() {
     exec setsid -f ${term:-kitty} -e bash -c "$cmd; echo; read -rp 'Press Enter to close '"
 }
 
+# Progress bars redraw with \r: one line per update keeps the page's log readable.
+lines() { stdbuf -oL -eL tr '\r' '\n'; }
+apply() {
+    local key rc=0 one
+    export LANG=C
+    if [ -e /var/lib/pacman/db.lck ] && printf '%s\n' "$@" | grep -qxE 'system|aur'; then
+        echo "Another package manager is running (/var/lib/pacman/db.lck). Try again when it finishes."
+        exit 2
+    fi
+    # Official packages first: the AUR builds against them.
+    for key in system aur flatpak rei; do
+        printf '%s\n' "$@" | grep -qx "$key" || continue
+        echo "@@step $key"
+        case $key in
+            system) pkexec pacman -Syu --noconfirm --color never 2>&1 | lines; one=${PIPESTATUS[0]} ;;
+            aur)
+                if [ "${failed_system:-0}" = 1 ]; then echo "Skipped: the official packages did not update, and AUR packages build against them."; one=1
+                elif [ -z "$helper" ]; then echo "No AUR helper (yay or paru) found."; one=1
+                elif [ "${helper##*/}" = paru ]; then "$helper" -Sua --noconfirm --skipreview --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}
+                else "$helper" -Sua --noconfirm --answerclean None --answerdiff None --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}; fi ;;
+            flatpak) flatpak update -y --noninteractive 2>&1 | lines; one=${PIPESTATUS[0]} ;;
+            rei)
+                if [ -z "$repo" ]; then echo "This copy of rei is not yours to update."; one=1
+                else
+                    { git -C "$repo" pull --ff-only && "$repo/install.sh" --links-only --yes </dev/null; } 2>&1 | lines; one=${PIPESTATUS[0]}
+                    git -C "$repo" diff --name-only ORIG_HEAD HEAD 2>/dev/null | grep -q "^packages" && echo "Packages changed: run $repo/install.sh to install them."
+                fi ;;
+        esac
+        printf "\n@@done %s %s\n" "$key" "$one" # the page drops the empty line
+        [ "$key" = system ] && [ "$one" != 0 ] && failed_system=1
+        [ "$one" = 0 ] || rc=1
+    done
+    exit $rc
+}
+
 case "${1:-}" in
     check) check ;;
+    apply) shift; apply "$@" ;;
     run) run "${2:-}" ;;
-    *) echo "usage: updates.sh check | run rei|system|failed|pacnew|orphans" >&2; exit 1 ;;
+    *) echo "usage: updates.sh check | apply system|aur|flatpak|rei... | run rei|system|failed|pacnew|orphans" >&2; exit 1 ;;
 esac

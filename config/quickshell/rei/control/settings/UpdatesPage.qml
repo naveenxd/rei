@@ -54,6 +54,36 @@ Page {
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                 spacing: 12
+                // Checkbox while there is something to choose; the result once it ran.
+                Item {
+                    implicitWidth: 20
+                    implicitHeight: 20
+                    readonly property string state: Updates.stepStatus[src.key] ?? ""
+                    Rectangle {
+                        visible: parent.state === "" && src.n > 0
+                        anchors.fill: parent
+                        radius: 6
+                        color: Updates.isSelected(src.key) ? Theme.primary : "transparent"
+                        border.width: Updates.isSelected(src.key) ? 0 : 1.5
+                        border.color: Theme.outline
+                        opacity: Updates.applying ? 0.5 : 1
+                        Symbol { anchors.centerIn: parent; visible: Updates.isSelected(src.key); icon: "check"; font.pixelSize: 14; color: Theme.fgOnPrimary }
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            enabled: !Updates.applying
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Updates.toggle(src.key)
+                        }
+                    }
+                    Symbol {
+                        visible: parent.state !== ""
+                        anchors.centerIn: parent
+                        icon: parent.state === "ok" ? "check" : parent.state === "failed" ? "x" : "refresh"
+                        color: parent.state === "ok" ? Theme.primary : parent.state === "failed" ? Theme.error : Theme.fgVariant
+                        RotationAnimation on rotation { running: parent.state === "running"; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                    }
+                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 1
@@ -145,25 +175,41 @@ Page {
                     icon: "refresh"
                     font.pixelSize: 22
                     color: Updates.total > 0 ? Theme.fgOnPrimaryContainer : Theme.fgVariant
-                    RotationAnimation on rotation { running: Updates.checking; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                    RotationAnimation on rotation { running: Updates.checking || Updates.applying; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
                 }
             }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                BarText { text: Updates.headline; font.pixelSize: 16; font.bold: true }
+                BarText {
+                    readonly property var names: ({ system: "Pacman", aur: "the AUR", flatpak: "Flatpak", rei: "rei" })
+                    text: Updates.applying ? "Updating " + (names[Updates.step] ?? "") + "\u2026" : Updates.headline
+                    font.pixelSize: 16
+                    font.bold: true
+                }
                 BarText {
                     Layout.fillWidth: true
-                    text: Updates.checking ? "Asking the package servers; this takes about half a minute."
-                        : Updates.checkedAt ? "Checked at " + Qt.formatTime(Updates.checkedAt, "HH:mm") + (Updates.systemCount > 0 ? ". The update runs in a terminal, where you confirm it." : ".")
+                    text: Updates.applying ? "Your password is asked once per step that needs it. Leaving this page does not stop it."
+                        : Updates.checking ? "Asking the package servers; this takes about half a minute."
+                        : Updates.checkedAt ? "Checked at " + Qt.formatTime(Updates.checkedAt, "HH:mm") + (Updates.total > 0 ? ". Tick what to update." : ".")
                         : "Not checked yet."
                     font.pixelSize: 11
                     color: Theme.fgVariant
                     elide: Text.ElideRight
                 }
             }
-            Pill { visible: Updates.systemCount > 0; label: "Update system"; strong: true; onClicked: Updates.run("system") }
-            Pill { visible: Updates.reiCount > 0; label: "Update rei"; strong: Updates.systemCount === 0; onClicked: Updates.run("rei") }
+            Pill {
+                visible: Updates.total > 0 && !Updates.applying
+                label: "In terminal"
+                onClicked: Updates.run(Updates.systemCount > 0 ? "system" : "rei")
+            }
+            Pill {
+                visible: Updates.total > 0 || Updates.applying
+                label: Updates.applying ? "Updating\u2026" : "Update selected (" + Updates.chosen.length + ")"
+                strong: Updates.chosen.length > 0 && !Updates.applying
+                opacity: strong || Updates.applying ? 1 : 0.5
+                onClicked: Updates.apply()
+            }
         }
     }
 
@@ -171,9 +217,53 @@ Page {
     Card {
         spacing: 0
         Source { key: "system"; name: "Pacman"; note: "Official Arch packages" }
-        Source { key: "aur"; name: "AUR"; note: "Community packages, built on this machine" }
+        Source { key: "aur"; name: "AUR"; note: "Built here without a PKGBUILD review; In terminal shows them" }
         Source { key: "flatpak"; name: "Flatpak"; note: "Sandboxed apps" }
         Source { key: "rei"; name: "rei"; note: "This desktop"; packages: false; last: true }
+    }
+
+    // --- Live output of the last update ---
+    Card {
+        visible: Updates.applying || Updates.log.length > 0
+        spacing: 10
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            BarText { text: "Output"; font.bold: true; font.pixelSize: 13 }
+            BarText {
+                Layout.fillWidth: true
+                text: Updates.applying ? "running" : Updates.applyExit === 0 ? "finished" : Updates.applyExit === 2 ? "not started" : Updates.applyExit > 0 ? "something failed: In terminal lets you answer what it asked" : ""
+                font.pixelSize: 11
+                color: Updates.applyExit > 0 && !Updates.applying ? Theme.error : Theme.fgVariant
+                elide: Text.ElideRight
+            }
+            Pill { visible: Updates.applyExit > 0 && !Updates.applying; label: "In terminal"; implicitHeight: 24; onClicked: Updates.run(Updates.systemCount > 0 ? "system" : "rei") }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 220
+            radius: Theme.rSmall
+            color: Theme.bg
+            ListView {
+                id: logView
+                anchors.fill: parent
+                anchors.margins: 10
+                clip: true
+                model: Updates.log
+                boundsBehavior: Flickable.StopAtBounds
+                onCountChanged: positionViewAtEnd() // follow the output
+                delegate: BarText {
+                    required property string modelData
+                    width: logView.width
+                    text: modelData
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.family: "monospace"
+                    font.pixelSize: 11
+                    color: /^(error|warning|:: |==> ERROR)/i.test(modelData) ? (/^(error|==> ERROR)/i.test(modelData) ? Theme.error : Theme.fg) : Theme.fgVariant
+                }
+            }
+        }
     }
 
     // --- Health ---

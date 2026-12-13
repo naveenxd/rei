@@ -24,6 +24,7 @@ Singleton {
     function check() {
         if (proc.running) return;
         results = {};
+        selected = {};
         proc.running = true;
     }
     function checkIfStale() {
@@ -36,6 +37,49 @@ Singleton {
         Quickshell.execDetached([script, "run", what]);
         checkedAt = null; // the answer is about to change: check again next time
         results = {};
+    }
+
+    // --- Updating from the page: chosen sources, live output, per-source result ---
+    property var selected: ({}) // key -> bool, only where the user changed the default (every source with updates)
+    function isSelected(k) { return selected[k] ?? true; }
+    function toggle(k) {
+        const next = Object.assign({}, selected);
+        next[k] = !isSelected(k);
+        selected = next;
+    }
+    readonly property var chosen: ["system", "aur", "flatpak", "rei"].filter(k => (results[k]?.n ?? 0) > 0 && isSelected(k))
+    property var log: []          // output lines, the last 400
+    property var stepStatus: ({}) // key -> "running" | "ok" | "failed"
+    property string step: ""      // key being updated
+    property int applyExit: -1    // exit status of the last run; -1 = none yet
+    readonly property bool applying: applyProc.running
+    function apply() {
+        if (applyProc.running || proc.running || !chosen.length) return;
+        log = [];
+        stepStatus = {};
+        applyExit = -1;
+        applyProc.command = [script, "apply"].concat(chosen);
+        applyProc.running = true;
+    }
+
+    Process {
+        id: applyProc
+        stdout: SplitParser {
+            onRead: line => {
+                const m = line.match(/^@@(step|done) (\w+)(?: (\d+))?$/);
+                if (m) {
+                    const next = Object.assign({}, root.stepStatus);
+                    next[m[2]] = m[1] === "step" ? "running" : m[3] === "0" ? "ok" : "failed";
+                    root.stepStatus = next;
+                    root.step = m[1] === "step" ? m[2] : "";
+                } else if (line.trim()) root.log = root.log.concat([line]).slice(-400);
+            }
+        }
+        onExited: code => {
+            root.applyExit = code;
+            root.step = "";
+            root.check(); // counts and health change after an update
+        }
     }
 
     Process {
