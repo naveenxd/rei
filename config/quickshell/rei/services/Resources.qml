@@ -72,9 +72,10 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.tempPath = text.trim() }
     }
 
+    // Only the bar's resources pill (and its popup) shows these: no sampling while it is off.
     Timer {
         interval: 3000
-        running: true
+        running: Prefs.barResources
         repeat: true
         triggeredOnStart: true
         onTriggered: root.sample()

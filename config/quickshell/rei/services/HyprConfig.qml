@@ -49,9 +49,10 @@ Singleton {
                 node[parts[parts.length - 1]] = v;
             }
             root.pending = {};
+            // Strings become quoted Lua strings (JSON escapes are valid Lua escapes).
             const lua = o => typeof o === "object"
                 ? "{ " + Object.entries(o).map(([k, v]) => k + " = " + lua(v)).join(", ") + " }"
-                : String(o);
+                : typeof o === "string" ? JSON.stringify(o) : String(o);
             Quickshell.execDetached(["hyprctl", "eval", "hl.config(" + lua(tree) + ")"]);
         }
     }
