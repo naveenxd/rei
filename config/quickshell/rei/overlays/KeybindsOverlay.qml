@@ -99,7 +99,7 @@ PanelWindow {
                         anchors.fill: parent
                         anchors.margins: -6
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { win.close(); ShellState.openSettings(4); }
+                        onClicked: { win.close(); ShellState.openSettings(5); }
                     }
                 }
                 BarText {

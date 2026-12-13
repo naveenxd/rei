@@ -4,16 +4,17 @@ import Quickshell
 import Quickshell.Io
 import qs
 import qs.bar
+import qs.control
 
-// About: hero card and a tile grid of system information, gathered once when the page opens.
-Flickable {
+// About: the rei mark beside the distro's ("collab") or with its Japanese titling ("minimal"),
+// then system information gathered once when the page opens.
+Page {
     id: page
+    title: "About"
     property var info: ({})
-    readonly property var copyRows: Object.entries(info).filter(([k]) => !k.endsWith("%"))
-
-    clip: true
-    contentHeight: col.implicitHeight
-    boundsBehavior: Flickable.StopAtBounds
+    readonly property bool collab: Prefs.aboutStyle !== "minimal"
+    readonly property string distro: info.OS ?? ""
+    readonly property string repo: "github.com/naveenxd/rei"
 
     Process {
         running: true
@@ -27,136 +28,233 @@ Flickable {
         }
     }
 
-    // Info tile: icon, label, value, optional usage bar.
-    component InfoTile: Rectangle {
-        id: t
-        property int glyph
+    // Vendor boilerplate out, so the value fits half a card. Copy still gets the full strings.
+    function shortCpu(s) { return (s ?? "").replace(/\((R|TM)\)| CPU| @ [\d.]+GHz|\d+th Gen /g, ""); }
+    function shortGpu(s) {
+        const m = (s ?? "").match(/^(\S+).*\[([^\]]+)\]/);
+        return m ? m[1] + " " + m[2] : (s ?? "").replace(/ \(rev .*\)$/, "");
+    }
+
+    component Chip: Rectangle {
+        id: chip
         property string label
-        property string value
-        property real usage: -1
-        Layout.fillWidth: true
-        Layout.preferredHeight: 96
-        radius: Theme.rNormal
-        color: Theme.layer1
-        ColumnLayout {
+        property bool strong: false
+        signal clicked()
+        implicitWidth: chipText.implicitWidth + 24
+        implicitHeight: 30
+        radius: Theme.rSmall
+        color: strong ? Theme.primary : Theme.surface
+        BarText {
+            id: chipText
+            anchors.centerIn: parent
+            text: chip.label
+            font.pixelSize: 11
+            font.bold: chip.strong
+            color: chip.strong ? Theme.fgOnPrimary : Theme.fg
+        }
+        MouseArea {
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 4
-            RowLayout {
-                spacing: 8
-                BarText { text: String.fromCodePoint(t.glyph); font.pixelSize: 16; color: Theme.primary }
-                BarText { text: t.label; color: Theme.fgVariant; font.pixelSize: 11 }
-            }
-            BarText {
-                Layout.fillWidth: true
-                text: t.value || "–"
-                font.bold: true
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-            }
-            Item { Layout.fillHeight: true }
-            Rectangle {
-                visible: t.usage >= 0
-                Layout.fillWidth: true
-                implicitHeight: 6
-                radius: 3
-                color: Theme.surfaceAlt
+            cursorShape: Qt.PointingHandCursor
+            onClicked: chip.clicked()
+        }
+    }
+
+    component Divider: Rectangle {
+        implicitWidth: 1
+        implicitHeight: 90
+        color: Theme.outlineVariant
+    }
+
+    component Wordmark: ColumnLayout {
+        spacing: 8
+        RowLayout {
+            spacing: 10
+            BarText { text: "rei"; font.pixelSize: 46; font.bold: true; font.letterSpacing: 8 }
+            ReiArt { name: "zero"; size: 46; color: Theme.fg }
+        }
+        ReiArt { name: "kana"; size: 14; color: Theme.fgVariant }
+    }
+
+    // Both cards share one header and four rows, so they line up.
+    component Spec: Card {
+        id: spec
+        property string title
+        property string sub
+        property string icon
+        property bool distroIcon: false
+        property var rows: []
+        Layout.preferredWidth: 1 // equal halves
+        spacing: 6
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.bottomMargin: 4
+            spacing: 12
+            Item {
+                implicitWidth: 40
+                implicitHeight: 40
+                DistroGlyph { visible: spec.distroIcon; size: 40; glyphSize: 34; color: "transparent"; ink: Theme.primary }
                 Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, t.usage))
-                    height: parent.height
-                    radius: 3
-                    color: t.usage > 0.85 ? Theme.error : Theme.primary
+                    visible: !spec.distroIcon
+                    anchors.fill: parent
+                    radius: Theme.rSmall
+                    color: Theme.surface
+                    Symbol { anchors.centerIn: parent; icon: spec.icon; color: Theme.primary; font.pixelSize: 22 }
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+                BarText { Layout.fillWidth: true; text: spec.title; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight }
+                BarText { Layout.fillWidth: true; text: spec.sub; font.pixelSize: 11; color: Theme.fgVariant; elide: Text.ElideRight }
+            }
+        }
+        Repeater {
+            model: spec.rows
+            RowLayout {
+                required property var modelData
+                Layout.fillWidth: true
+                spacing: 10
+                BarText { text: modelData[0]; color: Theme.fgVariant }
+                BarText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignRight
+                    text: modelData[1] || "–"
+                    font.bold: true
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
                 }
             }
         }
     }
 
-    ColumnLayout {
-        id: col
-        width: page.width - 8
-        spacing: 12
-
-        BarText {
-            text: "About"
-            font.pixelSize: 18
-            font.bold: true
+    component Usage: Card {
+        id: use
+        property string label
+        property string value
+        property real frac: 0
+        Layout.preferredWidth: 1
+        spacing: 8
+        RowLayout {
+            Layout.fillWidth: true
+            BarText { Layout.fillWidth: true; text: use.label; color: Theme.fgVariant; font.pixelSize: 11 }
+            BarText { text: use.value || "–"; font.pixelSize: 11; font.bold: true }
         }
-
-        // Hero
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 120
-            radius: Theme.rLarge
-            color: Theme.primaryContainer
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 20
-                spacing: 18
-                DistroGlyph { color: Theme.primary; ink: Theme.fgOnPrimary }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    BarText {
-                        text: page.info.OS ?? ""
-                        font.pixelSize: 20
-                        font.bold: true
-                        color: Theme.fgOnPrimaryContainer
-                    }
-                    BarText {
-                        text: (page.info.User ?? "") + "@" + (page.info.Host ?? "") + "  ·  up " + (page.info.Uptime ?? "")
-                        color: Theme.fgOnPrimaryContainer
-                        opacity: 0.8
-                    }
-                    BarText {
-                        text: "Hyprland " + (page.info.Hyprland ?? "") + "  ·  Quickshell " + (page.info.Quickshell ?? "")
-                        font.pixelSize: 11
-                        color: Theme.fgOnPrimaryContainer
-                        opacity: 0.7
-                    }
-                }
-                Rectangle {
-                    implicitWidth: copyText.implicitWidth + 28
-                    implicitHeight: 36
-                    radius: 18
-                    color: Theme.primary
-                    BarText {
-                        id: copyText
-                        anchors.centerIn: parent
-                        text: copied.running ? "Copied" : String.fromCodePoint(0xf018f) + "  Copy" // md-content_copy
-                        color: Theme.fgOnPrimary
-                        font.bold: true
-                    }
-                    Timer { id: copied; interval: 1500 }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            Quickshell.execDetached(["wl-copy", page.copyRows.map(([k, v]) => k + ": " + v).join("\n")]);
-                            copied.restart();
-                        }
-                    }
+            implicitHeight: 6
+            radius: 3
+            color: Theme.surfaceAlt
+            Rectangle {
+                width: parent.width * Math.max(0, Math.min(1, use.frac))
+                height: parent.height
+                radius: 3
+                color: use.frac > 0.85 ? Theme.error : Theme.primary
+            }
+        }
+    }
+
+    Segmented {
+        Layout.alignment: Qt.AlignRight
+        Layout.preferredWidth: 200
+        implicitHeight: 30
+        current: page.collab ? "collab" : "minimal"
+        options: [{ value: "collab", label: "Collab" }, { value: "minimal", label: "Minimal" }]
+        onSelected: v => Prefs.aboutStyle = v
+    }
+
+    // Hero: rei × distro
+    RowLayout {
+        visible: page.collab
+        Layout.alignment: Qt.AlignHCenter
+        spacing: 30
+        RowLayout {
+            spacing: 18
+            ReiArt { size: 92; color: Theme.fg }
+            Wordmark {}
+        }
+        Divider {}
+        RowLayout {
+            spacing: 14
+            DistroGlyph { size: 88; glyphSize: 80; color: "transparent"; ink: Theme.fg }
+            ColumnLayout {
+                spacing: 2
+                BarText { text: page.distro.split(" ")[0]; font.pixelSize: 30; font.bold: true }
+                BarText {
+                    text: [page.distro.split(" ").slice(1).join(" "), (page.info.Kernel ?? "").split("-")[0]].filter(Boolean).join(" · ")
+                    font.pixelSize: 11
+                    color: Theme.fgVariant
                 }
             }
         }
+    }
 
-        GridLayout {
-            Layout.fillWidth: true
-            columns: 3
-            rowSpacing: 10
-            columnSpacing: 10
-
-            InfoTile { glyph: 0xf0ee0; label: "CPU"; value: page.info.CPU ?? ""; Layout.columnSpan: 2 }      // md-cpu_64_bit
-            InfoTile { glyph: 0xf0e7f; label: "Kernel"; value: page.info.Kernel ?? "" }                     // md-penguin
-            InfoTile { glyph: 0xf08ae; label: "GPU"; value: page.info.GPU ?? ""; Layout.columnSpan: 3 }     // md-expansion_card
-            InfoTile { glyph: 0xf035b; label: "Memory"; value: page.info.Memory ?? ""; usage: Number(page.info["Memory%"] ?? -1) }
-            InfoTile {
-                visible: page.info.Zram !== undefined
-                glyph: 0xf035b; label: "Zram"; value: page.info.Zram ?? ""; usage: Number(page.info["Zram%"] ?? -1)
+    // Hero: rei alone
+    RowLayout {
+        visible: !page.collab
+        Layout.alignment: Qt.AlignHCenter
+        spacing: 30
+        ReiArt { size: 110; color: Theme.fg }
+        Divider { implicitHeight: 100 }
+        ColumnLayout {
+            spacing: 10
+            Wordmark {}
+            BarText {
+                Layout.preferredWidth: 360
+                wrapMode: Text.WordWrap
+                text: "A minimal Hyprland + Quickshell desktop that themes itself from your wallpaper."
+                color: Theme.fgVariant
             }
-            InfoTile { glyph: 0xf02ca; label: "Disk (/)"; value: page.info.Disk ?? ""; usage: Number(page.info["Disk%"] ?? -1) } // md-harddisk
-            InfoTile { glyph: 0xf0954; label: "Uptime"; value: page.info.Uptime ?? "" }                      // md-timer_outline
-            InfoTile { glyph: 0xf06bc; label: "Shell memory"; value: page.info["Shell memory"] ?? "" }
-            InfoTile { glyph: 0xf05b0; label: "Hyprland"; value: page.info.Hyprland ?? "" }                   // md-window_maximize
         }
+    }
+
+    RowLayout {
+        Layout.alignment: Qt.AlignHCenter
+        spacing: 8
+        Chip { label: "Active development"; strong: true }
+        Chip {
+            label: page.repo
+            onClicked: {
+                ShellState.settingsOpen = false;
+                Quickshell.execDetached(["xdg-open", "https://" + page.repo]);
+            }
+        }
+        Chip {
+            label: copied.running ? "Copied" : "Copy info"
+            onClicked: {
+                const rows = Object.entries(page.info).filter(([k]) => !k.endsWith("%"));
+                Quickshell.execDetached(["wl-copy", rows.map(([k, v]) => k + ": " + v).join("\n")]);
+                copied.restart();
+            }
+            Timer { id: copied; interval: 1500 }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 10
+        Spec {
+            title: page.collab ? "Software" : page.distro
+            sub: page.collab ? page.distro : (page.info.User ?? "") + "@" + (page.info.Host ?? "")
+            icon: "device-desktop"
+            distroIcon: !page.collab
+            rows: [["Kernel", page.info.Kernel], ["Hyprland", page.info.Hyprland],
+                ["Quickshell", page.info.Quickshell], ["Shell memory", page.info["Shell memory"]]]
+        }
+        Spec {
+            title: "Hardware"
+            sub: (page.info.User ?? "") && (page.collab ? page.info.User + "@" + page.info.Host : "This machine")
+            icon: "cpu"
+            rows: [["CPU", page.shortCpu(page.info.CPU)], ["GPU", page.shortGpu(page.info.GPU)],
+                ["Memory", (page.info.Memory ?? "").split(" / ")[1]], ["Uptime", page.info.Uptime]]
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 10
+        Usage { label: "Memory"; value: page.info.Memory ?? ""; frac: Number(page.info["Memory%"] ?? 0) }
+        Usage { label: "Disk /"; value: page.info.Disk ?? ""; frac: Number(page.info["Disk%"] ?? 0) }
+        Usage { visible: page.info.Zram !== undefined; label: "Zram"; value: page.info.Zram ?? ""; frac: Number(page.info["Zram%"] ?? 0) }
     }
 }

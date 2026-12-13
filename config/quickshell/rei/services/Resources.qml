@@ -34,7 +34,7 @@ Singleton {
                     root.cpu = 1 - (idle - root.last.idle) / (total - root.last.total);
                 root.last = { idle, total };
             }
-            // History only feeds the optional graphs (Settings › Appearance › Bar).
+            // History only feeds the optional graphs (Settings › Features).
             if (Prefs.resourceGraphs) {
                 root.cpuHistory = [...root.cpuHistory, root.cpu].slice(-root.historySize);
                 root.memHistory = [...root.memHistory, root.mem].slice(-root.historySize);

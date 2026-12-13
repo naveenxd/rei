@@ -37,6 +37,12 @@ Page {
         return DesktopEntries.heuristicLookup(id)?.name ?? id;
     }
 
+    BarText {
+        visible: !Prefs.screenTime
+        text: "Screen time tracking is off (Features)."
+        color: Theme.tertiary
+    }
+
     // --- Summary ---
     Card {
         Layout.fillWidth: true

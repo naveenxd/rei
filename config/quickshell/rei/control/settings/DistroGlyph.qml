@@ -8,9 +8,11 @@ Rectangle {
     id: root
     property int glyph: 0xf31a
     property color ink: Theme.fgOnPrimaryContainer
-    implicitWidth: 72
-    implicitHeight: 72
-    radius: 36
+    property int size: 72
+    property int glyphSize: size / 2
+    implicitWidth: size
+    implicitHeight: size
+    radius: size / 2
     color: Theme.primaryContainer
 
     FileView {
@@ -26,7 +28,7 @@ Rectangle {
     BarText {
         anchors.centerIn: parent
         text: String.fromCodePoint(root.glyph)
-        font.pixelSize: 36
+        font.pixelSize: root.glyphSize
         color: root.ink
     }
 }

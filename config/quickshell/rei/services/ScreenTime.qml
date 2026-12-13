@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs
 
 // Screen time (digital wellbeing): seconds of active use per day and per app. Time counts while
 // the session is not idle (2 min without input; idle inhibitors such as video players keep it
@@ -26,7 +27,7 @@ Singleton {
     function account(forApp) {
         const now = Date.now(), dt = Math.min((now - last) / 1000, 120);
         last = now;
-        if (!loaded || dt <= 0 || !root.wasActive) return;
+        if (!Prefs.screenTime || !loaded || dt <= 0 || !root.wasActive) return;
         const k = key(new Date(now)), d = days[k] ?? { total: 0, apps: {} };
         d.total += dt;
         if (forApp) d.apps[forApp] = (d.apps[forApp] ?? 0) + dt;
@@ -49,6 +50,7 @@ Singleton {
 
     IdleMonitor {
         id: idle
+        enabled: Prefs.screenTime
         timeout: 120
         respectInhibitors: true
     }
@@ -63,7 +65,7 @@ Singleton {
 
     Timer {
         interval: 60000
-        running: true
+        running: Prefs.screenTime
         repeat: true
         onTriggered: { root.account(root.wasApp); root.today = root.key(new Date()); root.save(); }
     }

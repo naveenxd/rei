@@ -10,14 +10,16 @@ import qs.control.settings
 // Loaded only while ShellState.settingsOpen (see shell.qml). Only the visible section exists.
 PanelWindow {
     id: win
-    property int tab: ShellState.settingsTab
+    readonly property int tab: ShellState.settingsTab
     readonly property var tabs: [
+        { glyph: 0xf02dc, label: "Home" },              // md-home
         { glyph: 0xf03d8, label: "Appearance" },        // md-palette
         { glyph: 0xf0379, label: "Displays & Input" },  // md-monitor
         { glyph: 0xf057e, label: "Sound & Power" },     // md-volume_high
         { glyph: 0xf003b, label: "Apps & Terminal" },   // md-apps
         { glyph: 0xf030c, label: "Keybindings" },       // md-keyboard
         { glyph: 0xf051b, label: "Wellbeing" },         // md-timer_sand
+        { glyph: 0xf062e, label: "Features" },          // md-tune
         { glyph: 0xf02fd, label: "About" }              // md-information_outline
     ]
 
@@ -148,7 +150,7 @@ PanelWindow {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: win.tab = tabBtn.index
+                                onClicked: ShellState.settingsTab = tabBtn.index
                             }
                         }
                     }
@@ -171,15 +173,17 @@ PanelWindow {
                 Layout.topMargin: 10
                 Layout.bottomMargin: 6
                 Layout.rightMargin: 10
-                sourceComponent: [appearance, displays, sound, apps, keybinds, wellbeing, about][win.tab]
+                sourceComponent: [home, appearance, displays, sound, apps, keybinds, wellbeing, features, about][win.tab]
             }
         }
     }
 
+    Component { id: home; HomePage {} }
     Component { id: appearance; AppearancePage {} }
     Component { id: displays; DisplaysPage {} }
     Component { id: sound; SoundPowerPage {} }
     Component { id: apps; AppsPage {} }
+    Component { id: features; FeaturesPage {} }
     Component { id: about; AboutPage {} }
     Component { id: keybinds; KeybindsTab {} }
     Component { id: wellbeing; WellbeingPage {} }
