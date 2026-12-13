@@ -17,6 +17,7 @@ Rectangle {
 
     FileView {
         path: "/etc/os-release"
+        blockLoading: true // a tiny file; async drew the fallback logo first, then swapped
         onLoaded: {
             const glyphs = { arch: 0xf303, cachyos: 0xf303, endeavouros: 0xf322, manjaro: 0xf312, debian: 0xf306,
                 ubuntu: 0xf31b, fedora: 0xf30a, opensuse: 0xf314, gentoo: 0xf30d, nixos: 0xf313, void: 0xf32e };

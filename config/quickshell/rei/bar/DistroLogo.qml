@@ -19,6 +19,7 @@ Pill {
 
     FileView {
         path: "/etc/os-release"
+        blockLoading: true // a tiny file; async drew the fallback logo first, then swapped
         onLoaded: {
             const get = k => (text().match(new RegExp("^" + k + "=\"?([^\"\\n]*)", "m")) ?? [])[1] ?? "";
             for (const id of [get("ID"), ...get("ID_LIKE").split(" ")])
