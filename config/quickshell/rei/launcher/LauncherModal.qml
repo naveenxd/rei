@@ -110,8 +110,16 @@ PanelWindow {
         const item = results[index];
         if (item === undefined) return;
         if (mode === "apps") {
-            if (item.app) item.app.execute();
-            else Quickshell.execDetached(["xdg-open", item.file]);
+            const launch = Quickshell.shellDir + "/scripts/launch.sh";
+            if (item.file) Quickshell.execDetached([launch, "--", "xdg-open", item.file]);
+            else {
+                // Field codes (%U, %f...) stand for files we never pass; the script handles
+                // Terminal=true, Path= and the shell's own environment.
+                const cmd = item.app.command.filter(a => !/^%[a-zA-Z]$/.test(a)).map(a => a.replace(/%%/g, "%"));
+                if (!cmd.length) item.app.execute();
+                else Quickshell.execDetached([launch].concat(item.app.runInTerminal ? ["--terminal"] : [],
+                    item.app.workingDirectory ? ["--cwd", item.app.workingDirectory] : [], ["--"], cmd));
+            }
         } else if (mode === "clipboard")
             Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | cliphist decode | wl-copy", "sh", item]);
         else Quickshell.execDetached(["wl-copy", item.split(" ")[0]]);
