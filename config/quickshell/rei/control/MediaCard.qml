@@ -13,7 +13,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: 76
     radius: Theme.rNormal
-    color: Theme.surface
+    color: Theme.layer1
 
     RowLayout {
         anchors.fill: parent
