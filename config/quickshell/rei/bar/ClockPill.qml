@@ -13,7 +13,7 @@ Pill {
 
     BarText {
         font.bold: true
-        text: Qt.formatDateTime(clock.date, "ddd dd MMM   hh:mm AP")
+        text: Qt.formatDateTime(clock.date, Prefs.clockDate ? "ddd dd MMM   hh:mm AP" : "hh:mm AP")
     }
 
     BarPopup {

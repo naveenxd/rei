@@ -61,27 +61,24 @@ PanelWindow {
     RowLayout {
         anchors { left: pill.left; verticalCenter: pill.verticalCenter; leftMargin: 4 }
         spacing: 6
-        DistroLogo {}
-        Workspaces {}
+        Loader { active: Prefs.barLogo; visible: active; sourceComponent: DistroLogo {} }
+        Loader { active: Prefs.barWorkspaces; visible: active; sourceComponent: Workspaces {} }
     }
 
-    // Clock stays centered; recording sits to its left, resources to its right.
-    ClockPill {
-        id: clock
+    // Clock, recording and resources: separate pills, centred as one row, so the clock alone sits
+    // in the middle and the row stays there as others join it.
+    RowLayout {
         anchors.centerIn: pill
-        color: hovered ? Theme.surface : Theme.layer1
-    }
-    RecordPill {
-        anchors { right: clock.left; rightMargin: 6; verticalCenter: pill.verticalCenter }
-    }
-    ResourcesPill {
-        anchors { left: clock.right; leftMargin: 6; verticalCenter: pill.verticalCenter }
+        spacing: 6
+        RecordPill {}
+        ClockPill { color: hovered ? Theme.surface : Theme.layer1 }
+        ResourcesPill {}
     }
 
     RowLayout {
         anchors { right: pill.right; verticalCenter: pill.verticalCenter; rightMargin: 4 }
         spacing: 6
-        Tray {}
+        Loader { active: Prefs.barTray; visible: active; sourceComponent: Tray {} }
         DndPill {}
         CaffeinePill {}
         Group {

@@ -18,7 +18,7 @@ Pill {
     // md-pulse, md-memory (chip), md-swap_horizontal, fa-hdd (as in end-4's resources)
     readonly property var glyphs: ({ cpu: 0xf0430, ram: 0xf035b, swap: 0xf04e1, disk: 0xf0a0 })
 
-    // Bar items (Settings › Appearance › Bar); the popup always shows everything.
+    // Bar items (Settings › Features); the popup always shows everything.
     readonly property var items: [
         Prefs.barCpu ? "cpu" : "", Prefs.barRam ? "ram" : "", Prefs.barSwap && Resources.swapTotal > 0 ? "swap" : "", Prefs.barDisk ? "disk" : ""
     ].filter(Boolean)
@@ -81,7 +81,7 @@ Pill {
                 }
             }
             BarText {
-                text: item.modelData === "ram" ? pill.gib(Resources.memUsed) + "G" : Math.round(item.value * 100) + "%"
+                text: item.modelData === "ram" ? pill.gib(Resources.memUsed).padStart(4) + "G" : String(Math.round(item.value * 100)).padStart(3) + "%"
                 font.bold: item.modelData === "cpu"
                 color: pill.hot(item.value) ? Theme.error : Theme.fg
             }
