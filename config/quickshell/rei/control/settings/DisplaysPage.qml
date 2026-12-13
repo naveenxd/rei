@@ -30,7 +30,10 @@ Page {
         onLoaded: {
             const section = text().split("! layout")[1]?.split("\n!")[0] ?? "";
             const set = {};
-            for (const m of section.matchAll(/^\s+(\S+)\s/gm)) set[m[1]] = true;
+            for (const line of section.split("\n")) { // no String.matchAll in QML's JS
+                const m = line.match(/^\s+(\S+)\s/);
+                if (m) set[m[1]] = true;
+            }
             page.layouts = set;
         }
     }
