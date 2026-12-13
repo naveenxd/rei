@@ -40,6 +40,27 @@ Page {
         Quickshell.execDetached([home + "/.config/matugen/wallpaper.sh", flag, value]);
     }
 
+    BarText {
+        Layout.topMargin: -10
+        text: Qt.formatDate(new Date(), "dddd, d MMMM")
+        font.pixelSize: 12
+        color: Theme.fgVariant
+    }
+
+    // Same source as About; refreshed each time Home opens (about 50 ms).
+    Process {
+        running: true
+        command: [Quickshell.shellDir + "/scripts/sysinfo.sh"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const o = {};
+                for (const l of text.split("\n").filter(Boolean)) { const [k, v] = l.split("\t"); o[k] = v; }
+                ShellState.sysinfo = o;
+            }
+        }
+    }
+    readonly property var info: ShellState.sysinfo
+
     FileView {
         path: page.home + "/.cache/rei/current_wallpaper"
         watchChanges: true
@@ -233,4 +254,40 @@ Page {
     }
 
     UpdatesCard {}
+
+    // This machine at a glance; About has the rest.
+    Card {
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 20
+            Repeater {
+                model: [["Memory", page.info.Memory, page.info["Memory%"]], ["Disk", page.info.Disk, page.info["Disk%"]], ["Uptime", page.info.Uptime, -1]]
+                ColumnLayout {
+                    id: meter
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    spacing: 6
+                    RowLayout {
+                        Layout.fillWidth: true
+                        BarText { Layout.fillWidth: true; text: meter.modelData[0]; font.pixelSize: 11; color: Theme.fgVariant }
+                        BarText { text: meter.modelData[1] ?? "\u2013"; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 4
+                        radius: 2
+                        color: meter.modelData[2] < 0 ? "transparent" : Theme.surfaceAlt
+                        Rectangle {
+                            visible: meter.modelData[2] >= 0
+                            width: parent.width * Math.min(1, Number(meter.modelData[2] ?? 0))
+                            height: parent.height
+                            radius: 2
+                            color: Number(meter.modelData[2]) > 0.85 ? Theme.error : Theme.primary
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

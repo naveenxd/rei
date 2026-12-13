@@ -5,8 +5,9 @@ import qs.bar
 import qs.control
 import qs.services
 
-// Everything the update check found: each source with its full list, the health checks, and the
-// fix for each. Opened from Home's Updates card (Settings tab 9, not in the sidebar).
+// Everything the update check found: one card of sources (each opens to its full list), one of
+// health checks with their fixes, and the auto-check switch. Opened from Home's Updates card
+// (Settings tab 9, not in the sidebar).
 Page {
     id: page
     title: ""
@@ -22,81 +23,98 @@ Page {
         property string label
         property bool strong: false
         signal clicked()
-        implicitWidth: pillText.implicitWidth + 26
-        implicitHeight: 30
-        radius: 15
+        implicitWidth: pillText.implicitWidth + 24
+        implicitHeight: 28
+        radius: 14
         color: strong ? Theme.primary : pillArea.containsMouse ? Theme.surfaceAlt : Theme.surface
         BarText { id: pillText; anchors.centerIn: parent; text: pill.label; font.pixelSize: 11; font.bold: true; color: pill.strong ? Theme.fgOnPrimary : Theme.fg }
         MouseArea { id: pillArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.clicked() }
     }
 
-    // One source: a header with its count and action, then every item.
-    component Source: Card {
+    // One source: a row (name, note, count, chevron) that opens to "name  old → new" lines.
+    component Source: ColumnLayout {
         id: src
         property string key
         property string name
         property string note
-        property string action: ""     // updates.sh run target
-        property string actionLabel: ""
-        property bool packages: true   // items are "name old -> new"
+        property bool packages: true // items are "name old -> new"; rei's are commit subjects
+        property bool last: false
         readonly property var res: page.r[key]
         readonly property int n: res?.n ?? 0
-        property bool expanded: n > 0 && n <= 12
+        property bool open: false
         visible: res !== undefined || (Updates.checking && key !== "rei")
-        spacing: 8
+        Layout.fillWidth: true
+        spacing: 0
 
-        RowLayout {
+        Rectangle {
             Layout.fillWidth: true
-            spacing: 12
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 1
-                BarText { text: src.name; font.bold: true }
-                BarText { Layout.fillWidth: true; text: src.note; font.pixelSize: 11; color: Theme.outline; elide: Text.ElideRight }
+            implicitHeight: 54
+            radius: Theme.rSmall
+            color: rowArea.containsMouse && src.n > 0 ? Theme.surface : "transparent"
+            RowLayout {
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                spacing: 12
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+                    BarText { text: src.name; font.bold: true }
+                    BarText { Layout.fillWidth: true; text: src.note; font.pixelSize: 11; color: Theme.outline; elide: Text.ElideRight }
+                }
+                BarText {
+                    text: !src.res ? "Checking…" : src.n < 0 ? "Could not check" : src.n === 0 ? "Up to date" : src.n + (src.packages ? " updates" : " new commits")
+                    font.pixelSize: 12
+                    font.bold: src.n > 0
+                    color: src.n < 0 ? Theme.error : src.n > 0 ? Theme.fg : Theme.outline
+                }
+                Symbol {
+                    icon: "chevron-right"
+                    rotation: src.open ? 90 : 0
+                    opacity: src.n > 0 ? 1 : 0
+                    color: Theme.fgVariant
+                    Behavior on rotation { NumberAnimation { duration: Theme.anim } }
+                }
             }
-            BarText {
-                text: !src.res ? "\u2026" : src.n < 0 ? "Could not check" : src.n === 0 ? "Up to date" : src.n + (src.packages ? " to update" : " new")
-                font.pixelSize: 12
-                font.bold: src.n !== 0
-                color: src.n < 0 ? Theme.error : src.n > 0 ? Theme.fg : Theme.outline
+            MouseArea {
+                id: rowArea
+                anchors.fill: parent
+                enabled: src.n > 0
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: src.open = !src.open
             }
-            Pill { visible: src.n > 0 && src.action !== ""; label: src.actionLabel; strong: true; onClicked: Updates.run(src.action) }
         }
-        BarText {
-            visible: src.n > 12
-            text: src.expanded ? "Hide the list" : "Show all " + src.n
-            font.pixelSize: 11
-            color: Theme.primary
-            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: src.expanded = !src.expanded }
-        }
-        // name  old → new; restart-needing packages marked.
+        // The list: old versions dim, restart-needing packages marked ↻.
         GridLayout {
-            visible: src.expanded
+            visible: src.open
             Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Layout.topMargin: 2
+            Layout.bottomMargin: 10
             columns: src.packages ? 3 : 1
             columnSpacing: 16
             rowSpacing: 4
             Repeater {
-                model: src.expanded ? (src.res?.items ?? []).reduce((all, line) => all.concat((() => { // no flatMap in QML's JS
+                model: src.open ? (src.res?.items ?? []).reduce((all, line) => all.concat((() => { // no flatMap in QML's JS
                     if (!src.packages) return [{ text: line, kind: "plain" }];
                     const m = line.match(/^(\S+)\s+(\S+)\s+->\s+(\S+)/) ?? [line, line, "", ""];
-                    return [{ text: m[1], kind: page.restart.test(m[1]) ? "restart" : "name" }, { text: m[2], kind: "old" }, { text: m[3] ? "\u2192 " + m[3] : "", kind: "new" }];
+                    return [{ text: m[1], kind: page.restart.test(m[1]) ? "restart" : "name" }, { text: m[2], kind: "old" }, { text: m[3] ? "→ " + m[3] : "", kind: "new" }];
                 })()), []) : []
                 BarText {
                     required property var modelData
                     Layout.fillWidth: modelData.kind === "name" || modelData.kind === "restart" || modelData.kind === "plain"
-                    text: modelData.text + (modelData.kind === "restart" ? "  \u21bb" : "")
+                    text: modelData.text + (modelData.kind === "restart" ? "  ↻" : "")
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font.pixelSize: 11
-                    font.features: { "tnum": 1 }
                     color: modelData.kind === "old" ? Theme.outline : modelData.kind === "restart" ? Theme.tertiary : Theme.fg
                 }
             }
         }
+        Rectangle { visible: !src.last && (src.key !== "flatpak" || page.r.rei !== undefined); Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12; implicitHeight: 1; color: Theme.outlineVariant }
     }
 
-    // --- Title row with the way back ---
+    // --- Title row ---
     RowLayout {
         Layout.fillWidth: true
         spacing: 10
@@ -109,87 +127,94 @@ Page {
             MouseArea { id: backArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.settingsTab = 0 }
         }
         BarText { Layout.fillWidth: true; text: "Updates"; font.pixelSize: 18; font.bold: true }
-        Pill { label: Updates.checking ? "Checking\u2026" : "Check now"; enabled: !Updates.checking; onClicked: Updates.check() }
+        Pill { visible: !Updates.checking; label: "Check now"; onClicked: Updates.check() }
     }
 
     // --- Summary ---
     Card {
-        spacing: 6
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: 14
+            Rectangle {
+                implicitWidth: 44
+                implicitHeight: 44
+                radius: 22
+                color: Updates.total > 0 ? Theme.primaryContainer : Theme.surface
+                Symbol {
+                    anchors.centerIn: parent
+                    icon: "refresh"
+                    font.pixelSize: 22
+                    color: Updates.total > 0 ? Theme.fgOnPrimaryContainer : Theme.fgVariant
+                    RotationAnimation on rotation { running: Updates.checking; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
+                }
+            }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
                 BarText { text: Updates.headline; font.pixelSize: 16; font.bold: true }
                 BarText {
+                    Layout.fillWidth: true
                     text: Updates.checking ? "Asking the package servers; this takes about half a minute."
-                        : Updates.checkedAt ? "Last checked at " + Qt.formatTime(Updates.checkedAt, "HH:mm") + ". The update runs in a terminal, where you confirm it."
+                        : Updates.checkedAt ? "Checked at " + Qt.formatTime(Updates.checkedAt, "HH:mm") + (Updates.systemCount > 0 ? ". The update runs in a terminal, where you confirm it." : ".")
                         : "Not checked yet."
                     font.pixelSize: 11
                     color: Theme.fgVariant
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
+                    elide: Text.ElideRight
                 }
             }
-            Pill { visible: Updates.systemCount > 0; label: "Update everything"; strong: true; onClicked: Updates.run("system") }
-        }
-        RowLayout {
-            Layout.fillWidth: true
-            BarText {
-                Layout.fillWidth: true
-                text: "Check when Settings opens (if the last check is over 6 hours old)"
-                font.pixelSize: 11
-                color: Theme.fgVariant
-            }
-            Switch { checked: Prefs.autoUpdates; onToggled: Prefs.autoUpdates = !checked }
+            Pill { visible: Updates.systemCount > 0; label: "Update system"; strong: true; onClicked: Updates.run("system") }
+            Pill { visible: Updates.reiCount > 0; label: "Update rei"; strong: Updates.systemCount === 0; onClicked: Updates.run("rei") }
         }
     }
 
-    Source { key: "system"; name: "Pacman"; note: "Official Arch packages. Updated with the AUR in one step."; action: "system"; actionLabel: "Update" }
-    Source { key: "aur"; name: "AUR"; note: "Community packages, built on your machine."; action: "system"; actionLabel: "Update" }
-    Source { key: "flatpak"; name: "Flatpak"; note: "Sandboxed apps."; action: "system"; actionLabel: "Update" }
-    Source { key: "rei"; name: "rei"; note: "This desktop: new commits on its branch."; action: "rei"; actionLabel: "Update rei"; packages: false }
+    // --- Sources ---
+    Card {
+        spacing: 0
+        Source { key: "system"; name: "Pacman"; note: "Official Arch packages" }
+        Source { key: "aur"; name: "AUR"; note: "Community packages, built on this machine" }
+        Source { key: "flatpak"; name: "Flatpak"; note: "Sandboxed apps" }
+        Source { key: "rei"; name: "rei"; note: "This desktop"; packages: false; last: true }
+    }
 
     // --- Health ---
-    SectionLabel { text: "System health" }
+    BarText { Layout.topMargin: 6; text: "System health"; font.bold: true; font.pixelSize: 13 }
     Card {
-        spacing: 12
+        spacing: 0
         Repeater {
             model: [
-                { key: "failed", title: "Failed services", ok: "No service has failed", bad: n => n + " failed: " + page.r.failed.items.join(", "), action: "Show why" },
-                { key: "pacnew", title: "Config files to merge", ok: "No .pacnew files", bad: n => n + " new default config" + (n > 1 ? "s" : "") + " waiting next to yours", action: "Merge" },
+                { key: "failed", title: "Services", ok: "None failed", bad: n => n + " failed: " + page.r.failed.items.join(", "), action: "Show why" },
+                { key: "pacnew", title: "Config files", ok: "Nothing to merge", bad: n => n + " new default" + (n > 1 ? "s" : "") + " to merge (.pacnew)", action: "Merge" },
                 { key: "orphans", title: "Unused packages", ok: "Nothing left over", bad: n => n + " package" + (n > 1 ? "s" : "") + " nothing depends on", action: "Remove" },
-                { key: "reboot", title: "Restart", ok: "Running the installed kernel", bad: n => "The kernel was updated: restart to use it", action: "" }
+                { key: "reboot", title: "Kernel", ok: "Running the installed one", bad: n => "Updated: restart to use it", action: "" }
             ]
             ColumnLayout {
                 id: health
                 required property var modelData
+                required property int index
                 readonly property int n: page.r[modelData.key]?.n ?? 0
                 property bool open: false
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 0
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    Layout.preferredHeight: 44
+                    Layout.leftMargin: 12
+                    Layout.rightMargin: 12
+                    spacing: 12
                     Rectangle {
                         implicitWidth: 8
                         implicitHeight: 8
                         radius: 4
                         color: health.n > 0 ? (health.modelData.key === "failed" ? Theme.error : Theme.tertiary) : Theme.surfaceAlt
                     }
-                    ColumnLayout {
+                    BarText { Layout.preferredWidth: 130; text: health.modelData.title; font.pixelSize: 12; font.bold: true }
+                    BarText {
                         Layout.fillWidth: true
-                        spacing: 1
-                        BarText { text: health.modelData.title; font.bold: true; font.pixelSize: 12 }
-                        BarText {
-                            Layout.fillWidth: true
-                            text: !Updates.checkedAt ? "\u2026" : health.n > 0 ? health.modelData.bad(health.n) : health.modelData.ok
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            font.pixelSize: 11
-                            color: Theme.fgVariant
-                        }
+                        text: !Updates.checkedAt ? (Updates.checking ? "Checking…" : "Not checked") : health.n > 0 ? health.modelData.bad(health.n) : health.modelData.ok
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.pixelSize: 12
+                        color: health.n > 0 ? Theme.fg : Theme.fgVariant
                     }
                     BarText {
                         visible: health.n > 0 && ["pacnew", "orphans"].includes(health.modelData.key)
@@ -198,21 +223,40 @@ Page {
                         color: Theme.primary
                         MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: health.open = !health.open }
                     }
-                    Pill { visible: health.n > 0 && health.modelData.action !== ""; label: health.modelData.action; implicitHeight: 26; onClicked: Updates.run(health.modelData.key) }
+                    Pill { visible: health.n > 0 && health.modelData.action !== ""; label: health.modelData.action; implicitHeight: 24; onClicked: Updates.run(health.modelData.key) }
                 }
                 Repeater {
                     model: health.open ? page.r[health.modelData.key]?.items ?? [] : []
                     BarText {
                         required property string modelData
                         Layout.fillWidth: true
-                        Layout.leftMargin: 18
+                        Layout.leftMargin: 32
+                        Layout.rightMargin: 12
+                        Layout.bottomMargin: 4
                         text: modelData
                         textFormat: Text.PlainText
                         elide: Text.ElideMiddle
                         font.pixelSize: 11
+                        color: Theme.fgVariant
                     }
                 }
+                Rectangle { visible: health.index < 3; Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12; implicitHeight: 1; color: Theme.outlineVariant }
             }
+        }
+    }
+
+    // --- Settings ---
+    Card {
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+                BarText { text: "Check automatically"; font.pixelSize: 12; font.bold: true }
+                BarText { text: "When Settings opens and the last check is over 6 hours old. Uses the network."; font.pixelSize: 11; color: Theme.fgVariant }
+            }
+            Switch { checked: Prefs.autoUpdates; onToggled: Prefs.autoUpdates = !checked }
         }
     }
 }
