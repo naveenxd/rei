@@ -53,7 +53,6 @@ end
 local terminal, fileManager, tuiFileManager = apps.terminal, apps.fileManager, apps.tuiFileManager
 local browser, codeEditor, textEditor = apps.browser, apps.codeEditor, apps.textEditor
 local volumeMixer, taskManager = apps.volumeMixer, apps.taskManager
-local grimMonitor = "grim -o \"$(hyprctl activeworkspace -j | jq -r '.monitor')\""
 
 ------------------------------------------------------------------ Shell
 --| SUPER (tap) | Shell: App launcher
@@ -85,8 +84,8 @@ hl.bind("CTRL + SHIFT + ALT + Delete", hl.dsp.exit())
 hl.bind("SUPER + V", hl.dsp.exec_cmd(qs .. "launcher clipboard"))
 --| SUPER + . | Utilities: Emoji picker
 hl.bind("SUPER + Period", hl.dsp.exec_cmd(qs .. "launcher emoji"))
---| SUPER + SHIFT + S | Utilities: Screen snip >> clipboard
-hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("pgrep -u \"$USER\" -x slurp >/dev/null || hyprshot --freeze --clipboard-only --mode region --silent"))
+--| SUPER + SHIFT + S | Utilities: Screen snip >> ~/Pictures/Screenshots & clipboard
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd(qsDir .. "/scripts/screenshot.sh region"))
 --| SUPER + SHIFT + X | Utilities: Text recognition (OCR) >> clipboard
 hl.bind("SUPER + SHIFT + X", hl.dsp.exec_cmd(
     -- One selection at a time (this user's); cancelling slurp stops here. Private temp file, removed on exit.
@@ -101,12 +100,8 @@ hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(qsDir .. "/scripts/record.sh toggle
 hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd(qsDir .. "/scripts/record.sh toggle-full"))
 --| SUPER + SHIFT + C | Utilities: Pick color >> clipboard
 hl.bind("SUPER + SHIFT + C", hl.dsp.exec_cmd("hyprpicker -a"))
---| Print | Utilities: Screenshot >> clipboard
-hl.bind("Print", hl.dsp.exec_cmd(grimMonitor .. " - | wl-copy"), { locked = true })
---| CTRL + Print | Utilities: Screenshot >> clipboard & ~/Pictures/Screenshots
-hl.bind("CTRL + Print", hl.dsp.exec_cmd(
-    "mkdir -p ~/Pictures/Screenshots && " .. grimMonitor ..
-    " - | tee ~/Pictures/Screenshots/Screenshot_\"$(date '+%Y-%m-%d_%H.%M.%S')\".png | wl-copy"), { locked = true })
+--| Print | Utilities: Screenshot >> ~/Pictures/Screenshots & clipboard
+hl.bind("Print", hl.dsp.exec_cmd(qsDir .. "/scripts/screenshot.sh screen"), { locked = true })
 
 ------------------------------------------------------------------ Screen
 local function zoom(delta)

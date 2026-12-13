@@ -25,13 +25,12 @@ and Settings (`Super + I`) > Keybindings rebinds them. Entries covering several 
 |---|---|
 | `Super + V` | Clipboard history |
 | `Super + .` | Emoji picker |
-| `Super + Shift + S` | Screen snip >> clipboard |
+| `Super + Shift + S` | Screen snip >> ~/Pictures/Screenshots & clipboard |
 | `Super + Shift + X` | Text recognition (OCR) >> clipboard |
 | `Super + Shift + R` | Record region (again to stop) |
 | `Super + Alt + R` | Record screen (again to stop) |
 | `Super + Shift + C` | Pick color >> clipboard |
-| `Print` | Screenshot >> clipboard |
-| `Ctrl + Print` | Screenshot >> clipboard & ~/Pictures/Screenshots |
+| `Print` | Screenshot >> ~/Pictures/Screenshots & clipboard |
 
 ## Screen
 

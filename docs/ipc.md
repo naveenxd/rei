@@ -1,7 +1,7 @@
 # IPC
 
-The shell is controlled with `qs -c rei ipc call <target> <function>`. No function takes
-arguments. The handlers are in [`shell.qml`](../config/quickshell/rei/shell.qml).
+The shell is controlled with `qs -c rei ipc call <target> <function>`. Only `screenshot show`
+takes an argument. The handlers are in [`shell.qml`](../config/quickshell/rei/shell.qml).
 
 | Command | Effect |
 |---|---|
@@ -16,6 +16,8 @@ arguments. The handlers are in [`shell.qml`](../config/quickshell/rei/shell.qml)
 | `qs -c rei ipc call settings about` | Open the About page |
 | `qs -c rei ipc call session toggle` | Toggle the session menu (also `open`, `close`) |
 | `qs -c rei ipc call keybinds toggle` | Toggle the cheat sheet |
+| `qs -c rei ipc call -- screenshot show <file>` | Show the screenshot toast (`scripts/screenshot.sh`) |
+| `qs -c rei ipc call screenshot dismiss` | Close the screenshot toast |
 | `qs -c rei ipc call switcher next` | Open the window switcher or step forward |
 | `qs -c rei ipc call switcher prev` | Open the window switcher or step back |
 | `qs -c rei ipc call switcher commit` | Focus the selected window |
@@ -24,7 +26,8 @@ arguments. The handlers are in [`shell.qml`](../config/quickshell/rei/shell.qml)
 Calling the launcher mode that is already open closes it. Without `Alt` held, `switcher next` and
 `prev` act as a quick tap and focus the window at once.
 
-`qs -c rei ipc show` lists the targets of the running shell.
+`qs -c rei ipc show` lists the targets of the running shell. That is also why `screenshot show`
+needs the `--`: without it `qs` reads `show` as its own subcommand.
 
 ## Global shortcuts
 

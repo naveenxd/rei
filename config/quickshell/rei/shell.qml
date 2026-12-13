@@ -54,6 +54,10 @@ ShellRoot {
         active: ShellState.sessionOpen
         SessionModal {}
     }
+    LazyLoader {
+        active: ShellState.screenshotPath !== ""
+        ScreenshotToast { path: ShellState.screenshotPath }
+    }
 
     // The session's polkit agent (password prompts for pkexec, systemctl, ...). The dialog exists
     // only while a request is open.
@@ -116,6 +120,15 @@ ShellRoot {
     }
 
     // qs -c rei ipc call switcher next | prev | commit | cancel   (same actions, for scripts)
+    IpcHandler {
+        target: "screenshot"
+        // Called by scripts/screenshot.sh. A new screenshot replaces the toast (and restarts its timer).
+        function show(path: string): void {
+            ShellState.screenshotPath = "";
+            ShellState.screenshotPath = path;
+        }
+        function dismiss(): void { ShellState.screenshotPath = ""; }
+    }
     IpcHandler {
         target: "switcher"
         function next(): void { ShellState.switcherStep(1); }

@@ -15,6 +15,7 @@ Singleton {
     property bool pickerOpen: false // control/WallpaperPicker.qml
     property bool keybindsOpen: false
     property bool sessionOpen: false // overlays/SessionModal.qml
+    property string screenshotPath: "" // overlays/ScreenshotToast.qml, shown while set
     // Screen recording (scripts/record.sh): start time in ~/.cache/rei/recording, empty when idle.
     readonly property bool recording: recordingSince > 0
     property real recordingSince: 0

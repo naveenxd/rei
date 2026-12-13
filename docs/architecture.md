@@ -25,7 +25,7 @@ config/
     launcher/              apps, clipboard, emoji
     notifs/                notification daemon and popups
     osd/                   volume / brightness OSD
-    overlays/              window switcher, keybinding cheat sheet, session menu, polkit prompt
+    overlays/              window switcher, keybinding cheat sheet, session menu, polkit prompt, screenshot toast
     services/              brightness, resources, screen time, keybinds, live Hyprland options, updates
     scripts/               theming, thumbnails, recording, VPN, updates, settings writers
     assets/fonts/          Tabler icon fonts (MIT)
