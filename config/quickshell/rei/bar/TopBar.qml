@@ -83,6 +83,7 @@ PanelWindow {
         CaffeinePill {}
         Group {
             VolumePill {}
+            BluetoothPill {}
             NetworkPill {}
             BatteryPill {}
         }
