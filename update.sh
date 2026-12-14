@@ -1,64 +1,104 @@
 #!/usr/bin/env bash
-# Update rei for an existing install: pull the repo, re-check the config links and the theme cache,
-# install official packages that packages.txt now needs but this machine lacks, and reload Hyprland
-# and the shell. No system setup (see install.sh) and no full system upgrade here.
+# Update rei for an existing install:
+# pull the repo, re-verify config links (including per-user fish links),
+# install any newly missing official packages from packages.txt (never -Syu),
+# warn on missing AUR packages, and reload Hyprland / Quickshell.
+#
 #   ./update.sh [--yes] [--dry-run] [--no-restart]
-#     (no flag: ask before installing missing packages from packages.txt)
-#     --yes      install the missing official packages without asking
-#     --dry-run  show the pull, the links and the missing packages; change nothing
-#     --no-restart  leave the running shell alone; it reloads changed QML
+#     --yes         install missing official packages without prompting
+#     --dry-run     preview pull, links, and missing packages with zero side effects
+#     --no-restart  do not restart the running Quickshell instance
+#     --help        show this help
 set -euo pipefail
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"
-list() { sed -e 's/#.*//' -e '/^\s*$/d' "$1"; }
 
-dry=false yes=false no_restart=false
+dry=false
+yes=false
+no_restart=false
+
 for arg in "$@"; do
     case "$arg" in
         --dry-run) dry=true ;;
-        --yes) yes=true ;;
+        --yes|-y) yes=true ;;
         --no-restart) no_restart=true ;;
-        *) echo "update.sh: unknown option $arg" >&2; exit 2 ;;
+        -h|--help)
+            sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            printf 'update.sh: unknown option: %s (see --help)\n' "$arg" >&2
+            exit 2
+            ;;
     esac
 done
 
-# Names in $1 that `pacman -Qq` does not list, one per line.
-missing_from() {
-    comm -23 <(list "$1" | sort -u) <(pacman -Qq 2>/dev/null | sort -u)
+list_pkgs() {
+    sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$1"
 }
 
-official_missing="$(missing_from packages.txt)"
-aur_missing="$(missing_from packages-aur.txt)"
+missing_from() {
+    comm -23 <(list_pkgs "$1" | sort -u) <(pacman -Qq 2>/dev/null | sort -u)
+}
+
+drain_stdin() {
+    while IFS= read -rsn1 -t 0.01 _ 2>/dev/null; do :; done
+    if [ -t 1 ]; then
+        printf '\033[?25h'
+    fi
+}
+
+pacman_preflight() {
+    if [ -e /var/lib/pacman/db.lck ]; then
+        if ! pgrep -x pacman >/dev/null 2>&1; then
+            printf '[WARN] stale pacman lock found; removing /var/lib/pacman/db.lck\n'
+            sudo rm -f /var/lib/pacman/db.lck
+            sudo rm -rf /var/cache/pacman/pkg/download-*
+        else
+            printf '[FAIL] another pacman process is currently running\n' >&2
+            exit 1
+        fi
+    fi
+}
+
+official_missing="$(missing_from "$REPO_DIR/packages.txt")"
+aur_missing="$(missing_from "$REPO_DIR/packages-aur.txt")"
 official_list="$(tr '\n' ' ' <<<"$official_missing")"
 official_list="${official_list% }"
 aur_list="$(tr '\n' ' ' <<<"$aur_missing")"
 aur_list="${aur_list% }"
 
 if $dry; then
-    echo "Dry run: nothing is changed."
-    echo "Would pull the repo and re-check the config links."
+    printf 'Dry run: nothing will be changed.\n'
+    printf 'Would run: git pull --ff-only\n'
+    printf 'Would re-verify config links via: ./install.sh --links-only --dry-run --yes\n'
     if [ -n "$official_missing" ]; then
-        echo "Missing packages from packages.txt: $official_list"
-        echo "Would run: sudo pacman -S --needed $official_list"
+        printf 'Missing official packages (packages.txt): %s\n' "$official_list"
+        printf 'Would run: sudo pacman -S --needed %s\n' "$official_list"
     else
-        echo "All packages in packages.txt are installed."
+        printf 'All official packages in packages.txt are installed.\n'
     fi
     if [ -n "$aur_missing" ]; then
-        echo "Missing AUR packages (install with ./install.sh): $aur_list"
+        printf '[WARN] Missing AUR packages (packages-aur.txt): %s\n' "$aur_list"
     fi
     exit 0
 fi
 
 before="$(git rev-parse HEAD)"
 git pull --ff-only
-if [ "$(git rev-parse HEAD)" = "$before" ]; then echo "rei is up to date."
-else git log --oneline "$before..HEAD"; fi
+after="$(git rev-parse HEAD)"
+if [ "$after" = "$before" ]; then
+    printf 'rei is up to date.\n'
+else
+    git log --oneline "$before..HEAD"
+fi
 
 ./install.sh --links-only --yes </dev/null
 
-# Recompute after the pull: packages.txt may have gained names.
-official_missing="$(missing_from packages.txt)"
-aur_missing="$(missing_from packages-aur.txt)"
+# Recompute after pull in case packages.txt or packages-aur.txt changed.
+official_missing="$(missing_from "$REPO_DIR/packages.txt")"
+aur_missing="$(missing_from "$REPO_DIR/packages-aur.txt")"
 official_list="$(tr '\n' ' ' <<<"$official_missing")"
 official_list="${official_list% }"
 aur_list="$(tr '\n' ' ' <<<"$aur_missing")"
@@ -69,25 +109,34 @@ if [ -n "$official_missing" ]; then
     install_it=false
     if $yes; then
         install_it=true
-    elif read -r -p "Install missing packages ($official_list)? [y/N] " reply </dev/tty 2>/dev/null; then
-        case "${reply,,}" in y|yes) install_it=true ;; esac
+    elif [ -t 0 ] || [ -e /dev/tty ]; then
+        drain_stdin
+        if read -r -p "Install missing official packages ($official_list)? [y/N] " reply </dev/tty 2>/dev/null; then
+            case "${reply,,}" in
+                y|yes) install_it=true ;;
+            esac
+        fi
     else
-        echo "No terminal to ask in; skipped."
+        printf 'No interactive terminal available; skipped package install.\n'
     fi
+
     if $install_it; then
+        pacman_preflight
+        drain_stdin
         sudo pacman -S --needed "${official_arr[@]}"
     else
-        echo "Skipped. Install them later with: sudo pacman -S --needed $official_list"
+        printf 'Skipped. Install later with: sudo pacman -S --needed %s\n' "$official_list"
     fi
 fi
+
 if [ -n "$aur_missing" ]; then
-    echo "Missing AUR packages (install with ./install.sh): $aur_list"
+    printf '[WARN] Missing AUR packages (install with ./install.sh or your AUR helper): %s\n' "$aur_list"
 fi
 
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-    hyprctl reload >/dev/null && echo "Hyprland reloaded."
-    if ! $no_restart && pgrep -u "$USER" -f '^qs -c rei( -n)?$' >/dev/null; then
+    hyprctl reload >/dev/null && printf 'Hyprland reloaded.\n'
+    if ! $no_restart && pgrep -u "$USER" -f '^qs -c rei( -n)?$' >/dev/null 2>&1; then
         setsid -f "$REPO_DIR/config/quickshell/rei/scripts/shell.sh" --restart >/dev/null 2>&1
-        echo "Shell restarted."
+        printf 'Shell restarted.\n'
     fi
 fi
