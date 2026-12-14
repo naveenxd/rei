@@ -85,18 +85,20 @@ if $dry; then
     exit 0
 fi
 
+printf '[1/4] Pulling latest changes...\n'
 before="$(git rev-parse HEAD)"
 git pull --ff-only
 after="$(git rev-parse HEAD)"
 if [ "$after" = "$before" ]; then
-    printf 'rei is up to date.\n'
+    printf 'rei is up to date (%s).\n' "$(git rev-parse --short HEAD)"
 else
     git log --oneline "$before..HEAD"
 fi
 
+printf '\n[2/4] Verifying config links and theme cache...\n'
 ./install.sh --links-only --yes </dev/null
 
-printf '\nChecking packages...\n'
+printf '\n[3/4] Checking packages...\n'
 # Recompute after pull in case packages.txt or packages-aur.txt changed.
 official_missing="$(missing_from "$REPO_DIR/packages.txt")"
 aur_missing="$(missing_from "$REPO_DIR/packages-aur.txt")"
@@ -107,10 +109,11 @@ aur_list="${aur_list% }"
 
 if [ -n "$official_missing" ]; then
     mapfile -t official_arr <<<"$official_missing"
+    printf 'Missing official packages (%d): %s\n' "${#official_arr[@]}" "$official_list"
     install_it=false
     if $yes; then
         install_it=true
-    elif [ -t 0 ] || [ -e /dev/tty ]; then
+    elif [ -t 0 ]; then
         drain_stdin
         if read -r -p "Install missing official packages ($official_list)? [y/N] " reply </dev/tty 2>/dev/null; then
             case "${reply,,}" in
@@ -118,26 +121,35 @@ if [ -n "$official_missing" ]; then
             esac
         fi
     else
-        printf 'No interactive terminal available; skipped package install.\n'
+        printf 'Non-interactive session: skipping package install.\n'
     fi
 
     if $install_it; then
         pacman_preflight
         drain_stdin
         sudo pacman -S --needed "${official_arr[@]}"
+        printf 'Installed missing official packages.\n'
     else
-        printf 'Skipped. Install later with: sudo pacman -S --needed %s\n' "$official_list"
+        printf 'Run manually to install: sudo pacman -S --needed %s\n' "$official_list"
     fi
+else
+    printf 'All official packages in packages.txt are installed.\n'
 fi
 
 if [ -n "$aur_missing" ]; then
     printf '[WARN] Missing AUR packages (install with ./install.sh or your AUR helper): %s\n' "$aur_list"
+else
+    printf 'All AUR packages in packages-aur.txt are installed.\n'
 fi
 
+printf '\n[4/4] Reloading desktop...\n'
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null && printf 'Hyprland reloaded.\n'
     if ! $no_restart && pgrep -u "$USER" -f '^qs -c rei( -n)?$' >/dev/null 2>&1; then
         setsid -f "$REPO_DIR/config/quickshell/rei/scripts/shell.sh" --restart >/dev/null 2>&1
         printf 'Shell restarted.\n'
     fi
+else
+    printf 'Not in a Hyprland session; skipping reload.\n'
 fi
+printf 'Update complete.\n'
