@@ -19,6 +19,19 @@ hl.window_rule({
 hl.window_rule({ match = { title = "^(Picture-in-Picture|Picture in picture)$" }, float = true, pin = true })
 hl.window_rule({ match = { class = ".*" }, suppress_event = "maximize" })
 
+-- Steam: main window on workspace 5; its small dialogs and chat float.
+hl.window_rule({ match = { class = "^(steam)$" }, workspace = "5" })
+hl.window_rule({ match = { title = "^(Friends List|Steam - Notification|Sign in to Steam)$" }, float = true, center = true })
+-- Gamescope (Steam Play / Proton): full screen, no focus stealing by other windows mattering.
+hl.window_rule({ match = { class = "^(gamescope)$" }, fullscreen = true })
+-- OBS is a normal tiled app, but its dialogs float (already covered generically by the titles above).
+-- xwaylandvideobridge (required by Discord/OBS screen share on Wayland) must never steal focus.
+hl.window_rule({ match = { class = "^(xwaylandvideobridge)$" }, float = true, no_focus = true })
+-- Password and authentication prompts from other toolkits.
+hl.window_rule({ match = { title = "^(Authentication Required|Authenticate|Password Required|Enter Password)$" }, float = true, center = true })
+-- Polkit prompts are owned by the shell (PolkitModal); this covers the system fallback dialog.
+hl.window_rule({ match = { class = "^(polkit-gnome-authentication-agent-1|org.gtk.Polkit)$" }, float = true, center = true })
+
 
 -- Shell layers: popups and toasts slide in from the screen edge they sit on; the rest (panels,
 -- menus) keep look.lua's popin. No layer blur: shell surfaces are opaque.
