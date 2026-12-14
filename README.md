@@ -212,7 +212,7 @@ follow the hardware. Then:
 Build output goes to `~/.local/share/rei/install-<timestamp>.log`; on an error the installer names
 the failed step and shows the end of the log. It ends with a summary and the main keys. Anything it
 replaces is moved to `<name>.bak.<timestamp>`. The links point into the clone, so keep it where it
-is. Later, `./update.sh` pulls the latest rei, re-links, lists new packages and reloads the shell.
+is. Later, `./update.sh` pulls the latest rei, re-links, installs any missing `packages.txt` packages on prompt (`--yes` asks nothing, `--dry-run` previews), and reloads the shell.
 
 | Option | Effect |
 |---|---|
