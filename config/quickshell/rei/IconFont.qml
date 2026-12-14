@@ -57,6 +57,8 @@ Singleton {
         "player-skip-forward": [0xed49, 0xf694],
         "player-play": [0xed46, 0xf691],
         "player-pause": [0xed45, 0xf690],
+        "music": [0xeafc, 0x0],
+        "disc": [0xea90, 0x0],
         "microphone": [0xeaf0, 0xfe0f],
         "microphone-off": [0xed16, 0x0],
         "keyboard": [0xebd6, 0x100a2],

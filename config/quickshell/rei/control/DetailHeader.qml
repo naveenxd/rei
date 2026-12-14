@@ -17,11 +17,13 @@ RowLayout {
     spacing: 10
 
     Rectangle {
-        implicitWidth: 32
-        implicitHeight: 32
-        radius: 16
+        implicitWidth: 34
+        implicitHeight: 34
+        radius: 17
         color: backArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-        BarText { anchors.centerIn: parent; text: String.fromCodePoint(0xf004d); font.pixelSize: 16 } // md-arrow_left
+        border.width: 1
+        border.color: Theme.outlineVariant
+        BarText { anchors.centerIn: parent; text: String.fromCodePoint(0xf004d); font.pixelSize: 15; color: Theme.fgVariant } // md-arrow_left
         MouseArea {
             id: backArea
             anchors.fill: parent
@@ -33,7 +35,7 @@ RowLayout {
     BarText {
         Layout.fillWidth: true
         text: h.title
-        font.pixelSize: 15
+        font.pixelSize: 14
         font.bold: true
     }
     BarText {

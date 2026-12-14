@@ -37,6 +37,12 @@ ColumnLayout {
         onToggled: Quickshell.execDetached(["nmcli", "radio", "wifi", Networking.wifiEnabled ? "off" : "on"])
     }
 
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: 1
+        color: Theme.outlineVariant
+    }
+
     ListView {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(contentHeight, 340)
@@ -53,7 +59,10 @@ ColumnLayout {
             width: ListView.view.width
             height: askingHere ? 96 : 44
             radius: Theme.rSmall
-            color: modelData.connected ? Theme.primaryContainer : rowArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+            color: modelData.connected ? Theme.primary : rowArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+            border.width: modelData.connected ? 0 : 1
+            border.color: Theme.outlineVariant
+            Behavior on color { ColorAnimation { duration: Theme.anim } }
 
             MouseArea {
                 id: rowArea
@@ -80,20 +89,21 @@ ColumnLayout {
                         // md-wifi_strength_1..4
                         text: String.fromCodePoint([0xf091f, 0xf0922, 0xf0925, 0xf0928][Math.min(3, Math.floor(row.modelData.signalStrength * 4))])
                         font.pixelSize: 16
-                        color: row.modelData.connected ? Theme.fgOnPrimaryContainer : Theme.fg
+                        color: row.modelData.connected ? Theme.fgOnPrimary : Theme.fgVariant
                     }
                     BarText {
                         Layout.fillWidth: true
                         text: row.modelData.name
                         elide: Text.ElideRight
                         font.bold: row.modelData.connected
-                        color: row.modelData.connected ? Theme.fgOnPrimaryContainer : Theme.fg
+                        color: row.modelData.connected ? Theme.fgOnPrimary : Theme.fg
                     }
                     BarText {
                         text: row.modelData.stateChanging ? "…" : row.modelData.connected ? "Connected"
                             : (row.secured ? String.fromCodePoint(0xf033e) : "") // md-lock
                         font.pixelSize: 11
-                        color: row.modelData.connected ? Theme.fgOnPrimaryContainer : Theme.fgVariant
+                        opacity: row.modelData.connected ? 0.85 : 1.0
+                        color: row.modelData.connected ? Theme.fgOnPrimary : Theme.outline
                     }
                 }
                 RowLayout {

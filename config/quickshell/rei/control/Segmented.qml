@@ -12,7 +12,9 @@ Rectangle {
 
     implicitHeight: 36
     radius: height / 2
-    color: Theme.surface
+    color: Theme.layer1
+    border.width: 1
+    border.color: Theme.outlineVariant
 
     RowLayout {
         anchors.fill: parent
@@ -51,7 +53,7 @@ Rectangle {
                         text: opt.modelData.label
                         font.pixelSize: 11
                         font.bold: opt.active
-                        color: opt.active ? Theme.fgOnPrimary : Theme.fg
+                        color: opt.active ? Theme.fgOnPrimary : Theme.fgVariant
                     }
                 }
 

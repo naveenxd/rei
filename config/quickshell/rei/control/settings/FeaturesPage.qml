@@ -162,6 +162,11 @@ Page {
         }
     }
 
+    SectionLabel { text: "Control panel" }
+    Card {
+        PrefToggle { label: "Compact toggles"; note: "Use a 3x2 icon-only grid for quick settings."; pref: "compactToggles" }
+    }
+
     SectionLabel { text: "Background" }
     Card {
         PrefToggle { label: "Screen time"; note: "Track time per app for Wellbeing."; pref: "screenTime" }

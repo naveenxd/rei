@@ -28,6 +28,12 @@ ColumnLayout {
         }
     }
 
+    Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: 1
+        color: Theme.outlineVariant
+    }
+
     BarText {
         visible: !view.adapter
         text: "No Bluetooth adapter"
@@ -51,7 +57,10 @@ ColumnLayout {
             width: ListView.view.width
             height: 44
             radius: Theme.rSmall
-            color: modelData.connected ? Theme.primaryContainer : rowArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+            color: modelData.connected ? Theme.primary : rowArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+            border.width: modelData.connected ? 0 : 1
+            border.color: Theme.outlineVariant
+            Behavior on color { ColorAnimation { duration: Theme.anim } }
 
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -61,21 +70,22 @@ ColumnLayout {
                         : row.modelData.icon.includes("phone") ? 0xf011c // md-cellphone
                         : row.modelData.icon.includes("input") ? 0xf030c : 0xf00af) // md-keyboard / md-bluetooth
                     font.pixelSize: 16
-                    color: row.modelData.connected ? Theme.fgOnPrimaryContainer : Theme.fg
+                    color: row.modelData.connected ? Theme.fgOnPrimary : Theme.fgVariant
                 }
                 BarText {
                     Layout.fillWidth: true
                     text: row.modelData.name || row.modelData.deviceName
                     elide: Text.ElideRight
                     font.bold: row.modelData.connected
-                    color: row.modelData.connected ? Theme.fgOnPrimaryContainer : Theme.fg
+                    color: row.modelData.connected ? Theme.fgOnPrimary : Theme.fg
                 }
                 BarText {
                     text: row.busy ? "…" : row.modelData.connected
                         ? (row.modelData.batteryAvailable ? Math.round(row.modelData.battery * 100) + "%" : "Connected")
                         : row.modelData.paired ? "Paired" : "Pair"
                     font.pixelSize: 11
-                    color: row.modelData.connected ? Theme.fgOnPrimaryContainer : Theme.fgVariant
+                    opacity: row.modelData.connected ? 0.85 : 1.0
+                    color: row.modelData.connected ? Theme.fgOnPrimary : Theme.outline
                 }
             }
             MouseArea {

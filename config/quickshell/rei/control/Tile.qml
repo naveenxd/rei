@@ -3,72 +3,107 @@ import QtQuick.Layouts
 import qs
 import qs.bar
 
-// Quick toggle row-card: icon bubble left, label + state word next to it, chevron right when
-// `more` is set. `active` fills the card with the accent container and fills the icon.
-// `enabled: false` dims the card and blocks clicks (e.g. a toggle whose backend is missing).
-// With `more`, the card opens a detail view (moreClicked) and only the icon toggles;
-// without `more` the whole card toggles.
+// Quick toggle card: icon left, label + state next to it in 2x3 mode, or centered icon-only
+// when `compact` (3x2 mode) is enabled. `active` fills the card with Theme.primary and uses
+// Theme.fgOnPrimary for contrast. With `more`, a chevron-right indicator opens the detail view
+// (clicking the icon/tile toggles; clicking the chevron or card body in 2x3 opens details).
 Rectangle {
     id: t
     property string icon   // Tabler name (IconFont.qml)
     property string label: ""
     property string sublabel: ""
-    property bool sublabelFilled: false // draw sublabel in the accent color (connected device)
+    property bool sublabelFilled: false // kept for caller compatibility
     property bool active: false
     property bool more: false
+    property bool compact: false
     signal clicked()
     signal moreClicked()
     readonly property bool usable: t.enabled
 
     Layout.fillWidth: true
-    implicitHeight: 56
-    radius: Theme.rNormal
+    implicitHeight: compact ? 48 : 54
+    radius: compact ? Theme.rSmall : Theme.rNormal
     clip: true
     color: !usable ? Theme.surface
-        : active ? Theme.primaryContainer
+        : active ? Theme.primary
         : area.containsMouse ? Theme.surfaceAlt : Theme.surface
+    border.width: active && usable ? 0 : 1
+    border.color: Theme.outlineVariant
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
+    // Centered icon-only layout for compact 3x2 mode, with an optional right chevron for `more`.
+    Symbol {
+        visible: t.compact
+        anchors.centerIn: parent
+        icon: t.icon
+        fill: t.active && t.usable
+        font.pixelSize: 22
+        color: !t.usable ? Theme.outline
+            : t.active ? Theme.fgOnPrimary : Theme.fgVariant
+    }
+
+    Item {
+        visible: t.compact && t.more
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        width: 28
+
+        Symbol {
+            anchors.centerIn: parent
+            icon: "chevron-right"
+            font.pixelSize: 14
+            opacity: t.active && t.usable ? 0.75 : 0.85
+            color: !t.usable ? Theme.outline
+                : t.active ? Theme.fgOnPrimary : Theme.fgVariant
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: t.usable && t.compact && t.more
+            cursorShape: Qt.PointingHandCursor
+            onClicked: t.moreClicked()
+        }
+    }
+
+    // Standard 2x3 layout: icon + title + sublabel + optional chevron.
     RowLayout {
+        visible: !t.compact
         anchors.fill: parent
-        anchors.leftMargin: 10
+        anchors.leftMargin: 12
         anchors.rightMargin: 12
         spacing: 10
 
-        Rectangle {
-            implicitWidth: 36
-            implicitHeight: 36
-            radius: 18
-            color: !t.usable ? Theme.surfaceAlt
-                : t.active ? Theme.primary : Theme.surfaceAlt
-            Behavior on color { ColorAnimation { duration: Theme.anim } }
+        Item {
+            implicitWidth: 28
+            implicitHeight: 28
+
             Symbol {
                 anchors.centerIn: parent
                 icon: t.icon
                 fill: t.active && t.usable
                 font.pixelSize: 20
                 color: !t.usable ? Theme.outline
-                    : t.active ? Theme.fgOnPrimary : Theme.fg
+                    : t.active ? Theme.fgOnPrimary : Theme.fgVariant
             }
-            // A real MouseArea on the bubble (instead of a z:-1 one under the tile) so the
-            // toggle still works when `more` is on — and so disabled tiles really block input.
             MouseArea {
                 anchors.fill: parent
-                enabled: t.usable
+                anchors.margins: -6
+                enabled: t.usable && !t.compact
                 cursorShape: Qt.PointingHandCursor
                 onClicked: t.clicked()
             }
         }
+
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 0
             BarText {
                 Layout.fillWidth: true
                 text: t.label
+                font.pixelSize: 12
                 font.bold: true
                 elide: Text.ElideRight
                 color: !t.usable ? Theme.outline
-                    : t.active ? Theme.fgOnPrimaryContainer : Theme.fg
+                    : t.active ? Theme.fgOnPrimary : Theme.fg
             }
             BarText {
                 visible: t.sublabel !== ""
@@ -76,28 +111,38 @@ Rectangle {
                 text: t.sublabel
                 font.pixelSize: 10
                 elide: Text.ElideRight
+                opacity: t.active && t.usable ? 0.8 : 1.0
                 color: !t.usable ? Theme.outline
-                    : t.sublabelFilled ? Theme.primary : Theme.fgVariant
+                    : t.active ? Theme.fgOnPrimary : Theme.outline
             }
         }
+
         Symbol {
             visible: t.more
             icon: "chevron-right"
             font.pixelSize: 16
+            opacity: t.active && t.usable ? 0.75 : 0.85
             color: !t.usable ? Theme.outline
-                : t.active ? Theme.fgOnPrimaryContainer : Theme.fgVariant
+                : t.active ? Theme.fgOnPrimary : Theme.fgVariant
         }
     }
 
     MouseArea {
         id: area
         anchors.fill: parent
-        // Behind the icon bubble above: with `more` this opens the detail view, without it clicks
-        // that miss the bubble still toggle. The bubble's own MouseArea sits on top.
         z: -1
         enabled: t.usable
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: t.more ? t.moreClicked() : t.clicked()
+        onClicked: mouse => {
+            if (t.compact) {
+                if (mouse.button === Qt.RightButton && t.more) t.moreClicked();
+                else t.clicked();
+            } else {
+                if (t.more) t.moreClicked();
+                else t.clicked();
+            }
+        }
     }
 }

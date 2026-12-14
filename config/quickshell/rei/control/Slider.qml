@@ -23,14 +23,14 @@ Item {
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 8
-        radius: 4
+        height: 4
+        radius: 2
         color: Theme.surfaceAlt
 
         Rectangle {
             width: s.frac * parent.width
             height: parent.height
-            radius: 4
+            radius: 2
             color: Theme.primary
         }
     }
@@ -38,7 +38,7 @@ Item {
     Rectangle {
         x: s.frac * (s.width - width)
         anchors.verticalCenter: parent.verticalCenter
-        width: grabArea.pressed ? 22 : 19
+        width: grabArea.pressed ? 16 : 14
         height: width
         radius: width / 2
         color: Theme.primary

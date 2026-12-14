@@ -103,12 +103,14 @@ PanelWindow {
         id: hb
         property string icon // Tabler name (IconFont.qml)
         signal clicked()
-        implicitWidth: 40
-        implicitHeight: 40
-        radius: 20
+        implicitWidth: 36
+        implicitHeight: 36
+        radius: 18
         color: hbArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+        border.width: 1
+        border.color: Theme.outlineVariant
         Behavior on color { ColorAnimation { duration: Theme.anim } }
-        Symbol { anchors.centerIn: parent; icon: hb.icon; font.pixelSize: 21 }
+        Symbol { anchors.centerIn: parent; icon: hb.icon; font.pixelSize: 18; color: Theme.fgVariant }
         MouseArea {
             id: hbArea
             anchors.fill: parent
@@ -137,13 +139,13 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
-                Avatar { size: 40; Layout.rightMargin: 4 }
+                Avatar { size: 38; Layout.rightMargin: 4 }
                 ColumnLayout {
                     Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                     spacing: 0
                     BarText {
                         text: Prefs.displayName || Quickshell.env("USER")
-                        font.pixelSize: 15
+                        font.pixelSize: 14
                         font.bold: true
                     }
                     BarText {
@@ -162,26 +164,33 @@ PanelWindow {
                 }
             }
 
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Theme.outlineVariant
+            }
+
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 12
 
             BarText {
                 Layout.fillWidth: true
-                Layout.topMargin: 6
-                text: "Quick settings"
-                font.pixelSize: 12
+                text: "QUICK SETTINGS"
+                font.pixelSize: 10
+                font.letterSpacing: 1.5
                 font.bold: true
                 color: Theme.fgVariant
             }
 
             GridLayout {
                 Layout.fillWidth: true
-                columns: 2
-                rowSpacing: 6
-                columnSpacing: 6
+                columns: Prefs.compactToggles ? 3 : 2
+                rowSpacing: 8
+                columnSpacing: 8
 
                 Tile {
+                    compact: Prefs.compactToggles
                     icon: !Networking.wifiEnabled ? "wifi-off" : !win.wifiNet ? "wifi-0" : ["wifi-1", "wifi-2", "wifi"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
                     label: win.wifiNet?.name ?? "Wi-Fi"
                     sublabel: !Networking.wifiEnabled ? "Off" : win.wifiNet ? "Connected" : "Not connected"
@@ -192,10 +201,12 @@ PanelWindow {
                     onClicked: Quickshell.execDetached(["nmcli", "radio", "wifi", Networking.wifiEnabled ? "off" : "on"])
                 }
                 Tile {
+                    compact: Prefs.compactToggles
                     readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
+                    readonly property string bat: connected?.batteryAvailable ? Math.round(connected.battery * 100) + "%" : ""
                     icon: !win.bt?.enabled ? "bluetooth-off" : connected ? "bluetooth-connected" : "bluetooth"
                     label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
-                    sublabel: !win.bt ? "Unavailable" : !win.bt.enabled ? "Off" : connected ? "Connected" : "Not connected"
+                    sublabel: !win.bt ? "Unavailable" : !win.bt.enabled ? "Off" : connected ? (bat ? "Connected · " + bat : "Connected") : "Not connected"
                     sublabelFilled: !!connected
                     enabled: win.bt !== null
                     active: win.bt?.enabled ?? false
@@ -204,6 +215,7 @@ PanelWindow {
                     onClicked: if (win.bt) win.bt.enabled = !win.bt.enabled
                 }
                 Tile {
+                    compact: Prefs.compactToggles
                     // No warp-cli/tailscale installed: no working control, so hide the tile
                     // (the empty state shows it until the status check answers, then it settles).
                     visible: win.vpn !== "none"
@@ -220,6 +232,7 @@ PanelWindow {
                     }
                 }
                 Tile {
+                    compact: Prefs.compactToggles
                     icon: "mug"
                     label: "Stay awake"
                     sublabel: Caffeine.active ? "On" : "Off"
@@ -227,6 +240,7 @@ PanelWindow {
                     onClicked: Caffeine.active = !Caffeine.active
                 }
                 Tile {
+                    compact: Prefs.compactToggles
                     icon: "moon"
                     label: "Night Light"
                     sublabel: win.nightLight ? "On" : "Off"
@@ -238,6 +252,7 @@ PanelWindow {
                     }
                 }
                 Tile {
+                    compact: Prefs.compactToggles
                     icon: NotificationManager.dndEnabled ? "bell-off" : "bell"
                     label: "Do Not Disturb"
                     sublabel: NotificationManager.dndEnabled ? "On" : "Off"
@@ -250,100 +265,91 @@ PanelWindow {
                 Layout.fillWidth: true
                 current: PowerProfiles.profile
                 options: [
-                    { value: PowerProfile.PowerSaver, label: "Saver", icon: "leaf" },
-                    { value: PowerProfile.Balanced, label: "Balanced", icon: "scale" },
-                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance", icon: "gauge" }] : [])
+                    { value: PowerProfile.PowerSaver, label: "Saver" },
+                    { value: PowerProfile.Balanced, label: "Balanced" },
+                    ...(PowerProfiles.hasPerformanceProfile ? [{ value: PowerProfile.Performance, label: "Performance" }] : [])
                 ]
                 onSelected: v => PowerProfiles.profile = v
             }
 
-            BarText {
-                Layout.fillWidth: true
-                Layout.topMargin: 6
-                text: "Output"
-                font.pixelSize: 12
-                font.bold: true
-                color: Theme.fgVariant
-            }
-
-            // --- Volume: its own card ---
+            // --- Volume & Brightness: unified card ---
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: sliderCol.implicitHeight + 20
+                implicitHeight: sliderCol.implicitHeight + 24
                 radius: Theme.rNormal
                 color: Theme.surface
+                border.width: 1
+                border.color: Theme.outlineVariant
 
                 ColumnLayout {
                     id: sliderCol
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-                    spacing: 10
+                    spacing: 12
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-                Symbol {
-                    readonly property real v: win.sink?.audio?.volume ?? 0
-                    icon: win.sink?.audio?.muted ? "volume-off" : v < 0.01 ? "volume-3" : v < 0.5 ? "volume-2" : "volume"
-                    fill: true
-                    font.pixelSize: 22
-                    Layout.preferredWidth: 22
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (win.sink?.audio) win.sink.audio.muted = !win.sink.audio.muted
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+                        Symbol {
+                            readonly property real v: win.sink?.audio?.volume ?? 0
+                            icon: win.sink?.audio?.muted ? "volume-off" : v < 0.01 ? "volume-3" : v < 0.5 ? "volume-2" : "volume"
+                            fill: true
+                            font.pixelSize: 20
+                            color: Theme.fgVariant
+                            Layout.preferredWidth: 20
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: if (win.sink?.audio) win.sink.audio.muted = !win.sink.audio.muted
+                            }
+                        }
+                        Slider {
+                            Layout.fillWidth: true
+                            value: win.sink?.audio?.volume ?? 0
+                            onMoved: v => { if (win.sink?.audio) win.sink.audio.volume = v; }
+                        }
+                        BarText {
+                            text: Math.round((win.sink?.audio?.volume ?? 0) * 100) + "%"
+                            font.pixelSize: 12
+                            Layout.preferredWidth: 36
+                            horizontalAlignment: Text.AlignRight
+                        }
                     }
-                }
-                Slider {
-                    Layout.fillWidth: true
-                    value: win.sink?.audio?.volume ?? 0
-                    onMoved: v => { if (win.sink?.audio) win.sink.audio.volume = v; }
-                }
-                BarText {
-                    text: Math.round((win.sink?.audio?.volume ?? 0) * 100) + "%"
-                    Layout.preferredWidth: 36
-                    horizontalAlignment: Text.AlignRight
-                }
-            }
-            }
 
-            // --- Brightness: its own card ---
-            Rectangle {
-                visible: Brightness.device !== ""
-                Layout.fillWidth: true
-                implicitHeight: brightCol.implicitHeight + 20
-                radius: Theme.rNormal
-                color: Theme.surface
+                    Rectangle {
+                        visible: Brightness.device !== ""
+                        Layout.fillWidth: true
+                        implicitHeight: 1
+                        color: Theme.outlineVariant
+                    }
 
-                ColumnLayout {
-                    id: brightCol
-                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
-                    spacing: 10
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 12
-                Symbol {
-                    icon: "sun"
-                    fill: true
-                    font.pixelSize: 22
-                    Layout.preferredWidth: 22
-                }
-                Slider {
-                    id: brightSlider
-                    Layout.fillWidth: true
-                    // Show the drag target while dragging; sysfs catches up a moment later.
-                    value: Brightness.pending >= 0 && pressedRecently ? Brightness.pending : Brightness.value
-                    property bool pressedRecently: false
-                    onMoved: v => { pressedRecently = true; Brightness.set(v); }
-                    onReleased: settle.restart()
-                    Timer { id: settle; interval: 300; onTriggered: brightSlider.pressedRecently = false }
-                }
-                BarText {
-                    text: Math.round(brightSlider.value * 100) + "%"
-                    Layout.preferredWidth: 36
-                    horizontalAlignment: Text.AlignRight
-                }
-            }
+                    RowLayout {
+                        visible: Brightness.device !== ""
+                        Layout.fillWidth: true
+                        spacing: 12
+                        Symbol {
+                            icon: "sun"
+                            fill: true
+                            font.pixelSize: 20
+                            color: Theme.fgVariant
+                            Layout.preferredWidth: 20
+                        }
+                        Slider {
+                            id: brightSlider
+                            Layout.fillWidth: true
+                            // Show the drag target while dragging; sysfs catches up a moment later.
+                            value: Brightness.pending >= 0 && pressedRecently ? Brightness.pending : Brightness.value
+                            property bool pressedRecently: false
+                            onMoved: v => { pressedRecently = true; Brightness.set(v); }
+                            onReleased: settle.restart()
+                            Timer { id: settle; interval: 300; onTriggered: brightSlider.pressedRecently = false }
+                        }
+                        BarText {
+                            text: Math.round(brightSlider.value * 100) + "%"
+                            font.pixelSize: 12
+                            Layout.preferredWidth: 36
+                            horizontalAlignment: Text.AlignRight
+                        }
+                    }
                 }
             }
 
@@ -358,40 +364,63 @@ PanelWindow {
                 spacing: 6
                 BarText {
                     Layout.fillWidth: true
-                    text: "Notifications"
+                    text: "NOTIFICATIONS"
+                    font.pixelSize: 10
+                    font.letterSpacing: 1.5
                     font.bold: true
+                    color: Theme.fgVariant
                 }
                 Pill {
                     interactive: true
-                    implicitHeight: 26
+                    implicitHeight: 22
                     padding: 10
-                    rowSpacing: 5
+                    rowSpacing: 4
+                    border.width: Prefs.dnd ? 0 : 1
+                    border.color: Theme.outlineVariant
                     color: Prefs.dnd ? Theme.primary : hovered ? Theme.surfaceAlt : Theme.surface
                     onClicked: Prefs.dnd = !Prefs.dnd
-                    Symbol { icon: "bell-z"; fill: Prefs.dnd; font.pixelSize: 14; color: Prefs.dnd ? Theme.fgOnPrimary : Theme.fgVariant }
                     BarText { text: "DND"; font.pixelSize: 10; font.bold: true; color: Prefs.dnd ? Theme.fgOnPrimary : Theme.fgVariant }
                 }
                 Pill {
                     visible: NotificationManager.history.length > 0
                     interactive: true
-                    implicitHeight: 26
+                    implicitHeight: 22
                     padding: 10
-                    rowSpacing: 5
+                    rowSpacing: 4
+                    border.width: 1
+                    border.color: Theme.outlineVariant
                     color: hovered ? Theme.surfaceAlt : Theme.surface
                     onClicked: NotificationManager.clearHistory()
-                    Symbol { icon: "clear-all"; font.pixelSize: 14; color: Theme.fgVariant }
+                    Symbol { icon: "clear-all"; font.pixelSize: 13; color: Theme.fgVariant }
                     BarText { text: "Clear all"; font.pixelSize: 10; font.bold: true; color: Theme.fgVariant }
                 }
             }
 
-            BarText {
+            Rectangle {
                 visible: NotificationManager.history.length === 0
                 Layout.fillWidth: true
-                Layout.topMargin: 8
-                Layout.bottomMargin: 8
-                horizontalAlignment: Text.AlignHCenter
-                text: "No notifications"
-                color: Theme.outline
+                implicitHeight: 96
+                radius: Theme.rNormal
+                color: Theme.surface
+                border.width: 1
+                border.color: Theme.outlineVariant
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Symbol {
+                        icon: "bell-off"
+                        font.pixelSize: 22
+                        color: Theme.outline
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    BarText {
+                        text: "No notifications"
+                        font.pixelSize: 12
+                        color: Theme.outline
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                }
             }
 
             ListView {
@@ -403,7 +432,6 @@ PanelWindow {
                 boundsBehavior: Flickable.StopAtBounds
                 model: win.groupedHistory
                 delegate: HistoryItem { now: win.now }
-            }
             }
         }
 
