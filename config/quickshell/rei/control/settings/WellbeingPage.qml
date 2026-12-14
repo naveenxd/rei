@@ -27,6 +27,12 @@ Page {
     readonly property real weekMax: Math.max(3600, ...week.map(d => d.total))
     readonly property real weekAvg: week.reduce((a, d) => a + d.total, 0) / Math.max(1, week.filter(d => d.total > 0).length)
     readonly property var apps: Object.entries(dayData.apps).map(([id, s]) => ({ id, s })).sort((a, b) => b.s - a.s)
+    // Rows shown: top 12 apps plus one Other row with the rest, so rows always sum to the total.
+    readonly property var rows: {
+        if (apps.length <= 12) return apps;
+        const rest = apps.slice(12).reduce((a, d) => a + d.s, 0);
+        return [...apps.slice(0, 12), { id: "", s: rest }];
+    }
 
     function fmt(s) {
         const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60);
@@ -106,12 +112,13 @@ Page {
         Layout.fillWidth: true
         SectionLabel { text: "Apps" }
         BarText {
-            visible: page.apps.length === 0
+            visible: page.rows.length === 0
             text: "No screen time recorded for this day yet."
             color: Theme.outline
         }
+        // Other (id "") has no icon; Icons.forApp("") is "", so the slot stays empty by design.
         Repeater {
-            model: page.apps.slice(0, 12)
+            model: page.rows
             RowLayout {
                 id: row
                 required property var modelData
@@ -126,7 +133,7 @@ Page {
                     spacing: 4
                     RowLayout {
                         Layout.fillWidth: true
-                        BarText { text: page.appName(row.modelData.id); Layout.fillWidth: true; elide: Text.ElideRight }
+                        BarText { text: row.modelData.id ? page.appName(row.modelData.id) : "Other"; Layout.fillWidth: true; elide: Text.ElideRight }
                         BarText { text: page.fmt(row.modelData.s); color: Theme.fgVariant }
                     }
                     Rectangle {

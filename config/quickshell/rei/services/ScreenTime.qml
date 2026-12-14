@@ -7,8 +7,10 @@ import qs
 
 // Screen time (digital wellbeing): seconds of active use per day and per app. Time counts while
 // the session is not idle (2 min without input; idle inhibitors such as video players keep it
-// counting) and goes to the focused app. Accounting happens on focus/idle changes and a 1-min
-// flush, so there is no fast timer. Kept for 30 days in ~/.local/share/rei/screentime.json.
+// counting) and goes to the focused app. Only focused-app time counts: desktop time with no
+// window focused adds nothing, so total always equals the sum of the app times. Accounting
+// happens on focus/idle changes and a 1-min flush, so there is no fast timer. Kept for 30 days
+// in ~/.local/share/rei/screentime.json.
 Singleton {
     id: root
     // { "YYYY-MM-DD": { total: s, apps: { appId: s } } }
@@ -23,14 +25,15 @@ Singleton {
 
     function key(d) { return Qt.formatDate(d, "yyyy-MM-dd"); }
 
-    // Credit the time since the last call to the app that was focused during it.
+    // Credit the time since the last call to the app that was focused during it. With no focused
+    // app nothing counts (total stays equal to the sum of app times), but `last` still resets.
     function account(forApp) {
         const now = Date.now(), dt = Math.min((now - last) / 1000, 120);
         last = now;
-        if (!Prefs.screenTime || !loaded || dt <= 0 || !root.wasActive) return;
+        if (!Prefs.screenTime || !loaded || dt <= 0 || !root.wasActive || !forApp) return;
         const k = key(new Date(now)), d = days[k] ?? { total: 0, apps: {} };
         d.total += dt;
-        if (forApp) d.apps[forApp] = (d.apps[forApp] ?? 0) + dt;
+        d.apps[forApp] = (d.apps[forApp] ?? 0) + dt;
         const next = Object.assign({}, days); // new object, so bindings update
         next[k] = d;
         days = next;

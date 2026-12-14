@@ -48,14 +48,19 @@ if ! $dry; then
     : > "$LOG"
 fi
 # task LABEL CMD...: long command (packages, builds): output to the log, a spinner, then a badge.
+# The spinner waits with `read -t` on a FIFO (bash builtin only). It does not run sleep, sed or tail
+# while pacman runs: a -Syu mid-glibc-upgrade can take those binaries away.
 task() {
     local label="$1"; shift
     if $dry; then printf '    %s[DRY]%s  %s  %s$ %s%s\n' "$blue" "$reset" "$label" "$dim" "$*" "$reset"; return 0; fi
     printf '\n==> %s\n$ %s\n' "$label" "$*" >> "$LOG"
     "$@" >> "$LOG" 2>&1 < /dev/null &
-    local pid=$! i=0 frames='|/-\'
+    local pid=$! i=0 frames="|/-\\" fifo=""
     if [ -t 1 ]; then
-        while kill -0 "$pid" 2>/dev/null; do printf '\r    [%s]    %s' "${frames:i++%4:1}" "$label"; sleep 0.1; done
+        # FIFO kept open read/write so reads time out instead of seeing EOF.
+        fifo="$(mktemp -u)"; mkfifo "$fifo"; exec 9<>"$fifo"
+        while kill -0 "$pid" 2>/dev/null; do printf '\r    [%s]    %s' "${frames:i++%4:1}" "$label"; read -r -t 0.15 <&9 || true; done
+        exec 9<&-; rm -f "$fifo"
         printf '\r\e[K'
     fi
     if wait "$pid"; then ok "$label"; else printf '    %s[FAIL]%s %s\n' "$red" "$reset" "$label"; return 1; fi
@@ -150,7 +155,7 @@ badge() { # badge VALUE
     esac
 }
 browser_label() { case "$opt_browser" in keep) echo "keep $browser" ;; none) echo none ;; firefox) echo "Firefox (repo)" ;; zen) echo "Zen Browser (AUR)" ;; esac; }
-menu() {
+menu_plain() {
     printf '\n%sSetup%s\n' "$bold" "$reset"
     printf '  1  %-46s %s\n' "Hyprland + Quickshell stack" "$(badge REQUIRED)"
     printf '  2  %-46s %s\n' "Web browser (Super+B)" "$(badge "$(browser_label)")"
@@ -159,35 +164,88 @@ menu() {
     printf '  5  %-46s %s\n' "Login screen (greetd + tuigreet)" "$(badge "$([ "$opt_dm" = keep ] && echo "KEEP $current_dm" || echo $opt_dm)")"
     printf '  6  %-46s %s\n' "fish as login shell" "$(badge "$([ "$opt_fish" = already ] && echo ALREADY || echo $opt_fish)")"
 }
-if $full && ! $yes && [ -t 0 ]; then
+change_row() { # change_row N: cycle row N. Used by the TUI (Space) and the plain menu (numbers).
+    case "$1" in
+        2) case "$opt_browser" in keep) warn "$browser is installed: nothing to choose" ;;
+               none) opt_browser=firefox ;; firefox) opt_browser=zen ;; zen) opt_browser=none ;; esac ;;
+        3) if $opt_ocr; then opt_ocr=false; else opt_ocr=true; fi ;;
+        4) if $opt_hw; then opt_hw=false; else opt_hw=true; fi ;;
+        5) case "$opt_dm" in keep) warn "$current_dm stays: pick the Hyprland session there" ;;
+               on) opt_dm=off ;; off) opt_dm=on ;; esac ;;
+        6) case "$opt_fish" in already) warn "fish is already your login shell" ;;
+               on) opt_fish=off ;; off) opt_fish=on ;; esac
+           [ "$opt_fish" = on ] && $other_de && warn "the login shell is shared with ${desktops% }" ;;
+        1) warn "required" ;;
+    esac
+}
+menu_tui() { # In-place menu on a real terminal: up/down or j/k moves, Space changes the row,
+             # Enter on [ Start Installation ] installs, q quits. Returns 0 = install, 1 = quit.
+    local sel=6 key tail drawn=0
+    trap 'printf "\e[?25h"' EXIT INT TERM
+    printf '\e[?25l' # hide cursor
     while true; do
-        menu
-        read -r -p "    Number to change, Enter to install, q to quit: " c
-        case "$c" in
-            "") break ;;
-            q|Q) exit 0 ;;
-            2) case "$opt_browser" in keep) warn "$browser is installed: nothing to choose" ;;
-                   none) opt_browser=firefox ;; firefox) opt_browser=zen ;; zen) opt_browser=none ;; esac ;;
-            3) if $opt_ocr; then opt_ocr=false; else opt_ocr=true; fi ;;
-            4) if $opt_hw; then opt_hw=false; else opt_hw=true; fi ;;
-            5) case "$opt_dm" in keep) warn "$current_dm stays: pick the Hyprland session there" ;;
-                   on) opt_dm=off ;; off) opt_dm=on ;; esac ;;
-            6) case "$opt_fish" in already) warn "fish is already your login shell" ;;
-                   on) opt_fish=off ;; off) opt_fish=on ;; esac
-               [ "$opt_fish" = on ] && $other_de && warn "the login shell is shared with ${desktops% }" ;;
-            1) warn "required" ;;
-            *) warn "unknown choice: $c" ;;
+        # Redraw in place: the menu is 9 lines; after the first draw move up 8, then reprint.
+        [ "$drawn" = 1 ] && printf '\e[8A\r' 2>/dev/null || true
+        drawn=1
+        printf '\n%sSetup%s  %sup/down or j/k, space = change, enter = start%s\n' "$bold" "$reset" "$dim" "$reset"
+        printf '    %s %-46s %s\n' "$([ "$sel" = 0 ] && echo '>' || echo ' ')" "Hyprland + Quickshell stack" "$(badge REQUIRED)"
+        printf '    %s %-46s %s\n' "$([ "$sel" = 1 ] && echo '>' || echo ' ')" "Web browser (Super+B)" "$(badge "$(browser_label)")"
+        printf '    %s %-46s %s\n' "$([ "$sel" = 2 ] && echo '>' || echo ' ')" "Text recognition, OCR (Super+Shift+X)" "$(badge $opt_ocr)"
+        printf '    %s %-46s %s\n' "$([ "$sel" = 3 ] && echo '>' || echo ' ')" "Bluetooth + power profiles services" "$(badge $opt_hw)"
+        printf '    %s %-46s %s\n' "$([ "$sel" = 4 ] && echo '>' || echo ' ')" "Login screen (greetd + tuigreet)" "$(badge "$([ "$opt_dm" = keep ] && echo "KEEP $current_dm" || echo $opt_dm)")"
+        printf '    %s %-46s %s\n' "$([ "$sel" = 5 ] && echo '>' || echo ' ')" "fish as login shell" "$(badge "$([ "$opt_fish" = already ] && echo ALREADY || echo $opt_fish)")"
+        printf '    %s [ Start Installation ]\n' "$([ "$sel" = 6 ] && echo '>' || echo ' ')"
+        printf '  q quits.'
+        read -rsn1 key || { printf '\e[?25h'; return 1; }
+        case "$key" in
+            q|Q) printf '\e[?25h'; return 1 ;;
+            j) sel=$(( sel < 6 ? sel + 1 : 6 )) ;;
+            k) sel=$(( sel > 0 ? sel - 1 : 0 )) ;;
+            ' ') [ "$sel" -lt 6 ] && change_row $((sel + 1)) >/dev/null 2>&1 ;;
+            $'\n'|$'\r') [ "$sel" = 6 ] && { printf '\e[?25h'; trap - EXIT INT TERM; return 0; }
+                         change_row $((sel + 1)) >/dev/null 2>&1; sel=6 ;;
+            $'\e')
+                read -rsn1 -t 0.05 tail || tail=""
+                if [ "$tail" = "[" ]; then
+                    read -rsn1 -t 0.05 key || key=""
+                    case "$key" in A) sel=$(( sel > 0 ? sel - 1 : 0 )) ;; B) sel=$(( sel < 6 ? sel + 1 : 6 )) ;; esac
+                fi ;;
         esac
     done
+}
+# TUI only on a real terminal. Piped stdin, --dry-run and --yes keep the plain menu / no menu.
+if $full && ! $yes && [ -t 0 ] && [ -t 1 ] && ! $dry; then
+    menu_tui || exit 0
 elif $full; then
-    menu
+    # Fallback numbered menu (piped stdin): numbers change rows, Enter installs, q quits.
+    if ! $yes && [ -t 0 ]; then
+        while true; do
+            menu_plain
+            read -r -p "    Number to change, Enter to install, q to quit: " c || break
+            case "$c" in
+                "") break ;;
+                q|Q) exit 0 ;;
+                [1-6]) change_row "$c" ;;
+                *) warn "unknown choice: $c" ;;
+            esac
+        done
+    else
+        menu_plain
+    fi
 fi
 
 if $full; then
     $dry || sudo -v || die "sudo failed"
-    # Keep sudo alive during long AUR builds.
+    # The sudo keep-alive below runs sleep: a pacman -Syu mid-glibc-upgrade can take it away. It runs in
+    # its own subshell and already ignores errors, so that is safe; the spinner in task() never does.
     if ! $dry; then (while true; do sudo -n true; sleep 50; kill -0 "$$" 2>/dev/null || exit; done) 2>/dev/null & fi
     [ "$LOG" != /dev/null ] && info "Build output: $LOG"
+    # A crashed pacman leaves db.lck behind and blocks every later run. Remove it only when no
+    # pacman process runs: if one does, the lock is live and removing it would corrupt the database.
+    if [ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null 2>&1; then
+        if $dry; then info "stale pacman lock would be removed: /var/lib/pacman/db.lck"
+        else warn "stale pacman lock found and removed: /var/lib/pacman/db.lck"; run sudo rm -f /var/lib/pacman/db.lck; fi
+    fi
 fi
 
 # --------------------------------------------------------------------------- packages
