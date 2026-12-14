@@ -40,7 +40,7 @@ PanelWindow {
     readonly property var wifiNet: wifiDev?.networks.values.find(n => n.connected) ?? null
     readonly property var bt: Bluetooth.defaultAdapter
     property bool nightLight: false
-    property string vpn: "none" // "<backend> on|off" from scripts/vpn.sh
+    property string vpn: "" // "<backend> on|off", "none" when neither backend is installed; empty until checked
     readonly property bool vpnOn: vpn.endsWith(" on")
 
     property string view: "" // "", "wifi", "bt": detail views replace the main page
@@ -90,7 +90,7 @@ PanelWindow {
         id: vpnProc
         running: true
         command: [Quickshell.shellDir + "/scripts/vpn.sh", "status"]
-        stdout: StdioCollector { onStreamFinished: win.vpn = text.trim() || win.vpn }
+        stdout: StdioCollector { onStreamFinished: win.vpn = text.trim() || "none" }
     }
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
@@ -189,6 +189,9 @@ PanelWindow {
                     onClicked: if (win.bt) win.bt.enabled = !win.bt.enabled
                 }
                 Tile {
+                    // No warp-cli/tailscale installed: no working control, so hide the tile
+                    // (the empty state shows it until the status check answers, then it settles).
+                    visible: win.vpn !== "none"
                     icon: win.vpn.startsWith("warp") ? "brand-cloudflare" : "shield-lock"
                     label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
                     active: win.vpnOn

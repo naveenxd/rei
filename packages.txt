@@ -11,6 +11,8 @@ fd
 wl-clipboard
 grim
 slurp
+# Screenshot Annotate (screenshot toast): satty edits the PNG in place
+satty
 awww
 matugen
 pipewire
