@@ -56,7 +56,7 @@ apply() {
     printf '[Icon Theme]\nInherits=%s\n' "$cursor" > "$HOME/.icons/default/index.theme"
 
     # The shell: restart only if its icon variant changed.
-    if [ "$(get shell-icons "")" != "$icons" ]; then
+    if [ -z "${REI_NO_RESTART:-}" ] && [ "$(get shell-icons "")" != "$icons" ]; then
         printf '%s\n' "$icons" > "$cache/shell-icons"
         pgrep -u "$USER" -f '^qs -c rei( -n)?$' >/dev/null && setsid -f "$here/shell.sh" --restart >/dev/null 2>&1
     fi

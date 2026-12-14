@@ -85,9 +85,10 @@ if $dry; then
     exit 0
 fi
 
+export GIT_TERMINAL_PROMPT=0
 printf '[1/4] Pulling latest changes...\n'
 before="$(git rev-parse HEAD)"
-git pull --ff-only
+timeout 30 git pull --ff-only
 after="$(git rev-parse HEAD)"
 if [ "$after" = "$before" ]; then
     printf 'rei is up to date (%s).\n' "$(git rev-parse --short HEAD)"
@@ -96,7 +97,11 @@ else
 fi
 
 printf '\n[2/4] Verifying config links and theme cache...\n'
-./install.sh --links-only --yes </dev/null
+if $no_restart; then
+    REI_NO_RESTART=1 ./install.sh --links-only --yes </dev/null
+else
+    ./install.sh --links-only --yes </dev/null
+fi
 
 printf '\n[3/4] Checking packages...\n'
 # Recompute after pull in case packages.txt or packages-aur.txt changed.
@@ -115,9 +120,9 @@ if [ -n "$official_missing" ]; then
         install_it=true
     elif [ -t 0 ]; then
         drain_stdin
-        if read -r -p "Install missing official packages ($official_list)? [y/N] " reply </dev/tty 2>/dev/null; then
+        if read -r -p "Install missing official packages ($official_list)? [Y/n] " reply </dev/tty 2>/dev/null; then
             case "${reply,,}" in
-                y|yes) install_it=true ;;
+                ""|y|yes) install_it=true ;;
             esac
         fi
     else
@@ -130,14 +135,42 @@ if [ -n "$official_missing" ]; then
         sudo pacman -S --needed "${official_arr[@]}"
         printf 'Installed missing official packages.\n'
     else
-        printf 'Run manually to install: sudo pacman -S --needed %s\n' "$official_list"
+        printf 'Skipped. Run manually to install: sudo pacman -S --needed %s\n' "$official_list"
     fi
 else
     printf 'All official packages in packages.txt are installed.\n'
 fi
 
 if [ -n "$aur_missing" ]; then
-    printf '[WARN] Missing AUR packages (install with ./install.sh or your AUR helper): %s\n' "$aur_list"
+    mapfile -t aur_arr <<<"$aur_missing"
+    aur_helper="$(command -v paru || command -v yay || true)"
+    printf 'Missing AUR packages (%d): %s\n' "${#aur_arr[@]}" "$aur_list"
+    if [ -n "$aur_helper" ]; then
+        install_aur=false
+        if $yes; then
+            install_aur=true
+        elif [ -t 0 ]; then
+            drain_stdin
+            if read -r -p "Install missing AUR packages with ${aur_helper##*/} ($aur_list)? [Y/n] " reply </dev/tty 2>/dev/null; then
+                case "${reply,,}" in
+                    ""|y|yes) install_aur=true ;;
+                esac
+            fi
+        else
+            printf 'Non-interactive session: skipping AUR install.\n'
+        fi
+
+        if $install_aur; then
+            pacman_preflight
+            drain_stdin
+            "$aur_helper" -S --needed "${aur_arr[@]}"
+            printf 'Installed missing AUR packages.\n'
+        else
+            printf 'Skipped. Run manually: %s -S --needed %s\n' "${aur_helper##*/}" "$aur_list"
+        fi
+    else
+        printf '[WARN] No AUR helper (yay/paru) found. Install %s manually or run ./install.sh.\n' "$aur_list"
+    fi
 else
     printf 'All AUR packages in packages-aur.txt are installed.\n'
 fi

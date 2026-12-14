@@ -1,20 +1,34 @@
 import QtQuick
+import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import qs
 import qs.bar
 import qs.control
 import qs.services
 
-// Arch Update Manager: selectable sources (rei, Pacman, AUR, Flatpak), package diff tables,
-// live pkexec/update output, system health checks, and non-Arch fallback notes.
+// Arch Update Manager: flat children of Page (never nested ColumnLayouts) so every Card and
+// RowLayout fills page.width - 12 cleanly. Clicking a source opens its dedicated sub-page.
 Page {
     id: page
     title: ""
     spacing: 12
     Component.onCompleted: { Updates.checkIfStale(); Updates.checkRei(); }
 
+    property string subPage: "" // "" = overview | "rei" | "system" | "aur" | "flatpak"
     readonly property var r: Updates.results
     readonly property var restart: /^(linux(-lts|-zen|-hardened|-rt.*|-cachyos.*)?|linux-firmware.*|systemd|glibc|mesa|nvidia.*|intel-ucode|amd-ucode|hyprland|aquamarine|quickshell.*)$/
+
+    readonly property var sourceMeta: ({
+        rei:     { icon: "git-branch", name: "rei",     packages: false, note: Updates.reiHead ? "Dotfiles & shell  ·  At " + Updates.reiHead : "Dotfiles and Quickshell desktop" },
+        system:  { icon: "download",   name: "Pacman",  packages: true,  note: "Official Arch repositories" },
+        aur:     { icon: "terminal-2", name: "AUR",     packages: true,  note: (Updates.aurHelper ? Updates.aurHelper + "  ·  " : "") + "Community packages (review PKGBUILDs in terminal)" },
+        flatpak: { icon: "database",   name: "Flatpak", packages: true,  note: "Sandboxed desktop applications" }
+    })
+
+    readonly property var detailMeta: page.sourceMeta[page.subPage] ?? page.sourceMeta.system
+    readonly property var detailRes: page.r[page.subPage]
+    readonly property int detailCount: detailRes?.n ?? 0
+    readonly property int detailSelCount: detailMeta.packages ? Updates.selectedPkgCount(page.subPage) : detailCount
 
     function rebootHits(items) {
         if (!items) return 0;
@@ -53,75 +67,66 @@ Page {
         MouseArea { id: pillArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.clicked() }
     }
 
-    // Selectable source row with expandable package table or commit list.
-    component Source: ColumnLayout {
+    // Overview source row: clicking opens the source's dedicated sub-page.
+    component SourceRow: ColumnLayout {
         id: src
         property string key
-        property string icon
-        property string name
-        property string note
-        property bool packages: true
         property bool last: false
+        readonly property var meta: page.sourceMeta[key]
         readonly property var res: page.r[key]
         readonly property int n: res?.n ?? 0
-        readonly property int selCount: packages ? Updates.selectedPkgCount(key) : (Updates.isSelected(key) ? n : 0)
+        readonly property int itemCount: (res?.items ?? []).length
+        readonly property int selCount: meta.packages ? Updates.selectedPkgCount(key) : (Updates.isSelected(key) ? n : 0)
         readonly property bool isRunning: Updates.step === key
         readonly property string stepState: Updates.stepStatus[key] ?? ""
-        property bool open: false
         visible: res !== undefined || (Updates.checking && key !== "rei")
         Layout.fillWidth: true
         spacing: 0
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 56
+            implicitHeight: 58
             radius: Theme.rSmall
-            color: rowArea.containsMouse && src.n > 0 ? Theme.surface : "transparent"
+            color: rowArea.containsMouse ? Theme.surface : "transparent"
+
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                 spacing: 12
 
-                // Checkbox when updates exist; spinner/status badge during or after run.
-                Item {
-                    implicitWidth: 20
-                    implicitHeight: 20
-                    Rectangle {
-                        visible: src.stepState === "" && src.n > 0
-                        anchors.fill: parent
-                        radius: 6
-                        color: Updates.isSelected(src.key) ? Theme.primary : "transparent"
-                        border.width: Updates.isSelected(src.key) ? 0 : 1.5
-                        border.color: Theme.outline
-                        opacity: Updates.applying ? 0.5 : 1
-                        Symbol { anchors.centerIn: parent; visible: Updates.isSelected(src.key); icon: "check"; font.pixelSize: 14; color: Theme.fgOnPrimary }
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            enabled: !Updates.applying
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Updates.toggle(src.key)
-                        }
-                    }
+                Rectangle {
+                    implicitWidth: 34
+                    implicitHeight: 34
+                    radius: 17
+                    color: src.n > 0 ? Theme.primaryContainer : Theme.surface
+                    border.width: src.n > 0 ? 0 : 1
+                    border.color: Theme.outlineVariant
                     Symbol {
-                        visible: src.stepState !== "" || src.n <= 0
                         anchors.centerIn: parent
                         icon: src.stepState === "ok" ? "check"
                             : src.stepState === "failed" ? "x"
                             : src.stepState === "running" ? "refresh"
-                            : src.icon
-                        font.pixelSize: 18
-                        color: src.stepState === "ok" ? Theme.primary
-                            : src.stepState === "failed" ? Theme.error
-                            : src.n < 0 ? Theme.error : Theme.fgVariant
+                            : src.meta.icon
+                        font.pixelSize: 17
+                        color: src.stepState === "failed" || src.n < 0 ? Theme.error
+                            : src.n > 0 ? Theme.fgOnPrimaryContainer : Theme.fgVariant
                         RotationAnimation on rotation { running: src.stepState === "running"; from: 0; to: 360; duration: 1200; loops: Animation.Infinite }
                     }
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 1
-                    BarText { text: src.name; font.pixelSize: 13; font.bold: true }
-                    BarText { Layout.fillWidth: true; text: src.note; font.pixelSize: 11; color: Theme.fgVariant; elide: Text.ElideRight }
+                    BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: src.meta.name; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight }
+                    BarText {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: src.meta.note + (src.key === "system" && page.rebootHits(src.res?.items) > 0
+                            ? "  ·  " + page.rebootHits(src.res?.items) + " require reboot ↻" : "")
+                        font.pixelSize: 11
+                        color: Theme.fgVariant
+                        elide: Text.ElideRight
+                    }
                 }
 
                 Rectangle {
@@ -138,146 +143,34 @@ Page {
                             : !src.res ? "Checking…"
                             : src.n < 0 ? "Check failed"
                             : src.n === 0 ? "Up to date"
-                            : (src.packages && src.selCount !== src.n ? src.selCount + "/" : "") + src.n + (src.packages ? " update" + (src.n > 1 ? "s" : "") : " commit" + (src.n > 1 ? "s" : ""))
+                            : (src.meta.packages && src.itemCount > 0 && src.selCount !== src.itemCount ? src.selCount + "/" : "")
+                                + src.n + (src.meta.packages ? " update" + (src.n > 1 ? "s" : "") : " commit" + (src.n > 1 ? "s" : ""))
                         font.pixelSize: 10
                         font.bold: true
                         color: src.n < 0 ? Theme.error : src.n > 0 ? Theme.fgOnPrimaryContainer : Theme.fgVariant
                     }
                 }
 
-                Symbol {
-                    icon: "chevron-right"
-                    rotation: src.open ? 90 : 0
-                    opacity: src.n > 0 ? 1 : 0.25
-                    color: Theme.fgVariant
-                    Behavior on rotation { NumberAnimation { duration: Theme.anim } }
-                }
+                Symbol { icon: "chevron-right"; color: Theme.fgVariant }
             }
+
             MouseArea {
                 id: rowArea
                 anchors.fill: parent
-                enabled: src.n > 0
                 hoverEnabled: true
-                cursorShape: src.n > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onClicked: src.open = !src.open
-            }
-        }
-
-        // Expanded package diff table (with per-package checkboxes) or commit list.
-        ColumnLayout {
-            visible: src.open && src.n > 0
-            Layout.fillWidth: true
-            Layout.leftMargin: 36
-            Layout.rightMargin: 12
-            Layout.topMargin: 2
-            Layout.bottomMargin: 10
-            spacing: 6
-
-            RowLayout {
-                visible: src.packages
-                Layout.fillWidth: true
-                spacing: 10
-                BarText { Layout.preferredWidth: 16; text: "" }
-                BarText { Layout.fillWidth: true; text: "Package"; font.pixelSize: 10; font.bold: true; color: Theme.outline }
-                BarText { Layout.preferredWidth: 110; text: "Installed"; font.pixelSize: 10; font.bold: true; color: Theme.outline; elide: Text.ElideRight }
-                BarText { Layout.preferredWidth: 120; text: "Available"; font.pixelSize: 10; font.bold: true; color: Theme.outline; elide: Text.ElideRight }
-            }
-
-            Repeater {
-                model: src.open && src.packages ? (src.res?.items ?? []) : []
-                Rectangle {
-                    id: pkgRow
-                    required property string modelData
-                    readonly property var parts: modelData.match(/^(\S+)\s+(\S+)\s+->\s+(\S+)/) ?? [modelData, modelData, "", ""]
-                    readonly property string pkg: parts[1]
-                    readonly property string oldVer: parts[2]
-                    readonly property string newVer: parts[3]
-                    readonly property bool needsReboot: page.restart.test(pkg)
-                    readonly property bool checked: Updates.isPkgSelected(src.key, pkg)
-
-                    Layout.fillWidth: true
-                    implicitHeight: 28
-                    radius: 6
-                    color: pkgHover.hovered ? Theme.surface : "transparent"
-                    HoverHandler { id: pkgHover }
-
-                    RowLayout {
-                        anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
-                        spacing: 10
-
-                        Rectangle {
-                            implicitWidth: 16
-                            implicitHeight: 16
-                            radius: 4
-                            color: pkgRow.checked ? Theme.primary : "transparent"
-                            border.width: pkgRow.checked ? 0 : 1.5
-                            border.color: Theme.outline
-                            opacity: Updates.applying ? 0.5 : 1
-                            Symbol {
-                                anchors.centerIn: parent
-                                visible: pkgRow.checked
-                                icon: "check"
-                                font.pixelSize: 12
-                                color: Theme.fgOnPrimary
-                            }
-                        }
-
-                        BarText {
-                            Layout.fillWidth: true
-                            text: pkgRow.pkg + (pkgRow.needsReboot ? "  ↻" : "")
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            font.pixelSize: 11
-                            font.bold: pkgRow.checked
-                            color: !pkgRow.checked ? Theme.outline : pkgRow.needsReboot ? Theme.tertiary : Theme.fg
-                        }
-                        BarText {
-                            Layout.preferredWidth: 110
-                            text: pkgRow.oldVer
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            font.pixelSize: 11
-                            color: Theme.outline
-                        }
-                        BarText {
-                            Layout.preferredWidth: 120
-                            text: pkgRow.newVer ? "→ " + pkgRow.newVer : ""
-                            textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            font.pixelSize: 11
-                            color: pkgRow.checked ? Theme.fg : Theme.outline
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: !Updates.applying
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: Updates.togglePkg(src.key, pkgRow.pkg)
-                    }
-                }
-            }
-
-            Repeater {
-                model: src.open && !src.packages ? (src.res?.items ?? []).slice(0, 12) : []
-                BarText {
-                    required property string modelData
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 8
-                    text: "•  " + modelData
-                    textFormat: Text.PlainText
-                    font.pixelSize: 11
-                    color: Theme.fgVariant
-                    elide: Text.ElideRight
-                }
+                cursorShape: Qt.PointingHandCursor
+                onClicked: page.subPage = src.key
             }
         }
 
         Rectangle { visible: !src.last; Layout.fillWidth: true; Layout.leftMargin: 12; Layout.rightMargin: 12; implicitHeight: 1; color: Theme.outlineVariant }
     }
 
-    // --- Title row with rei status pill & Check now ---
+    // =========================================================================
+    // OVERVIEW (subPage === "")
+    // =========================================================================
     RowLayout {
+        visible: page.subPage === ""
         Layout.fillWidth: true
         spacing: 10
         Rectangle {
@@ -291,25 +184,11 @@ Page {
             MouseArea { id: backArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.settingsTab = 0 }
         }
         BarText { Layout.fillWidth: true; text: "Updates"; font.pixelSize: 18; font.bold: true }
-        Pill {
-            visible: page.r.rei !== undefined || Updates.checkingRei
-            label: Updates.step === "rei" ? "rei · Updating…"
-                : Updates.checkingRei || !page.r.rei ? "rei · Checking…"
-                : Updates.reiCount > 0 ? "rei · " + Updates.reiCount + " update" + (Updates.reiCount > 1 ? "s" : "")
-                : (page.r.rei?.n ?? 0) < 0 ? "rei · Check failed"
-                : "rei · Up to date"
-            accent: Updates.reiCount > 0
-            onClicked: {
-                if (Updates.reiCount > 0 && !Updates.applying) Updates.updateRei();
-                else Updates.checkRei();
-            }
-        }
         Pill { visible: !Updates.checking; label: "Check now"; onClicked: Updates.check() }
     }
 
-    // --- Non-Arch notice ---
     Card {
-        visible: Updates.checkedAt !== null && (!Updates.isArch || !Updates.hasCheckupdates)
+        visible: page.subPage === "" && Updates.checkedAt !== null && (!Updates.isArch || !Updates.hasCheckupdates)
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
@@ -326,8 +205,8 @@ Page {
         }
     }
 
-    // --- Summary & Batch Action Card ---
     Card {
+        visible: page.subPage === ""
         RowLayout {
             Layout.fillWidth: true
             spacing: 14
@@ -348,15 +227,20 @@ Page {
             }
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 2
                 BarText {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     readonly property var names: ({ system: "Pacman", aur: "AUR", flatpak: "Flatpak", rei: "rei" })
                     text: Updates.applying ? "Updating " + (names[Updates.step] ?? "") + "…" : Updates.headline
                     font.pixelSize: 16
                     font.bold: true
+                    elide: Text.ElideRight
                 }
                 BarText {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: Updates.applying ? "Authentication is requested via polkit when needed. Leaving this page does not stop it."
                         : Updates.checking ? "Querying repositories, AUR, and remotes…"
                         : Updates.checkedAt ? "Checked at " + Qt.formatTime(Updates.checkedAt, "HH:mm")
@@ -369,57 +253,192 @@ Page {
             }
             Pill {
                 visible: Updates.total > 0 && !Updates.applying
-                label: Updates.chosen.length > 0 ? "Select none" : "Select all"
-                onClicked: Updates.selectAll(Updates.chosen.length === 0)
-            }
-            Pill {
-                visible: Updates.total > 0 && !Updates.applying
                 label: "In terminal"
                 onClicked: Updates.run(Updates.systemCount > 0 ? "system" : "rei")
             }
             Pill {
                 visible: Updates.total > 0 || Updates.applying
-                label: Updates.applying ? "Updating…" : "Update selected (" + Updates.chosen.length + ")"
-                strong: Updates.chosen.length > 0 && !Updates.applying
+                label: Updates.applying ? "Updating…" : "Update all (" + Updates.total + ")"
+                strong: Updates.total > 0 && !Updates.applying
                 opacity: strong || Updates.applying ? 1 : 0.5
-                onClicked: Updates.apply()
+                onClicked: { Updates.selectAll(true); Updates.apply(); }
             }
         }
     }
 
-    // --- Selectable Sources ---
-    BarText { Layout.topMargin: 4; text: "Sources"; font.bold: true; font.pixelSize: 13 }
+    BarText { visible: page.subPage === ""; Layout.topMargin: 4; text: "Sources"; font.bold: true; font.pixelSize: 13 }
     Card {
+        visible: page.subPage === ""
         spacing: 0
-        Source {
-            key: "rei"
-            icon: "git-branch"
-            name: "rei"
-            note: Updates.reiHead ? "Dotfiles & shell  ·  At " + Updates.reiHead : "Dotfiles and Quickshell desktop"
-            packages: false
+        SourceRow { key: "rei" }
+        SourceRow { key: "system" }
+        SourceRow { key: "aur" }
+        SourceRow { key: "flatpak"; last: true }
+    }
+
+    // =========================================================================
+    // SUB-PAGE (subPage !== "")
+    // =========================================================================
+    RowLayout {
+        visible: page.subPage !== ""
+        Layout.fillWidth: true
+        spacing: 10
+        Rectangle {
+            implicitWidth: 34
+            implicitHeight: 34
+            radius: 17
+            color: subBackArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+            border.width: 1
+            border.color: Theme.outlineVariant
+            Symbol { anchors.centerIn: parent; icon: "chevron-right"; rotation: 180; font.pixelSize: 18; color: Theme.fgVariant }
+            MouseArea { id: subBackArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.subPage = "" }
         }
-        Source {
-            key: "system"
-            icon: "download"
-            name: "Pacman"
-            note: "Official Arch repositories" + (page.rebootHits(page.r.system?.items) > 0 ? "  ·  " + page.rebootHits(page.r.system?.items) + " require reboot ↻" : "")
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            spacing: 0
+            BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: page.detailMeta.name; font.pixelSize: 18; font.bold: true; elide: Text.ElideRight }
+            BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: page.detailMeta.note; font.pixelSize: 11; color: Theme.fgVariant; elide: Text.ElideRight }
         }
-        Source {
-            key: "aur"
-            icon: "terminal-2"
-            name: "AUR"
-            note: (Updates.aurHelper ? Updates.aurHelper + "  ·  " : "") + "Community packages (review PKGBUILDs in terminal)"
+        Pill {
+            visible: page.detailMeta.packages && page.detailCount > 0 && !Updates.applying
+            label: page.detailSelCount === page.detailCount ? "Select none" : "Select all"
+            onClicked: Updates.toggle(page.subPage)
         }
-        Source {
-            key: "flatpak"
-            icon: "database"
-            name: "Flatpak"
-            note: "Sandboxed desktop applications"
-            last: true
+        Pill {
+            visible: page.detailCount > 0 && !Updates.applying
+            label: "In terminal"
+            onClicked: Updates.run(page.subPage === "rei" ? "rei" : "system")
+        }
+        Pill {
+            visible: page.detailCount > 0 || Updates.step === page.subPage
+            label: Updates.step === page.subPage ? "Updating…"
+                : page.detailMeta.packages ? "Update (" + page.detailSelCount + ")" : "Update rei"
+            strong: page.detailSelCount > 0 && !Updates.applying
+            opacity: strong || Updates.applying ? 1 : 0.5
+            onClicked: {
+                if (page.detailSelCount > 0 && !Updates.applying) Updates.apply([page.subPage]);
+            }
         }
     }
 
-    // --- Live output of the last update ---
+    Card {
+        visible: page.subPage !== ""
+        spacing: 6
+
+        BarText {
+            visible: page.detailCount === 0
+            text: !page.detailRes ? "Checking…" : "Everything in " + page.detailMeta.name + " is up to date."
+            color: Theme.fgVariant
+        }
+        BarText {
+            visible: page.detailCount < 0
+            text: "Could not check " + page.detailMeta.name + " updates."
+            color: Theme.error
+        }
+
+        RowLayout {
+            visible: page.detailMeta.packages && page.detailCount > 0
+            Layout.fillWidth: true
+            spacing: 10
+            BarText { Layout.preferredWidth: 18; text: "" }
+            BarText { Layout.fillWidth: true; text: "Package"; font.pixelSize: 10; font.bold: true; color: Theme.outline }
+            BarText { Layout.preferredWidth: 120; text: "Installed"; font.pixelSize: 10; font.bold: true; color: Theme.outline; elide: Text.ElideRight }
+            BarText { Layout.preferredWidth: 130; text: "Available"; font.pixelSize: 10; font.bold: true; color: Theme.outline; elide: Text.ElideRight }
+        }
+
+        Repeater {
+            model: page.subPage !== "" && page.detailMeta.packages && page.detailCount > 0 ? (page.detailRes?.items ?? []) : []
+            Rectangle {
+                id: pkgRow
+                required property string modelData
+                readonly property var parts: modelData.match(/^(\S+)\s+(\S+)\s+->\s+(\S+)/) ?? [modelData, modelData, "", ""]
+                readonly property string pkg: parts[1]
+                readonly property string oldVer: parts[2]
+                readonly property string newVer: parts[3]
+                readonly property bool needsReboot: page.restart.test(pkg)
+                readonly property bool checked: Updates.isPkgSelected(page.subPage, pkg)
+
+                Layout.fillWidth: true
+                implicitHeight: 32
+                radius: 8
+                color: pkgHover.hovered ? Theme.surface : "transparent"
+                HoverHandler { id: pkgHover }
+
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                    spacing: 10
+
+                    Rectangle {
+                        implicitWidth: 18
+                        implicitHeight: 18
+                        radius: 5
+                        color: pkgRow.checked ? Theme.primary : "transparent"
+                        border.width: pkgRow.checked ? 0 : 1.5
+                        border.color: Theme.outline
+                        opacity: Updates.applying ? 0.5 : 1
+                        Symbol {
+                            anchors.centerIn: parent
+                            visible: pkgRow.checked
+                            icon: "check"
+                            font.pixelSize: 13
+                            color: Theme.fgOnPrimary
+                        }
+                    }
+
+                    BarText {
+                        Layout.fillWidth: true
+                        text: pkgRow.pkg + (pkgRow.needsReboot ? "  ↻" : "")
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.pixelSize: 12
+                        font.bold: pkgRow.checked
+                        color: !pkgRow.checked ? Theme.outline : pkgRow.needsReboot ? Theme.tertiary : Theme.fg
+                    }
+                    BarText {
+                        Layout.preferredWidth: 120
+                        text: pkgRow.oldVer
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.pixelSize: 11
+                        color: Theme.outline
+                    }
+                    BarText {
+                        Layout.preferredWidth: 130
+                        text: pkgRow.newVer ? "→ " + pkgRow.newVer : ""
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.pixelSize: 11
+                        color: pkgRow.checked ? Theme.fg : Theme.outline
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: !Updates.applying
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Updates.togglePkg(page.subPage, pkgRow.pkg)
+                }
+            }
+        }
+
+        Repeater {
+            model: page.subPage !== "" && !page.detailMeta.packages && page.detailCount > 0 ? (page.detailRes?.items ?? []) : []
+            BarText {
+                required property string modelData
+                Layout.fillWidth: true
+                text: "•  " + modelData
+                textFormat: Text.PlainText
+                font.pixelSize: 12
+                color: Theme.fg
+                elide: Text.ElideRight
+            }
+        }
+    }
+
+    // =========================================================================
+    // SHARED: Update log, System health, Auto-check
+    // =========================================================================
     Card {
         visible: Updates.applying || Updates.log.length > 0
         spacing: 10
@@ -429,12 +448,20 @@ Page {
             BarText { text: "Update log"; font.bold: true; font.pixelSize: 13 }
             BarText {
                 Layout.fillWidth: true
-                text: Updates.applying ? "Running…" : Updates.applyExit === 0 ? "Finished successfully" : Updates.applyExit === 2 ? "Not started (lock busy)" : Updates.applyExit > 0 ? "Failed — retry in terminal for interactive prompts" : ""
+                text: Updates.applying ? "Running…"
+                    : Updates.applyExit === 0 ? "Finished successfully"
+                    : Updates.applyExit === 2 ? "Not started (lock busy)"
+                    : Updates.applyExit > 0 ? "Failed — retry in terminal for interactive prompts" : ""
                 font.pixelSize: 11
                 color: Updates.applyExit > 0 && !Updates.applying ? Theme.error : Theme.fgVariant
                 elide: Text.ElideRight
             }
-            Pill { visible: Updates.applyExit > 0 && !Updates.applying; label: "In terminal"; implicitHeight: 24; onClicked: Updates.run(Updates.systemCount > 0 ? "system" : "rei") }
+            Pill {
+                visible: Updates.applyExit > 0 && !Updates.applying
+                label: "In terminal"
+                implicitHeight: 24
+                onClicked: Updates.run(page.subPage === "rei" ? "rei" : Updates.systemCount > 0 ? "system" : "rei")
+            }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -451,6 +478,16 @@ Page {
                 model: Updates.log
                 boundsBehavior: Flickable.StopAtBounds
                 onCountChanged: positionViewAtEnd()
+                QQC.ScrollBar.vertical: QQC.ScrollBar {
+                    policy: logView.contentHeight > logView.height ? QQC.ScrollBar.AsNeeded : QQC.ScrollBar.AlwaysOff
+                    width: 6
+                    contentItem: Rectangle {
+                        implicitWidth: 4
+                        radius: 2
+                        color: parent.pressed ? Theme.primary : parent.hovered ? Theme.fgVariant : Theme.surfaceAlt
+                    }
+                    background: Item {}
+                }
                 delegate: BarText {
                     required property string modelData
                     width: logView.width
@@ -467,9 +504,9 @@ Page {
         }
     }
 
-    // --- Health ---
-    BarText { Layout.topMargin: 4; text: "System health"; font.bold: true; font.pixelSize: 13 }
+    BarText { visible: page.subPage === ""; Layout.topMargin: 4; text: "System health"; font.bold: true; font.pixelSize: 13 }
     Card {
+        visible: page.subPage === ""
         spacing: 0
         Repeater {
             model: [
@@ -536,18 +573,23 @@ Page {
         }
     }
 
-    // --- Settings ---
     Card {
+        visible: page.subPage === ""
         RowLayout {
             Layout.fillWidth: true
             spacing: 12
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 1
-                BarText { text: "Check automatically"; font.pixelSize: 12; font.bold: true }
-                BarText { text: "Check when Settings opens (every 6h) and notify when updates are available."; font.pixelSize: 11; color: Theme.fgVariant }
+                BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: "Check automatically"; font.pixelSize: 12; font.bold: true }
+                BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: "Check when Settings opens (every 6h) and notify when updates are available."; font.pixelSize: 11; color: Theme.fgVariant; wrapMode: Text.Wrap }
             }
-            Switch { checked: Prefs.autoUpdates; onToggled: Prefs.autoUpdates = !checked }
+            Switch {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                checked: Prefs.autoUpdates
+                onToggled: Prefs.autoUpdates = !checked
+            }
         }
     }
 }

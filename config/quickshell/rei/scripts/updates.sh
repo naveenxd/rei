@@ -14,7 +14,7 @@ helper="$(command -v yay || command -v paru)"
 export GIT_TERMINAL_PROMPT=0
 row() { printf '%s\t%s\t%s\n' "$1" "$2" "${3:-}"; }
 count() { grep -c . <<<"$1"; } # non-empty lines
-list() { row "$1" "$(count "$2")" "$(grep . <<<"$2" | head -n 200 | tr '\t' ' ' | paste -sd$'\x1f')"; }
+list() { row "$1" "$(count "$2")" "$(grep . <<<"$2" | head -n 2000 | tr '\t' ' ' | paste -sd$'\x1f')"; }
 
 check_rei() {
     local out

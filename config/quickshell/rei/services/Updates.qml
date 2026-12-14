@@ -140,8 +140,9 @@ Singleton {
     property string step: ""      // key being updated
     property int applyExit: -1    // exit status of the last run; -1 = none yet
     readonly property bool applying: applyProc.running
-    function apply() {
-        if (applyProc.running || proc.running || !chosen.length) return;
+    function apply(sources) {
+        const targets = sources && sources.length ? sources : chosen;
+        if (applyProc.running || proc.running || !targets.length) return;
         log = [];
         stepStatus = {};
         applyExit = -1;
@@ -151,7 +152,7 @@ Singleton {
             "REI_IGNORE_AUR=" + ignoredList("aur"),
             "REI_FLATPAK_APPS=" + selectedFlatpakList().join(" "),
             script, "apply"
-        ].concat(chosen);
+        ].concat(targets);
         applyProc.running = true;
     }
 
