@@ -76,11 +76,12 @@ Rectangle {
             delegate: Item {
                 required property var modelData
                 readonly property bool isMain: modelData.icon === ""
+                readonly property bool canAct: !!modelData.ok()
                 implicitWidth: isMain ? 44 : 30
                 implicitHeight: isMain ? 44 : 30
 
                 Rectangle {
-                    visible: isMain && parent.modelData.ok()
+                    visible: isMain && parent.canAct
                     anchors.centerIn: parent
                     width: mainHover.containsMouse || card.player?.isPlaying ? 40 : 34
                     height: width
@@ -95,14 +96,14 @@ Rectangle {
                     fill: true
                     font.pixelSize: isMain ? 24 : 22
                     color: isMain && (mainHover.containsMouse || card.player?.isPlaying) ? Theme.fgOnPrimary : Theme.fg
-                    opacity: modelData.ok() ? 1 : 0.35
+                    opacity: canAct ? 1 : 0.35
                 }
                 MouseArea {
                     id: mainHover
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: modelData.ok() ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: if (modelData.ok()) modelData.act()
+                    cursorShape: canAct ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: if (canAct) modelData.act()
                 }
             }
         }

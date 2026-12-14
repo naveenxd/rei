@@ -50,7 +50,8 @@ Item {
         anchors.fill: parent
         // Taller grab zone than the 6px track, so a miss by a few pixels still drags. No
         // horizontal margin: mouse.x must map to the track width in emitAt().
-        anchors.verticalMargin: -6
+        anchors.topMargin: -6
+        anchors.bottomMargin: -6
         preventStealing: true
         cursorShape: Qt.PointingHandCursor
         onPressed: mouse => s.emitAt(mouse.x)
