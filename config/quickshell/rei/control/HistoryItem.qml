@@ -41,8 +41,9 @@ ColumnLayout {
         }
         Symbol { visible: !appIcon.visible; icon: "bell"; font.pixelSize: 15; color: Theme.fgVariant }
         BarText {
-            text: item.modelData.appName
-            font.pixelSize: 11
+            text: item.modelData.appName.toUpperCase()
+            font.pixelSize: 10
+            font.letterSpacing: 0.8
             font.bold: true
             color: Theme.fgVariant
             elide: Text.ElideRight
@@ -54,6 +55,8 @@ ColumnLayout {
             implicitHeight: 16
             radius: 8
             color: Theme.surface
+            border.width: 1
+            border.color: Theme.outlineVariant
             BarText { id: countText; anchors.centerIn: parent; text: item.modelData.groupSize; font.pixelSize: 9; color: Theme.fgVariant }
         }
         Item { Layout.fillWidth: true }
@@ -76,8 +79,10 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: col.implicitHeight + 22
-        radius: Theme.rSmall
-        color: cardHover.hovered ? Theme.surface : Theme.layer1
+        radius: Theme.rNormal
+        color: cardHover.hovered ? Theme.surfaceAlt : Theme.surface
+        border.width: 1
+        border.color: item.critical ? Theme.error : Theme.outlineVariant
         Behavior on color { ColorAnimation { duration: Theme.anim } }
         HoverHandler { id: cardHover }
 

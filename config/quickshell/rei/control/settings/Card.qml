@@ -10,6 +10,8 @@ Rectangle {
     implicitHeight: col.implicitHeight + 32
     radius: Theme.rNormal
     color: Theme.layer1
+    border.width: 1
+    border.color: Theme.outlineVariant
 
     ColumnLayout {
         id: col

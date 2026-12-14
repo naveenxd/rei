@@ -112,7 +112,11 @@ Page {
             Rectangle {
                 implicitWidth: 224
                 implicitHeight: 126
+                radius: Theme.rSmall
+                clip: true
                 color: Theme.surface
+                border.width: 1
+                border.color: Theme.outlineVariant
                 Image {
                     id: preview
                     property bool made: false
@@ -154,7 +158,7 @@ Page {
                 Segmented {
                     Layout.fillWidth: true
                     current: page.mode
-                    options: [{ value: "dark", label: "Dark", glyph: 0xf0594 }, { value: "light", label: "Light", glyph: 0xf05a8 }]
+                    options: [{ value: "dark", label: "Dark", icon: "moon" }, { value: "light", label: "Light", icon: "sun" }]
                     onSelected: v => { page.mode = v; page.retheme("--mode", v); }
                 }
                 Segmented {
@@ -193,6 +197,11 @@ Page {
                 icon: "sun"
                 value: Brightness.value
                 onMoved: v => Brightness.set(v)
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: Theme.outlineVariant
             }
             Segmented {
                 Layout.fillWidth: true
