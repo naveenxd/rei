@@ -4,41 +4,43 @@ import Quickshell.Services.Mpris
 import qs
 import qs.bar
 
-// Compact MPRIS player: prefers a playing player, else the first one. The centred play/pause
-// button gets a filled bubble while hovered or playing; unavailable transport actions dim.
+// Full-width MPRIS strip: round art left, centre play/pause in a pill, skips at the edges.
+// Unavailable actions dim. Prefers a playing player, else the first one.
 Rectangle {
     id: card
     readonly property MprisPlayer player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
 
     visible: player !== null
     Layout.fillWidth: true
-    implicitHeight: 76
+    implicitHeight: 84
     radius: Theme.rNormal
     color: Theme.surface
     clip: true
 
     RowLayout {
         anchors.fill: parent
-        anchors.margins: 10
+        anchors.margins: 12
         spacing: 12
 
+        // Round art with a music-note fallback (pre-cut circle upstream is not available here,
+        // so clip to a circle; this is a rounded rectangle clip, not a shader effect).
         Rectangle {
-            implicitWidth: 56
-            implicitHeight: 56
-            radius: Theme.rSmall
+            implicitWidth: 60
+            implicitHeight: 60
+            radius: 30
             clip: true
             color: Theme.surfaceAlt
             Symbol {
                 anchors.centerIn: parent
                 icon: "music"
-                font.pixelSize: 26
+                font.pixelSize: 28
                 color: Theme.fgVariant
             }
             Image {
                 anchors.fill: parent
                 source: card.player?.trackArtUrl ?? ""
-                sourceSize.width: 112
-                sourceSize.height: 112
+                sourceSize.width: 120
+                sourceSize.height: 120
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
@@ -67,43 +69,55 @@ Rectangle {
             }
         }
 
-        Repeater {
-            model: [
-                { icon: "player-skip-back", act: () => card.player.previous(), ok: () => card.player?.canGoPrevious },
-                { icon: "", act: () => card.player.togglePlaying(), ok: () => card.player?.canTogglePlaying },
-                { icon: "player-skip-forward", act: () => card.player.next(), ok: () => card.player?.canGoNext }
-            ]
-            delegate: Item {
-                required property var modelData
-                readonly property bool isMain: modelData.icon === ""
-                readonly property bool canAct: !!modelData.ok()
-                implicitWidth: isMain ? 44 : 30
-                implicitHeight: isMain ? 44 : 30
+        // Pill: previous | play/pause (accent) | next.
+        Rectangle {
+            implicitWidth: pill.width
+            implicitHeight: 40
+            radius: 20
+            color: Theme.layer1
 
-                Rectangle {
-                    visible: isMain && parent.canAct
-                    anchors.centerIn: parent
-                    width: mainHover.containsMouse || card.player?.isPlaying ? 40 : 34
-                    height: width
-                    radius: width / 2
-                    color: mainHover.containsMouse ? Theme.primary : Theme.surfaceAlt
-                    Behavior on width { NumberAnimation { duration: Theme.anim } }
-                    Behavior on color { ColorAnimation { duration: Theme.anim } }
-                }
-                Symbol {
-                    anchors.centerIn: parent
-                    icon: modelData.icon || (card.player?.isPlaying ? "player-pause" : "player-play")
-                    fill: true
-                    font.pixelSize: isMain ? 24 : 22
-                    color: isMain && (mainHover.containsMouse || card.player?.isPlaying) ? Theme.fgOnPrimary : Theme.fg
-                    opacity: canAct ? 1 : 0.35
-                }
-                MouseArea {
-                    id: mainHover
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: canAct ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: if (canAct) modelData.act()
+            RowLayout {
+                id: pill
+                anchors.centerIn: parent
+                spacing: 2
+
+                Repeater {
+                    model: [
+                        { icon: "player-skip-back", act: () => card.player.previous(), ok: () => card.player?.canGoPrevious },
+                        { icon: "", act: () => card.player.togglePlaying(), ok: () => card.player?.canTogglePlaying },
+                        { icon: "player-skip-forward", act: () => card.player.next(), ok: () => card.player?.canGoNext }
+                    ]
+                    delegate: Item {
+                        required property var modelData
+                        readonly property bool isMain: modelData.icon === ""
+                        readonly property bool canAct: !!modelData.ok()
+                        implicitWidth: isMain ? 44 : 36
+                        implicitHeight: 36
+
+                        Rectangle {
+                            visible: isMain && parent.canAct
+                            anchors.fill: parent
+                            anchors.margins: 2
+                            radius: height / 2
+                            color: mainHover.containsMouse ? Theme.primary : Theme.surfaceAlt
+                            Behavior on color { ColorAnimation { duration: Theme.anim } }
+                        }
+                        Symbol {
+                            anchors.centerIn: parent
+                            icon: modelData.icon || (card.player?.isPlaying ? "player-pause" : "player-play")
+                            fill: true
+                            font.pixelSize: isMain ? 22 : 20
+                            color: isMain && (mainHover.containsMouse || card.player?.isPlaying) ? Theme.fgOnPrimary : Theme.fg
+                            opacity: canAct ? 1 : 0.35
+                        }
+                        MouseArea {
+                            id: mainHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: canAct ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: if (canAct) modelData.act()
+                        }
+                    }
                 }
             }
         }

@@ -3,16 +3,17 @@ import QtQuick.Layouts
 import qs
 import qs.bar
 
-// Quick toggle: icon bubble, label and optional sublabel. Color shows state; an inactive tile
-// stays tappable (that is how it turns on). With `more`, the right part opens a detail view
-// (moreClicked) and only the icon toggles; without `more` the whole tile toggles.
-// `enabled: false` dims the tile and blocks clicks (e.g. a toggle whose backend is unavailable).
+// Quick toggle row-card: icon bubble left, label + state word next to it, chevron right when
+// `more` is set. `active` fills the card with the accent container and fills the icon.
+// `enabled: false` dims the card and blocks clicks (e.g. a toggle whose backend is missing).
+// With `more`, the card opens a detail view (moreClicked) and only the icon toggles;
+// without `more` the whole card toggles.
 Rectangle {
     id: t
     property string icon   // Tabler name (IconFont.qml)
     property string label: ""
     property string sublabel: ""
-    property bool sublabelFilled: false // draw sublabel in the accent color (connected device name)
+    property bool sublabelFilled: false // draw sublabel in the accent color (connected device)
     property bool active: false
     property bool more: false
     signal clicked()
@@ -20,23 +21,13 @@ Rectangle {
     readonly property bool usable: t.enabled
 
     Layout.fillWidth: true
-    implicitHeight: sublabel !== "" ? 58 : 52
+    implicitHeight: 56
     radius: Theme.rNormal
     clip: true
     color: !usable ? Theme.surface
         : active ? Theme.primaryContainer
         : area.containsMouse ? Theme.surfaceAlt : Theme.surface
     Behavior on color { ColorAnimation { duration: Theme.anim } }
-
-    // Bottom edge strip on the active tile: makes "on" read without relying on color alone.
-    Rectangle {
-        visible: t.usable && t.active
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 14; rightMargin: 14; bottomMargin: 5 }
-        height: 3
-        radius: 2
-        color: Theme.primary
-        opacity: 0.9
-    }
 
     RowLayout {
         anchors.fill: parent
@@ -45,9 +36,9 @@ Rectangle {
         spacing: 10
 
         Rectangle {
-            implicitWidth: 34
-            implicitHeight: 34
-            radius: 17
+            implicitWidth: 36
+            implicitHeight: 36
+            radius: 18
             color: !t.usable ? Theme.surfaceAlt
                 : t.active ? Theme.primary : Theme.surfaceAlt
             Behavior on color { ColorAnimation { duration: Theme.anim } }

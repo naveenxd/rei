@@ -168,9 +168,9 @@ PanelWindow {
 
             BarText {
                 Layout.fillWidth: true
-                Layout.leftMargin: 2
+                Layout.topMargin: 6
                 text: "Quick settings"
-                font.pixelSize: 11
+                font.pixelSize: 12
                 font.bold: true
                 color: Theme.fgVariant
             }
@@ -178,8 +178,8 @@ PanelWindow {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
-                rowSpacing: 8
-                columnSpacing: 8
+                rowSpacing: 6
+                columnSpacing: 6
 
                 Tile {
                     icon: !Networking.wifiEnabled ? "wifi-off" : !win.wifiNet ? "wifi-0" : ["wifi-1", "wifi-2", "wifi"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
@@ -257,10 +257,19 @@ PanelWindow {
                 onSelected: v => PowerProfiles.profile = v
             }
 
-            // --- Sliders: one card so the two rows read as one group ---
+            BarText {
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                text: "Output"
+                font.pixelSize: 12
+                font.bold: true
+                color: Theme.fgVariant
+            }
+
+            // --- Volume: its own card ---
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: sliderCol.implicitHeight + 24
+                implicitHeight: sliderCol.implicitHeight + 20
                 radius: Theme.rNormal
                 color: Theme.surface
 
@@ -295,10 +304,24 @@ PanelWindow {
                     horizontalAlignment: Text.AlignRight
                 }
             }
+            }
+
+            // --- Brightness: its own card ---
+            Rectangle {
+                visible: Brightness.device !== ""
+                Layout.fillWidth: true
+                implicitHeight: brightCol.implicitHeight + 20
+                radius: Theme.rNormal
+                color: Theme.surface
+
+                ColumnLayout {
+                    id: brightCol
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                    spacing: 10
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                visible: Brightness.device !== ""
                 Symbol {
                     icon: "sun"
                     fill: true
@@ -322,6 +345,8 @@ PanelWindow {
                 }
             }
                 }
+            }
+
             }
 
             MediaCard {}

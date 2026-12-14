@@ -18,19 +18,19 @@ Item {
         s.moved(v);
     }
 
-    implicitHeight: 20
+    implicitHeight: 24
 
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 6
-        radius: 3
+        height: 8
+        radius: 4
         color: Theme.surfaceAlt
 
         Rectangle {
             width: s.frac * parent.width
             height: parent.height
-            radius: 3
+            radius: 4
             color: Theme.primary
         }
     }
@@ -38,7 +38,7 @@ Item {
     Rectangle {
         x: s.frac * (s.width - width)
         anchors.verticalCenter: parent.verticalCenter
-        width: grabArea.pressed ? 18 : 16
+        width: grabArea.pressed ? 22 : 19
         height: width
         radius: width / 2
         color: Theme.primary
