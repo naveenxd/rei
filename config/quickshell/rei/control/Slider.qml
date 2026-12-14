@@ -38,14 +38,19 @@ Item {
     Rectangle {
         x: s.frac * (s.width - width)
         anchors.verticalCenter: parent.verticalCenter
-        width: 16
-        height: 16
-        radius: 8
+        width: grabArea.pressed ? 18 : 16
+        height: width
+        radius: width / 2
         color: Theme.primary
+        Behavior on width { NumberAnimation { duration: Theme.anim } }
     }
 
     MouseArea {
+        id: grabArea
         anchors.fill: parent
+        // Taller grab zone than the 6px track, so a miss by a few pixels still drags. No
+        // horizontal margin: mouse.x must map to the track width in emitAt().
+        anchors.verticalMargin: -6
         preventStealing: true
         cursorShape: Qt.PointingHandCursor
         onPressed: mouse => s.emitAt(mouse.x)

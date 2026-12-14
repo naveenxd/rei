@@ -103,11 +103,12 @@ PanelWindow {
         id: hb
         property string icon // Tabler name (IconFont.qml)
         signal clicked()
-        implicitWidth: 36
-        implicitHeight: 36
-        radius: 18
+        implicitWidth: 40
+        implicitHeight: 40
+        radius: 20
         color: hbArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-        Symbol { anchors.centerIn: parent; icon: hb.icon; font.pixelSize: 20 }
+        Behavior on color { ColorAnimation { duration: Theme.anim } }
+        Symbol { anchors.centerIn: parent; icon: hb.icon; font.pixelSize: 21 }
         MouseArea {
             id: hbArea
             anchors.fill: parent
@@ -165,6 +166,15 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 12
 
+            BarText {
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                text: "Quick settings"
+                font.pixelSize: 11
+                font.bold: true
+                color: Theme.fgVariant
+            }
+
             GridLayout {
                 Layout.fillWidth: true
                 columns: 2
@@ -174,6 +184,8 @@ PanelWindow {
                 Tile {
                     icon: !Networking.wifiEnabled ? "wifi-off" : !win.wifiNet ? "wifi-0" : ["wifi-1", "wifi-2", "wifi"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
                     label: win.wifiNet?.name ?? "Wi-Fi"
+                    sublabel: !Networking.wifiEnabled ? "Off" : win.wifiNet ? "Connected" : "Not connected"
+                    sublabelFilled: !!win.wifiNet
                     active: Networking.wifiEnabled
                     more: true
                     onMoreClicked: win.view = "wifi"
@@ -183,6 +195,9 @@ PanelWindow {
                     readonly property var connected: win.bt?.devices.values.find(d => d.connected) ?? null
                     icon: !win.bt?.enabled ? "bluetooth-off" : connected ? "bluetooth-connected" : "bluetooth"
                     label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
+                    sublabel: !win.bt ? "Unavailable" : !win.bt.enabled ? "Off" : connected ? "Connected" : "Not connected"
+                    sublabelFilled: !!connected
+                    enabled: win.bt !== null
                     active: win.bt?.enabled ?? false
                     more: true
                     onMoreClicked: win.view = "bt"
@@ -194,6 +209,9 @@ PanelWindow {
                     visible: win.vpn !== "none"
                     icon: win.vpn.startsWith("warp") ? "brand-cloudflare" : "shield-lock"
                     label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
+                    sublabel: win.vpn === "" ? "Checking…" : win.vpnOn ? "On" : "Off"
+                    sublabelFilled: win.vpnOn
+                    enabled: win.vpn !== "none" && !vpnProc.running
                     active: win.vpnOn
                     onClicked: {
                         if (win.vpn === "none" || vpnProc.running) return;
@@ -204,12 +222,14 @@ PanelWindow {
                 Tile {
                     icon: "mug"
                     label: "Stay awake"
+                    sublabel: Caffeine.active ? "On" : "Off"
                     active: Caffeine.active
                     onClicked: Caffeine.active = !Caffeine.active
                 }
                 Tile {
                     icon: "moon"
                     label: "Night Light"
+                    sublabel: win.nightLight ? "On" : "Off"
                     active: win.nightLight
                     onClicked: {
                         if (win.nightLight) Quickshell.execDetached(["pkill", "-u", Quickshell.env("USER"), "-x", "hyprsunset"]);
@@ -220,6 +240,7 @@ PanelWindow {
                 Tile {
                     icon: NotificationManager.dndEnabled ? "bell-off" : "bell"
                     label: "Do Not Disturb"
+                    sublabel: NotificationManager.dndEnabled ? "On" : "Off"
                     active: NotificationManager.dndEnabled
                     onClicked: Prefs.dnd = !Prefs.dnd
                 }
@@ -236,7 +257,18 @@ PanelWindow {
                 onSelected: v => PowerProfiles.profile = v
             }
 
-            // --- Sliders ---
+            // --- Sliders: one card so the two rows read as one group ---
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: sliderCol.implicitHeight + 24
+                radius: Theme.rNormal
+                color: Theme.surface
+
+                ColumnLayout {
+                    id: sliderCol
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                    spacing: 10
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
@@ -287,6 +319,8 @@ PanelWindow {
                     text: Math.round(brightSlider.value * 100) + "%"
                     Layout.preferredWidth: 36
                     horizontalAlignment: Text.AlignRight
+                }
+            }
                 }
             }
 
