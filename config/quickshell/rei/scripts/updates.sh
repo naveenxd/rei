@@ -25,6 +25,11 @@ check_rei() {
 
 check() {
     local out rc n err failed
+    if command -v pacman >/dev/null; then row distro 1 arch; else row distro 0 non-arch; fi
+    if command -v checkupdates >/dev/null; then row hascheckupdates 1 1; else row hascheckupdates 0 0; fi
+    if [ -n "$helper" ]; then row hasaur 1 "${helper##*/}"; else row hasaur 0 ""; fi
+    if command -v flatpak >/dev/null; then row hasflatpak 1 1; else row hasflatpak 0 0; fi
+
     check_rei
 
     if command -v checkupdates >/dev/null; then # own copy of the package db: no partial-upgrade risk
@@ -85,13 +90,26 @@ apply() {
         printf '%s\n' "$@" | grep -qx "$key" || continue
         echo "@@step $key"
         case $key in
-            system) pkexec pacman -Syu --noconfirm --color never 2>&1 | lines; one=${PIPESTATUS[0]} ;;
+            system)
+                if [ -n "${REI_IGNORE_SYSTEM:-}" ]; then
+                    pkexec pacman -Syu --ignore "$REI_IGNORE_SYSTEM" --noconfirm --color never 2>&1 | lines; one=${PIPESTATUS[0]}
+                else
+                    pkexec pacman -Syu --noconfirm --color never 2>&1 | lines; one=${PIPESTATUS[0]}
+                fi ;;
             aur)
+                local -a aur_ign=()
+                [ -n "${REI_IGNORE_AUR:-}" ] && aur_ign=(--ignore "$REI_IGNORE_AUR")
                 if [ "${failed_system:-0}" = 1 ]; then echo "Skipped: the official packages did not update, and AUR packages build against them."; one=1
                 elif [ -z "$helper" ]; then echo "No AUR helper (yay or paru) found."; one=1
-                elif [ "${helper##*/}" = paru ]; then "$helper" -Sua --noconfirm --skipreview --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}
-                else "$helper" -Sua --noconfirm --answerclean None --answerdiff None --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}; fi ;;
-            flatpak) flatpak update -y --noninteractive 2>&1 | lines; one=${PIPESTATUS[0]} ;;
+                elif [ "${helper##*/}" = paru ]; then "$helper" -Sua "${aur_ign[@]}" --noconfirm --skipreview --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}
+                else "$helper" -Sua "${aur_ign[@]}" --noconfirm --answerclean None --answerdiff None --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}; fi ;;
+            flatpak)
+                if [ -n "${REI_FLATPAK_APPS:-}" ]; then
+                    # shellcheck disable=SC2086
+                    flatpak update -y --noninteractive $REI_FLATPAK_APPS 2>&1 | lines; one=${PIPESTATUS[0]}
+                else
+                    flatpak update -y --noninteractive 2>&1 | lines; one=${PIPESTATUS[0]}
+                fi ;;
             rei)
                 if [ -z "$repo" ]; then echo "This copy of rei is not yours to update."; one=1
                 else

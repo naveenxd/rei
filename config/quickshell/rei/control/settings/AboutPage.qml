@@ -5,12 +5,14 @@ import Quickshell.Io
 import qs
 import qs.bar
 import qs.control
+import qs.services
 
 // About: the rei mark beside the distro's ("collab") or with its Japanese titling ("minimal"),
 // then system information gathered once when the page opens.
 Page {
     id: page
     title: "About"
+    Component.onCompleted: Updates.checkRei()
     readonly property var info: ShellState.sysinfo
     // Nothing shows until the first answer: an empty page would jump as the values land.
     opacity: Object.keys(info).length ? 1 : 0
@@ -214,6 +216,15 @@ Page {
     RowLayout {
         Layout.alignment: Qt.AlignHCenter
         spacing: 8
+        Chip {
+            label: Updates.step === "rei" ? "rei: Updating…"
+                : Updates.checkingRei || !Updates.results.rei ? "rei: Checking…"
+                : Updates.reiCount > 0 ? "rei: " + Updates.reiCount + " update" + (Updates.reiCount > 1 ? "s" : "")
+                : (Updates.results.rei?.n ?? 0) < 0 ? "rei: Check failed"
+                : "rei: Up to date"
+            strong: Updates.reiCount > 0
+            onClicked: ShellState.settingsTab = 9
+        }
         Chip { label: "Active development"; strong: true }
         Chip {
             label: page.repo
