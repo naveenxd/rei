@@ -762,10 +762,18 @@ if has matugen; then
         ok "palette: default colors"
     fi
     $other_de && warn "another desktop is installed: GNOME and GTK apps share gsettings theme/icons/cursor"
-    if run "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then
-        ok "GTK, Qt, icons and cursor"
+    if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        if run timeout 3 "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then
+            ok "GTK, Qt, icons and cursor"
+        else
+            warn "look.sh: some settings apply once inside a desktop session"
+        fi
     else
-        warn "look.sh: some settings apply once inside a desktop session"
+        if run timeout 3 "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then
+            ok "Qt, icons and cursor (GTK settings apply inside a desktop session)"
+        else
+            warn "look.sh: some settings apply once inside a desktop session"
+        fi
     fi
 else
     warn "matugen not installed: run ./install.sh without --links-only"

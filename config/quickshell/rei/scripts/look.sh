@@ -33,17 +33,17 @@ apply() {
     icons="$(variant "$family" "$mode")"
     has_cursors "$cursor" || cursor=Adwaita
 
-    if command -v gsettings >/dev/null; then
+    if command -v gsettings >/dev/null && { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; }; then
         local g=org.gnome.desktop.interface
-        gsettings set $g color-scheme "$([ "$mode" = dark ] && echo prefer-dark || echo prefer-light)"
+        timeout 3 gsettings set $g color-scheme "$([ "$mode" = dark ] && echo prefer-dark || echo prefer-light)"
         local gtk=adw-gtk3; [ "$mode" = dark ] && gtk=adw-gtk3-dark
         exists "$gtk" || [ -d "/usr/share/themes/$gtk" ] || gtk="$([ "$mode" = dark ] && echo Adwaita-dark || echo Adwaita)"
         # Switching away and back makes running GTK apps reload ~/.config/gtk-*/gtk.css.
-        gsettings set $g gtk-theme "$gtk-reload-"
-        gsettings set $g gtk-theme "$gtk"
-        gsettings set $g icon-theme "$icons"
-        gsettings set $g cursor-theme "$cursor"
-        gsettings set $g cursor-size "$size"
+        timeout 3 gsettings set $g gtk-theme "$gtk-reload-"
+        timeout 3 gsettings set $g gtk-theme "$gtk"
+        timeout 3 gsettings set $g icon-theme "$icons"
+        timeout 3 gsettings set $g cursor-theme "$cursor"
+        timeout 3 gsettings set $g cursor-size "$size"
     fi
 
     # Qt apps (qt6ct): icon theme follows the same variant.

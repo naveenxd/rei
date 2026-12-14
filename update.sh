@@ -96,6 +96,7 @@ fi
 
 ./install.sh --links-only --yes </dev/null
 
+printf '\nChecking packages...\n'
 # Recompute after pull in case packages.txt or packages-aur.txt changed.
 official_missing="$(missing_from "$REPO_DIR/packages.txt")"
 aur_missing="$(missing_from "$REPO_DIR/packages-aur.txt")"
