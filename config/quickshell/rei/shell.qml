@@ -1,4 +1,5 @@
 //@ pragma Env QT_QUICK_BACKEND=software
+//@ pragma Env QS_NO_RELOAD_POPUP=1
 // Icon theme: QS_ICON_THEME from scripts/shell.sh (follows light/dark; see look.sh).
 // Software rendering: ~90 MB RSS vs ~175 MB with the GL stack loaded (see CLAUDE.md budget).
 import Quickshell
