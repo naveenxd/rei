@@ -79,7 +79,7 @@ ask() { # ask "question" -> 0 for yes (default yes)
 }
 BACKUPS=()
 backup() { # backup PATH: move it aside if it exists
-    if [ -e "$1" ] || [ -L "$1" ]; then run mv "$1" "$1.bak.$STAMP"; BACKUPS+=("$1.bak.$STAMP"); info "backup: $1 -> $1.bak.$STAMP"; fi
+    if [ -e "$1" ] || [ -L "$1" ]; then run mv "$1" "$1.bak.$STAMP"; $dry || BACKUPS+=("$1.bak.$STAMP"); info "backup: $1 -> $1.bak.$STAMP"; fi
 }
 sbackup() { # backup a root-owned PATH
     $dry && { info "backup: $1 (if present)"; return; }
@@ -278,8 +278,48 @@ link() { # link <repo source> <target>
     run ln -s "$src" "$dst"
     ok "link: $dst -> $src"
 }
+# fish keeps per-user state (fish_variables, frozen conf.d files) inside ~/.config/fish, so that folder
+# must be a real directory, not a link into the shared repo. Link the tracked files in; seed conf.d
+# copies once (later edits stay per user, even through repo updates). A link from an older install is
+# replaced, keeping its state: the linked fish_variables (universal variables) and any frozen files.
+link_fish() {
+    local src="$REPO_DIR/config/fish" dst="$HOME/.config/fish"
+    if [ -L "$dst" ]; then
+        local old; old="$(readlink "$dst")"
+        if [ "$old" = "$src" ]; then
+            info "fish: migrating ~/.config/fish from repo link to per-user folder"
+            local mig="$HOME/.config/.fish-rei-mig.$$"
+            if $dry; then info "replace link $dst with a folder; link config.fish; copy state and conf.d files"; return; fi
+            run mkdir -p "$mig/conf.d"
+            [ -f "$dst/config.fish" ] && run ln -s "$src/config.fish" "$mig/config.fish"
+            for f in "$src"/conf.d/*.fish; do run cp "$f" "$mig/conf.d/"; done
+            [ -f "$dst/fish_variables" ] && run cp -a "$dst/fish_variables" "$mig/fish_variables"
+            run : > "$mig/.rei-migrated"
+            run rm "$dst"
+            run mv "$mig" "$dst"
+            ok "fish: per-user folder created"; return
+        fi
+        # A link to somewhere else: move it aside, then make a real folder below.
+        backup "$dst"
+    fi
+    [ -d "$dst" ] && [ ! -L "$dst" ] && {
+        # Real (per-user or own) folder: only fill in missing tracked files; never overwrite the user's.
+        run mkdir -p "$dst/conf.d"
+        [ -e "$dst/config.fish" ] || { run ln -s "$src/config.fish" "$dst/config.fish"; ok "link: $dst/config.fish -> $src/config.fish"; }
+        for f in "$src"/conf.d/*.fish; do
+            [ -e "$dst/conf.d/$(basename "$f")" ] || { run cp "$f" "$dst/conf.d/"; ok "copy: $dst/conf.d/$(basename "$f")"; }
+        done
+        return
+    }
+    # No fish folder yet: make one and link the tracked files in.
+    run mkdir -p "$dst/conf.d"; run ln -s "$src/config.fish" "$dst/config.fish"
+    for f in "$src"/conf.d/*.fish; do run cp "$f" "$dst/conf.d/"; done
+    if ! $dry; then : > "$dst/.rei-migrated"; fi
+    ok "fish: per-user folder created"
+}
 run mkdir -p "$HOME/.config"
-for dir in hypr kitty fish matugen; do link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"; done
+for dir in hypr kitty matugen; do link "$REPO_DIR/config/$dir" "$HOME/.config/$dir"; done
+link_fish
 # wlogout was replaced by the shell's session menu: drop the old link into this repo.
 [ "$(readlink "$HOME/.config/wlogout" 2>/dev/null)" = "$REPO_DIR/config/wlogout" ] && run rm "$HOME/.config/wlogout"
 link "$REPO_DIR/config/starship.toml" "$HOME/.config/starship.toml"
@@ -352,7 +392,7 @@ else
     if [ -e "$btop" ] && grep -qx 'color_theme = "rei"' "$btop" && grep -qix 'theme_background = false' "$btop"; then
         ok "btop: rei theme"
     else
-        if [ -e "$btop" ]; then run cp -a "$btop" "$btop.bak.$STAMP"; BACKUPS+=("$btop.bak.$STAMP"); fi
+        if [ -e "$btop" ]; then run cp -a "$btop" "$btop.bak.$STAMP"; $dry || BACKUPS+=("$btop.bak.$STAMP"); fi
         for kv in 'color_theme = "rei"' 'theme_background = false'; do
             key="${kv%% *}"
             if grep -q "^${key}[[:space:]]*=" "$btop" 2>/dev/null; then run sed -i "s|^${key}[[:space:]]*=.*|$kv|" "$btop"
