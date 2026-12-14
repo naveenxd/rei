@@ -183,31 +183,32 @@ menu_tui() { # In-place menu on a real terminal: up/down or j/k moves, Space cha
     local sel=6 key tail drawn=0
     trap 'printf "\e[?25h"' EXIT INT TERM
     printf '\e[?25l' # hide cursor
+    printf '\e[s' # save cursor at the menu top; every redraw returns here, so no line-count math
     while true; do
-        # Redraw in place: the menu is 9 lines; after the first draw move up 8, then reprint.
-        [ "$drawn" = 1 ] && printf '\e[8A\r' 2>/dev/null || true
+        [ "$drawn" = 1 ] && printf '\e[u\e[J' # restore + clear below, only after the first draw
+        printf '%sSetup%s  %sup/down or j/k, space = change, enter = start%s\e[K\n' "$bold" "$reset" "$dim" "$reset"
+        printf '    %s %-46s %s\e[K\n' "$([ "$sel" = 0 ] && echo '>' || echo ' ')" "Hyprland + Quickshell stack" "$(badge REQUIRED)"
+        printf '    %s %-46s %s\e[K\n' "$([ "$sel" = 1 ] && echo '>' || echo ' ')" "Web browser (Super+B)" "$(badge "$(browser_label)")"
+        printf '    %s %-46s %s\e[K\n' "$([ "$sel" = 2 ] && echo '>' || echo ' ')" "Text recognition, OCR (Super+Shift+X)" "$(badge $opt_ocr)"
+        printf '    %s %-46s %s\e[K\n' "$([ "$sel" = 3 ] && echo '>' || echo ' ')" "Bluetooth + power profiles services" "$(badge $opt_hw)"
+        printf '    %s %-46s %s\e[K\n' "$([ "$sel" = 4 ] && echo '>' || echo ' ')" "Login screen (greetd + tuigreet)" "$(badge "$([ "$opt_dm" = keep ] && echo "KEEP $current_dm" || echo $opt_dm)")"
+        printf '    %s %-46s %s\e[K\n' "$([ "$sel" = 5 ] && echo '>' || echo ' ')" "fish as login shell" "$(badge "$([ "$opt_fish" = already ] && echo ALREADY || echo $opt_fish)")"
+        printf '    %s [ Start Installation ]\e[K\n' "$([ "$sel" = 6 ] && echo '>' || echo ' ')"
+        printf '  q quits.\e[K'
         drawn=1
-        printf '\n%sSetup%s  %sup/down or j/k, space = change, enter = start%s\n' "$bold" "$reset" "$dim" "$reset"
-        printf '    %s %-46s %s\n' "$([ "$sel" = 0 ] && echo '>' || echo ' ')" "Hyprland + Quickshell stack" "$(badge REQUIRED)"
-        printf '    %s %-46s %s\n' "$([ "$sel" = 1 ] && echo '>' || echo ' ')" "Web browser (Super+B)" "$(badge "$(browser_label)")"
-        printf '    %s %-46s %s\n' "$([ "$sel" = 2 ] && echo '>' || echo ' ')" "Text recognition, OCR (Super+Shift+X)" "$(badge $opt_ocr)"
-        printf '    %s %-46s %s\n' "$([ "$sel" = 3 ] && echo '>' || echo ' ')" "Bluetooth + power profiles services" "$(badge $opt_hw)"
-        printf '    %s %-46s %s\n' "$([ "$sel" = 4 ] && echo '>' || echo ' ')" "Login screen (greetd + tuigreet)" "$(badge "$([ "$opt_dm" = keep ] && echo "KEEP $current_dm" || echo $opt_dm)")"
-        printf '    %s %-46s %s\n' "$([ "$sel" = 5 ] && echo '>' || echo ' ')" "fish as login shell" "$(badge "$([ "$opt_fish" = already ] && echo ALREADY || echo $opt_fish)")"
-        printf '    %s [ Start Installation ]\n' "$([ "$sel" = 6 ] && echo '>' || echo ' ')"
-        printf '  q quits.'
-        read -rsn1 key || { printf '\e[?25h'; return 1; }
+        # read -n1 strips the newline from Enter, so an empty key means Enter too.
+        IFS= read -rsn1 key || { printf '\e[?25h'; return 1; }
         case "$key" in
             q|Q) printf '\e[?25h'; return 1 ;;
             j) sel=$(( sel < 6 ? sel + 1 : 6 )) ;;
             k) sel=$(( sel > 0 ? sel - 1 : 0 )) ;;
             ' ') [ "$sel" -lt 6 ] && change_row $((sel + 1)) >/dev/null 2>&1 ;;
-            $'\n'|$'\r') [ "$sel" = 6 ] && { printf '\e[?25h'; trap - EXIT INT TERM; return 0; }
+            ""|$'\n'|$'\r') [ "$sel" = 6 ] && { printf '\e[?25h'; trap - EXIT INT TERM; return 0; }
                          change_row $((sel + 1)) >/dev/null 2>&1; sel=6 ;;
             $'\e')
-                read -rsn1 -t 0.05 tail || tail=""
+                IFS= read -rsn1 -t 0.05 tail || tail=""
                 if [ "$tail" = "[" ]; then
-                    read -rsn1 -t 0.05 key || key=""
+                    IFS= read -rsn1 -t 0.05 key || key=""
                     case "$key" in A) sel=$(( sel > 0 ? sel - 1 : 0 )) ;; B) sel=$(( sel < 6 ? sel + 1 : 6 )) ;; esac
                 fi ;;
         esac
