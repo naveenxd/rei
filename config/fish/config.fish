@@ -22,9 +22,21 @@ if status is-interactive
     alias .. 'cd ..'
     if test "$TERM" != "linux"
         alias ls 'eza --icons=auto'
+        alias ll 'eza -la --icons=auto --group-directories-first'
+        alias la 'eza -a --icons=auto --group-directories-first'
+        alias lt 'eza --tree --level=2 --icons=auto'
     end
     if test "$TERM" = "xterm-kitty"
         alias ssh 'kitten ssh'
+    end
+    # yazi wrapper: cd into the last visited directory on exit
+    function y
+        set tmp (mktemp -t "yazi-cwd.XXXXXX")
+        yazi $argv --cwd-file="$tmp"
+        if set cwd (command cat -- "$tmp"); and [ -n "$cwd" ]; and [ "$cwd" != "$PWD" ]
+            builtin cd -- "$cwd"
+        end
+        rm -f -- "$tmp"
     end
 end
 

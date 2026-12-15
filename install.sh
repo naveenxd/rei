@@ -618,7 +618,7 @@ link_fish() {
 }
 
 run mkdir -p "$HOME/.config"
-for dir in hypr kitty matugen; do
+for dir in hypr kitty matugen yazi satty fd; do
     link_target "$REPO_DIR/config/$dir" "$HOME/.config/$dir"
 done
 link_fish
@@ -735,6 +735,20 @@ else
         done
         ok "btop: rei theme configured"
     fi
+fi
+
+if has gsettings && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    # Sane defaults for pre-installed GTK apps (nemo, gnome-text-editor)
+    gsettings set org.nemo.preferences show-location-entry true 2>/dev/null || true
+    gsettings set org.nemo.preferences executable-text-activation 'display' 2>/dev/null || true
+    gsettings set org.cinnamon.desktop.default-applications.terminal exec 'kitty' 2>/dev/null || true
+    gsettings set org.gnome.TextEditor show-line-numbers true 2>/dev/null || true
+    gsettings set org.gnome.TextEditor highlight-current-line true 2>/dev/null || true
+    gsettings set org.gnome.TextEditor tab-width 4 2>/dev/null || true
+    gsettings set org.gnome.TextEditor indent-style 'space' 2>/dev/null || true
+    gsettings set org.gnome.TextEditor use-system-font false 2>/dev/null || true
+    gsettings set org.gnome.TextEditor custom-font 'JetBrainsMono Nerd Font 11' 2>/dev/null || true
+    gsettings set org.gnome.TextEditor restore-session false 2>/dev/null || true
 fi
 
 # --------------------------------------------------------------------------- theme & cache

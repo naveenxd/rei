@@ -1,0 +1,25 @@
+# rei defaults for satty (pre-installed screenshot annotator, opened from the screenshot toast).
+[general]
+fullscreen = false
+early-exit = true
+initial-tool = "brush"
+copy-command = "wl-copy"
+annotation-size-factor = 1
+save-after-copy = false
+default-hide-toolbars = false
+primary-highlighter = "block"
+disable-notifications = false
+
+[font]
+family = "JetBrains Mono Nerd Font"
+style = "Regular"
+
+[color-palette]
+palette = [
+    "#00ffff",
+    "#a52a2a",
+    "#dc143c",
+    "#ff1493",
+    "#ffd700",
+    "#008000",
+]

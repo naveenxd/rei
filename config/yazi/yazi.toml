@@ -1,0 +1,32 @@
+# rei defaults for yazi (pre-installed TUI file manager, Super+Shift+E).
+# Uses kitty's image protocol for previews and keeps thumbnails/preload light for 8 GB RAM.
+
+[mgr]
+ratio          = [1, 4, 3]
+sort_by        = "alphabetical"
+sort_sensitive = false
+sort_reverse   = false
+sort_dir_first = true
+linemode       = "size"
+show_hidden    = false
+show_symlink   = true
+scrolloff      = 5
+mouse_events   = ["click", "scroll"]
+
+[preview]
+wrap            = "yes"
+tab_size        = 2
+max_width       = 600
+max_height      = 900
+image_delay     = 30
+image_filter    = "triangle"
+image_quality   = 75
+ueberzug_scale  = 1
+
+[tasks]
+micro_workers    = 4
+macro_workers    = 4
+bizarre_retry    = 3
+image_alloc      = 536870912
+image_bound      = [0, 0]
+suppress_preload = false

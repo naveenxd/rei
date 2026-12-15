@@ -1,0 +1,7 @@
+# Global fd ignore patterns (keeps launcher file search and CLI fd fast)
+.git/
+node_modules/
+__pycache__/
+.venv/
+target/
+.cache/

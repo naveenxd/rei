@@ -1,0 +1,82 @@
+# rei defaults for yazi colors: uses terminal ANSI 16 colors so it automatically matches
+# kitty's matugen palette in both dark and light modes.
+
+[mgr]
+cwd = { fg = "cyan" }
+hovered         = { reversed = true }
+preview_hovered = { underline = true }
+find_keyword    = { fg = "yellow", bold = true }
+find_position   = { fg = "magenta", bg = "reset", bold = true }
+marker_copied   = { fg = "green", bg = "green" }
+marker_cut      = { fg = "red", bg = "red" }
+marker_marked   = { fg = "cyan", bg = "cyan" }
+marker_selected = { fg = "yellow", bg = "yellow" }
+count_copied    = { fg = "black", bg = "green" }
+count_cut       = { fg = "black", bg = "red" }
+count_selected  = { fg = "black", bg = "yellow" }
+border_symbol   = "│"
+border_style    = { fg = "brightblack" }
+
+[tabs]
+active   = { fg = "black", bg = "blue", bold = true }
+inactive = { fg = "blue", bg = "brightblack" }
+
+[mode]
+normal_main = { fg = "black", bg = "blue", bold = true }
+normal_alt  = { fg = "blue", bg = "brightblack" }
+select_main = { fg = "black", bg = "red", bold = true }
+select_alt  = { fg = "red", bg = "brightblack" }
+unset_main  = { fg = "black", bg = "magenta", bold = true }
+unset_alt   = { fg = "magenta", bg = "brightblack" }
+
+[status]
+overall   = {}
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+perm_type  = { fg = "green" }
+perm_read  = { fg = "yellow" }
+perm_write = { fg = "red" }
+perm_exec  = { fg = "cyan" }
+perm_sep   = { fg = "brightblack" }
+
+[pick]
+border   = { fg = "blue" }
+active   = { fg = "magenta", bold = true }
+inactive = {}
+
+[input]
+border   = { fg = "blue" }
+title    = {}
+value    = {}
+selected = { reversed = true }
+
+[confirm]
+border  = { fg = "blue" }
+title   = { fg = "blue" }
+content = {}
+list    = {}
+btn_yes = { reversed = true }
+btn_no  = {}
+
+[completion]
+border = { fg = "blue" }
+
+[tasks]
+border  = { fg = "blue" }
+title   = {}
+hovered = { fg = "magenta", underline = true }
+
+[which]
+mask            = { bg = "black" }
+cand            = { fg = "cyan" }
+rest            = { fg = "brightblack" }
+desc            = { fg = "magenta" }
+separator       = "  "
+separator_style = { fg = "brightblack" }
+
+[help]
+on      = { fg = "cyan" }
+run     = { fg = "magenta" }
+desc    = {}
+hovered = { reversed = true, bold = true }
+footer  = { fg = "black", bg = "white" }
