@@ -15,6 +15,14 @@ ColumnLayout {
     property int editing: -1 // line of the bind being edited
     property string combo: ""
     property string error: ""
+    function normalizeCombo(s) {
+        return s.split("+").map(p => p.trim().toUpperCase()).filter(Boolean).sort().join("+");
+    }
+    readonly property var conflict: {
+        if (editing < 0 || !combo.trim()) return null;
+        const norm = normalizeCombo(combo);
+        return Keybinds.binds.find(b => b.line !== editing && normalizeCombo(b.keys) === norm) ?? null;
+    }
     readonly property var shown: {
         const q = search.text.toLowerCase();
         return Keybinds.binds.filter(b => (category === "All" || b.cat === category)
@@ -35,6 +43,7 @@ ColumnLayout {
     }
     function save() {
         if (!/^([A-Z]+ \+ )*[A-Za-z0-9_]+$/.test(combo)) { error = "Use e.g. SUPER + SHIFT + K"; return; }
+        if (conflict) { error = "Conflicts with " + conflict.desc; return; }
         saver.command = [Quickshell.shellDir + "/scripts/keybind-set.sh", Keybinds.file, String(editing), combo];
         saver.running = true;
     }
@@ -188,7 +197,7 @@ ColumnLayout {
                         radius: 17
                         color: Theme.bg
                         border.width: 1
-                        border.color: tab.error ? Theme.error : Theme.primary
+                        border.color: (tab.error || tab.conflict) ? Theme.error : Theme.primary
 
                         TextInput {
                             id: comboInput
@@ -219,18 +228,21 @@ ColumnLayout {
                         }
                     }
                     BarText {
-                        visible: tab.error !== "" && comboInput.text !== ""
-                        text: tab.error
+                        visible: (tab.error !== "" || tab.conflict !== null) && comboInput.text !== ""
+                        text: tab.error || ("Conflicts with: " + tab.conflict?.desc)
                         color: Theme.error
                         font.pixelSize: 11
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 220
                     }
                     Rectangle {
                         implicitWidth: 70
                         implicitHeight: 34
                         radius: 17
+                        opacity: tab.conflict ? 0.45 : 1
                         color: Theme.primary
                         BarText { anchors.centerIn: parent; text: saver.running ? "…" : "Save"; color: Theme.fgOnPrimary; font.bold: true }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: tab.save() }
+                        MouseArea { anchors.fill: parent; enabled: !tab.conflict; cursorShape: tab.conflict ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: tab.save() }
                     }
                     Rectangle {
                         implicitWidth: 70
