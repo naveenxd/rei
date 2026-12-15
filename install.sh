@@ -334,7 +334,7 @@ elif $yes; then
 else
     opt_browser="firefox"
 fi
-opt_ocr=false
+opt_ocr=true
 if $laptop || $bt; then opt_hw=true; else opt_hw=false; fi
 if [ "$current_dm" != "none" ]; then
     opt_dm="keep"
@@ -351,14 +351,6 @@ else
     opt_fish="on"
 fi
 
-badge() {
-    case "$1" in
-        on|true) printf '%s[ON]%s' "$green" "$reset" ;;
-        off|false|none) printf '%s[OFF]%s' "$dim" "$reset" ;;
-        *) printf '%s[%s]%s' "$blue" "$1" "$reset" ;;
-    esac
-}
-
 browser_label() {
     case "$opt_browser" in
         keep) printf 'keep %s' "$browser" ;;
@@ -368,128 +360,19 @@ browser_label() {
     esac
 }
 
-change_row() {
-    local row_idx="$1"
-    case "$row_idx" in
-        0) ;;
-        1)
-            case "$opt_browser" in
-                keep) ;;
-                none) opt_browser="firefox" ;;
-                firefox) opt_browser="zen" ;;
-                zen) opt_browser="none" ;;
-            esac
-            ;;
-        2)
-            if $opt_ocr; then opt_ocr=false; else opt_ocr=true; fi
-            ;;
-        3)
-            if $opt_hw; then opt_hw=false; else opt_hw=true; fi
-            ;;
-        4)
-            case "$opt_dm" in
-                keep) ;;
-                on) opt_dm="off" ;;
-                off) opt_dm="on" ;;
-            esac
-            ;;
-        5)
-            case "$opt_fish" in
-                already) ;;
-                on) opt_fish="off" ;;
-                off) opt_fish="on" ;;
-            esac
-            ;;
-    esac
-}
-
-draw_menu_tui() {
-    local sel="$1"
-    local dm_label fish_label
-    dm_label="$([ "$opt_dm" = "keep" ] && printf 'KEEP %s' "$current_dm" || printf '%s' "$opt_dm")"
-    fish_label="$([ "$opt_fish" = "already" ] && printf 'ALREADY' || printf '%s' "$opt_fish")"
-
-    printf '\033[2J\033[H'
-    print_banner
-    printf '  %sUp/Down or j/k · Space = toggle · Enter = start · q = quit%s\033[K\n' "$dim" "$reset"
-    if $dry; then
-        printf '%sDry run: preview only, no filesystem changes.%s\033[K\n' "$yellow" "$reset"
-    else
-        printf '\033[K\n'
-    fi
-    printf '  %s %-46s %s\033[K\n' "$([ "$sel" -eq 0 ] && echo '>' || echo ' ')" "Hyprland + Quickshell stack" "$(badge REQUIRED)"
-    printf '  %s %-46s %s\033[K\n' "$([ "$sel" -eq 1 ] && echo '>' || echo ' ')" "Web browser (Super+B)" "$(badge "$(browser_label)")"
-    printf '  %s %-46s %s\033[K\n' "$([ "$sel" -eq 2 ] && echo '>' || echo ' ')" "Text recognition, OCR (Super+Shift+X)" "$(badge "$opt_ocr")"
-    printf '  %s %-46s %s\033[K\n' "$([ "$sel" -eq 3 ] && echo '>' || echo ' ')" "Bluetooth + power profiles services" "$(badge "$opt_hw")"
-    printf '  %s %-46s %s\033[K\n' "$([ "$sel" -eq 4 ] && echo '>' || echo ' ')" "Login screen (greetd + tuigreet)" "$(badge "$dm_label")"
-    printf '  %s %-46s %s\033[K\n' "$([ "$sel" -eq 5 ] && echo '>' || echo ' ')" "fish as login shell" "$(badge "$fish_label")"
-    printf '\033[K\n'
-    printf '  %s [ Start Installation ]\033[K\n' "$([ "$sel" -eq 6 ] && echo '>' || echo ' ')"
-}
-
-menu_tui() {
-    local sel=0
-    local key=""
-    local rest=""
-
-    printf '\033[?25l'
-    while true; do
-        draw_menu_tui "$sel"
-        IFS= read -rsn1 key || true
-        if [[ "$key" == $'\x1b' ]]; then
-            IFS= read -rsn2 -t 0.05 rest || true
-            key+="$rest"
-        fi
-        case "$key" in
-            q|Q)
-                restore_cursor
-                printf '\n'
-                return 1
-                ;;
-            $'\x1b[A'|k)
-                sel=$(( sel > 0 ? sel - 1 : 0 ))
-                ;;
-            $'\x1b[B'|j)
-                sel=$(( sel < 6 ? sel + 1 : 6 ))
-                ;;
-            ' ')
-                if [ "$sel" -lt 6 ]; then
-                    change_row "$sel"
-                else
-                    restore_cursor
-                    printf '\n'
-                    return 0
-                fi
-                ;;
-            ""|$'\r')
-                restore_cursor
-                printf '\n'
-                return 0
-                ;;
-        esac
-    done
-}
-
-menu_plain() {
-    local dm_label fish_label
-    dm_label="$([ "$opt_dm" = "keep" ] && printf 'KEEP %s' "$current_dm" || printf '%s' "$opt_dm")"
-    fish_label="$([ "$opt_fish" = "already" ] && printf 'ALREADY' || printf '%s' "$opt_fish")"
-
-    printf '\n%sSetup%s\n' "$bold" "$reset"
-    printf '  1  %-46s %s\n' "Hyprland + Quickshell stack" "$(badge REQUIRED)"
-    printf '  2  %-46s %s\n' "Web browser (Super+B)" "$(badge "$(browser_label)")"
-    printf '  3  %-46s %s\n' "Text recognition, OCR (Super+Shift+X)" "$(badge "$opt_ocr")"
-    printf '  4  %-46s %s\n' "Bluetooth + power profiles services" "$(badge "$opt_hw")"
-    printf '  5  %-46s %s\n' "Login screen (greetd + tuigreet)" "$(badge "$dm_label")"
-    printf '  6  %-46s %s\n' "fish as login shell" "$(badge "$fish_label")"
-}
-
+print_probe
 if $full && ! $yes && [ -t 0 ] && [ -t 1 ]; then
-    menu_tui || exit 0
-    print_probe
-else
-    print_probe
-    $full && menu_plain
+    echo
+    if [ -z "$browser" ]; then
+        if ask "Install Firefox as default browser?"; then opt_browser="firefox"; else opt_browser="none"; fi
+    fi
+    if [ "$current_dm" = "none" ] && $dm; then
+        if ask "Set up greetd + tuigreet login screen?"; then opt_dm="on"; else opt_dm="off"; fi
+    fi
+    if [ "$opt_fish" != "already" ]; then
+        if ask "Set fish as login shell?"; then opt_fish="on"; else opt_fish="off"; fi
+    fi
+    ask "Proceed with installation?" || exit 0
 fi
 
 # --------------------------------------------------------------------------- packages & services
