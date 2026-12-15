@@ -43,7 +43,7 @@ PanelWindow {
     property string vpn: "" // "<backend> on|off", "none" when neither backend is installed; empty until checked
     readonly property bool vpnOn: vpn.endsWith(" on")
 
-    property string view: "" // "", "wifi", "bt": detail views replace the main page
+    property string view: "" // "", "wifi", "bt", "audio": detail views replace the main page
 
     // Notifications grouped by app, apps ordered by their newest; the first of each group carries
     // the app header (HistoryItem). `now` ticks while the panel is open, for "5m ago" times.
@@ -306,6 +306,19 @@ PanelWindow {
                             Layout.preferredWidth: 36
                             horizontalAlignment: Text.AlignRight
                         }
+                        Symbol {
+                            icon: "chevron-right"
+                            font.pixelSize: 16
+                            color: mixerArea.containsMouse ? Theme.fg : Theme.fgVariant
+                            MouseArea {
+                                id: mixerArea
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.view = "audio"
+                            }
+                        }
                     }
 
                     Rectangle {
@@ -450,7 +463,7 @@ PanelWindow {
                     id: sheetContent
                     anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
                     active: win.view !== ""
-                    sourceComponent: win.view === "wifi" ? wifiView : btView
+                    sourceComponent: win.view === "wifi" ? wifiView : win.view === "bt" ? btView : audioView
                 }
             }
         }
@@ -458,4 +471,5 @@ PanelWindow {
 
     Component { id: wifiView; WifiView { device: win.wifiDev; onBack: win.view = "" } }
     Component { id: btView; BluetoothView { onBack: win.view = "" } }
+    Component { id: audioView; AudioView { onBack: win.view = "" } }
 }
