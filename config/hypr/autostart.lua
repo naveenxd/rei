@@ -11,5 +11,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("sh -c '~/.config/quickshell/rei/scripts/look.sh apply; exec ~/.config/quickshell/rei/scripts/shell.sh'")
     -- hypridle.conf sources the per-user overrides: make sure the file exists.
     hl.exec_cmd("sh -c 'mkdir -p ~/.config/rei && touch ~/.config/rei/hypridle.conf && exec hypridle'")
-    hl.exec_cmd("wl-paste --watch cliphist store")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
 end)

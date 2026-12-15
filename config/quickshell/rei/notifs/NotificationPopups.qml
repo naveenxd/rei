@@ -15,12 +15,13 @@ LazyLoader {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "rei-notifications"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand // the reply field takes keys once clicked
-        implicitWidth: 352
-        implicitHeight: stack.implicitHeight
+        implicitWidth: stack.implicitWidth + 4
+        implicitHeight: stack.implicitHeight + 2
         color: "transparent"
 
         Column {
             id: stack
+            x: 2
             spacing: 8
             Repeater {
                 model: NotificationManager.popups

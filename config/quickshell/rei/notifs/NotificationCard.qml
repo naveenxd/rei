@@ -85,6 +85,7 @@ Rectangle {
 
             BarText {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: (card.modelData.appName || "Notification").toUpperCase()
                 color: card.critical ? Theme.error : Theme.fgVariant
                 font.pixelSize: 10
@@ -141,6 +142,7 @@ Rectangle {
 
                 BarText {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: card.modelData.summary
                     textFormat: Text.PlainText
                     font.pixelSize: 13
@@ -150,6 +152,7 @@ Rectangle {
                 }
                 BarText {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     visible: text !== ""
                     text: card.modelData.body
                     textFormat: Text.PlainText
