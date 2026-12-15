@@ -91,13 +91,53 @@ trap 'on_err $LINENO' ERR
 step() {
     STEP_N=$((STEP_N + 1))
     CURRENT="$*"
-    printf '\n%s[%d/%d] %s%s\n' "$bold$blue" "$STEP_N" "$STEPS" "$*" "$reset"
+    local bar="" i
+    for ((i = 1; i <= STEPS; i++)); do
+        if [ "$i" -le "$STEP_N" ]; then bar+="━"; else bar+="─"; fi
+    done
+    printf '\n%s[%d/%d]%s %s%s%s  %s%s%s\n' \
+        "$bold$blue" "$STEP_N" "$STEPS" "$reset" "$blue" "$bar" "$reset" "$bold" "$*" "$reset"
 }
 info() { printf '    %s\n' "$*"; }
 ok() { printf '    %s[OK]%s   %s\n' "$green" "$reset" "$*"; }
 skip() { printf '    %s[SKIP]%s %s\n' "$dim" "$*" "$reset"; }
 warn() { printf '    %s[WARN]%s %s\n' "$yellow" "$reset" "$*"; }
 die() { printf '%s[FAIL]%s %s\n' "$red" "$reset" "$*" >&2; exit 1; }
+
+spin() {
+    local label="$1"; shift
+    if $dry; then
+        printf '    %s[DRY]%s  $ %s\n' "$blue" "$reset" "$*"
+        return 0
+    fi
+    if ! [ -t 1 ]; then
+        "$@" >> "$LOG" 2>&1
+        ok "$label"
+        return 0
+    fi
+    local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local i=0 start=$SECONDS elapsed=0 pid rc=0
+    printf '\033[?25l'
+    "$@" >> "$LOG" 2>&1 &
+    pid=$!
+    while kill -0 "$pid" 2>/dev/null; do
+        elapsed=$((SECONDS - start))
+        printf '\r    %s%s%s %s %s(%ds)%s\033[K' \
+            "$blue" "${frames[$((i % ${#frames[@]}))]}" "$reset" "$label" "$dim" "$elapsed" "$reset"
+        i=$((i + 1))
+        sleep 0.1
+    done
+    wait "$pid" || rc=$?
+    restore_cursor
+    elapsed=$((SECONDS - start))
+    if [ "$rc" -eq 0 ]; then
+        printf '\r    %s[OK]%s   %s %s(%ds)%s\033[K\n' "$green" "$reset" "$label" "$dim" "$elapsed" "$reset"
+    else
+        printf '\r    %s[FAIL]%s %s %s(%ds)%s\033[K\n' "$red" "$reset" "$label" "$dim" "$elapsed" "$reset"
+        [ "$LOG" != "/dev/null" ] && [ -s "$LOG" ] && tail -n 15 "$LOG" >&2
+        return "$rc"
+    fi
+}
 
 run() {
     if $dry; then
@@ -265,8 +305,14 @@ browser="$(found_browser)"
 fish_bin="$(command -v fish || printf '/usr/bin/fish')"
 login_shell="$(getent passwd "$USER" | cut -d: -f7 || true)"
 
+print_banner() {
+    printf '  %s╭──────────────────────────────────────────────────────────────╮%s\n' "$dim" "$reset"
+    printf '  %s│%s  %srei%s  %s零%s   %-50s%s│%s\n' "$dim" "$reset" "$bold" "$reset" "$blue" "$reset" "lightweight hyprland + quickshell desktop" "$dim" "$reset"
+    printf '  %s╰──────────────────────────────────────────────────────────────╯%s\n\n' "$dim" "$reset"
+}
+
 print_probe() {
-    printf '%srei installer%s\n\n' "$bold" "$reset"
+    print_banner
     printf '  %s%-12s%s %s\n' "$dim" "System" "$reset" "$distro, kernel $(uname -r)"
     printf '  %s%-12s%s %s\n' "$dim" "Session" "$reset" "$session"
     printf '  %s%-12s%s %s, Bluetooth %s\n' "$dim" "Hardware" "$reset" \
@@ -364,8 +410,8 @@ draw_menu_tui() {
     fish_label="$([ "$opt_fish" = "already" ] && printf 'ALREADY' || printf '%s' "$opt_fish")"
 
     printf '\033[2J\033[H'
-    printf '%srei installer%s  %s(Up/Down or j/k, Space = toggle, Enter = start, q = quit)%s\033[K\n' \
-        "$bold" "$reset" "$dim" "$reset"
+    print_banner
+    printf '  %sUp/Down or j/k · Space = toggle · Enter = start · q = quit%s\033[K\n' "$dim" "$reset"
     if $dry; then
         printf '%sDry run: preview only, no filesystem changes.%s\033[K\n' "$yellow" "$reset"
     else
@@ -761,7 +807,7 @@ run chmod +x \
     "$REPO_DIR"/update.sh
 
 if has xdg-user-dirs-update; then
-    run xdg-user-dirs-update
+    spin "User directories" xdg-user-dirs-update
 fi
 
 run mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
@@ -772,19 +818,18 @@ if has matugen; then
     if [ -s "$HOME/.cache/rei/colors.json" ]; then
         ok "palette exists"
     else
-        run "$REPO_DIR/config/matugen/wallpaper.sh" --palette
-        ok "palette: default colors"
+        spin "Palette: default colors" "$REPO_DIR/config/matugen/wallpaper.sh" --palette
     fi
     $other_de && warn "another desktop is installed: GNOME and GTK apps share gsettings theme/icons/cursor"
     if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-        if run timeout 3 "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then
-            ok "GTK, Qt, icons and cursor"
+        if spin "GTK, Qt, icons and cursor" timeout 3 "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then
+            :
         else
             warn "look.sh: some settings apply once inside a desktop session"
         fi
     else
-        if run timeout 3 "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then
-            ok "Qt, icons and cursor (GTK settings apply inside a desktop session)"
+        if spin "Qt, icons and cursor" timeout 3 "$REPO_DIR/config/quickshell/rei/scripts/look.sh" apply; then
+            :
         else
             warn "look.sh: some settings apply once inside a desktop session"
         fi
@@ -813,13 +858,13 @@ if [ "${opt_fish:-}" = "on" ] && $dry; then
     shell_now="$fish_bin (after install)"
 fi
 
-summary_line() { printf '  %s|%s %-12s %-47s %s|%s\n' "$dim" "$reset" "$1" "${2:0:47}" "$dim" "$reset"; }
+summary_line() { printf '  %s│%s %-12s %-47s %s│%s\n' "$dim" "$reset" "$1" "${2:0:47}" "$dim" "$reset"; }
 summary_rule() { printf '  %s%s%s\n' "$dim" "$1" "$reset"; }
 
 echo
-summary_rule "+--------------------------------------------------------------+"
+summary_rule "╭──────────────────────────────────────────────────────────────╮"
 summary_line "rei" "$($dry && echo "dry run: nothing changed" || echo "installed")"
-summary_rule "+--------------------------------------------------------------+"
+summary_rule "├──────────────────────────────────────────────────────────────┤"
 summary_line "Compositor" "Hyprland ${hypr_v:-not installed}"
 summary_line "Shell" "Quickshell ${qs_v:-not installed}"
 summary_line "Browser" "${browser_now:-none}"
@@ -832,14 +877,14 @@ if [ "${#BACKUPS[@]}" -gt 0 ]; then
     done
 fi
 [ "$LOG" != "/dev/null" ] && summary_line "Log" "${LOG/#$HOME/\~}"
-summary_rule "+--------------------------------------------------------------+"
+summary_rule "├──────────────────────────────────────────────────────────────┤"
 summary_line "Super+Return" "Terminal"
 summary_line "Super+Space" "Apps and files"
 summary_line "Super+A" "Control Center"
 summary_line "Super+I" "Settings"
 summary_line "Super+/" "Keybindings"
 summary_line "Super+L" "Lock"
-summary_rule "+--------------------------------------------------------------+"
+summary_rule "╰──────────────────────────────────────────────────────────────╯"
 info "Wallpapers go in ~/Pictures/Wallpapers; pick one in Settings."
 
 if $full && ! $dry; then
