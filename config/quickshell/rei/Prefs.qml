@@ -23,6 +23,7 @@ Singleton {
     property alias autoUpdates: adapter.autoUpdates
     property alias dnd: adapter.dnd                               // Do Not Disturb: no popups, no sound
     property alias compactToggles: adapter.compactToggles         // 3x2 icon-only quick settings in Control Center
+    property alias recordAudio: adapter.recordAudio               // capture system audio in screen recordings
     property int avatarVersion: 0 // bumped after scripts/avatar-set.sh, to reload the picture
 
     FileView {
@@ -51,6 +52,7 @@ Singleton {
             property bool autoUpdates: true
             property bool dnd: false
             property bool compactToggles: false
+            property bool recordAudio: false
         }
     }
 }

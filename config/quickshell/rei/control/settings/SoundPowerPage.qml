@@ -119,6 +119,11 @@ Page {
             BarText { text: "Play a sound for new notifications"; Layout.fillWidth: true }
             Switch { checked: Prefs.notificationSounds; onToggled: Prefs.notificationSounds = !checked }
         }
+        RowLayout {
+            Layout.fillWidth: true
+            BarText { text: "Record system audio during screen recordings"; Layout.fillWidth: true }
+            Switch { checked: Prefs.recordAudio; onToggled: Prefs.recordAudio = !checked }
+        }
         BarText {
             text: "Silent while Do Not Disturb is on, and for apps that ask for silence."
             font.pixelSize: 11

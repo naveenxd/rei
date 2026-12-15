@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# record.sh region|full|stop|toggle-region|toggle-full
+# record.sh [--audio|--no-audio] region|full|stop|toggle-region|toggle-full
 # Screen recording with wf-recorder into ~/Videos/Recordings. While it records,
 # ~/.cache/rei/recording holds the start time (epoch seconds); otherwise it is empty. The shell
 # watches that file (inotify), so the bar pill and its timer never miss a stop, even across reloads.
@@ -8,6 +8,14 @@ umask 077
 dir="$HOME/Videos/Recordings"
 state="$HOME/.cache/rei/recording"
 mkdir -p "$(dirname "$state")"
+audio=""
+case "${1:-}" in
+    --audio) audio=1; shift ;;
+    --no-audio) audio=0; shift ;;
+esac
+if [ -z "$audio" ] && command -v jq >/dev/null && [ -r "$HOME/.config/rei/shell.json" ]; then
+    [ "$(jq -r '.recordAudio // false' "$HOME/.config/rei/shell.json" 2>/dev/null)" = "true" ] && audio=1 || audio=0
+fi
 running() { pgrep -u "$USER" -x wf-recorder >/dev/null; }
 
 stop() {
@@ -25,6 +33,7 @@ start() { # start region|full
         [ -n "$mon" ] && [ "$mon" != null ] || { notify-send -a Recorder "Recording failed" "No focused monitor found"; exit 1; }
         args=(-o "$mon")
     fi
+    [ "${audio:-0}" = 1 ] && args+=(-a)
     date +%s > "$state"
     trap ': > "$state"' EXIT
     wf-recorder "${args[@]}" -f "$out" >/dev/null 2>&1

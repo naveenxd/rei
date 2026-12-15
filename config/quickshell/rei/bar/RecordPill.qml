@@ -37,4 +37,10 @@ Pill {
         font.features: { "tnum": 1 }
         color: pill.hovered ? Theme.barBg : Theme.error
     }
+    BarText {
+        visible: Prefs.recordAudio
+        text: String.fromCodePoint(0xf036c) // md-microphone
+        font.pixelSize: 12
+        color: pill.hovered ? Theme.barBg : Theme.error
+    }
 }
