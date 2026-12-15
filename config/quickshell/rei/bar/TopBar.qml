@@ -72,7 +72,7 @@ PanelWindow {
         spacing: 6
         RecordPill {}
         ClockPill { color: hovered ? Theme.surface : Theme.layer1 }
-        ResourcesPill {}
+        Loader { active: Prefs.barResources; visible: active; sourceComponent: ResourcesPill {} }
     }
 
     RowLayout {

@@ -170,10 +170,6 @@ PanelWindow {
                 color: Theme.outlineVariant
             }
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 12
-
             BarText {
                 Layout.fillWidth: true
                 text: "QUICK SETTINGS"
@@ -194,7 +190,6 @@ PanelWindow {
                     icon: !Networking.wifiEnabled ? "wifi-off" : !win.wifiNet ? "wifi-0" : ["wifi-1", "wifi-2", "wifi"][Math.min(2, Math.floor(win.wifiNet.signalStrength * 3))]
                     label: win.wifiNet?.name ?? "Wi-Fi"
                     sublabel: !Networking.wifiEnabled ? "Off" : win.wifiNet ? "Connected" : "Not connected"
-                    sublabelFilled: !!win.wifiNet
                     active: Networking.wifiEnabled
                     more: true
                     onMoreClicked: win.view = "wifi"
@@ -207,7 +202,6 @@ PanelWindow {
                     icon: !win.bt?.enabled ? "bluetooth-off" : connected ? "bluetooth-connected" : "bluetooth"
                     label: connected ? (connected.name || connected.deviceName) : "Bluetooth"
                     sublabel: !win.bt ? "Unavailable" : !win.bt.enabled ? "Off" : connected ? (bat ? "Connected · " + bat : "Connected") : "Not connected"
-                    sublabelFilled: !!connected
                     enabled: win.bt !== null
                     active: win.bt?.enabled ?? false
                     more: true
@@ -222,7 +216,6 @@ PanelWindow {
                     icon: win.vpn.startsWith("warp") ? "brand-cloudflare" : "shield-lock"
                     label: win.vpn.startsWith("warp") ? "WARP" : win.vpn.startsWith("tailscale") ? "Tailscale" : "VPN"
                     sublabel: win.vpn === "" ? "Checking…" : win.vpnOn ? "On" : "Off"
-                    sublabelFilled: win.vpnOn
                     enabled: win.vpn !== "none" && !vpnProc.running
                     active: win.vpnOn
                     onClicked: {
@@ -351,8 +344,6 @@ PanelWindow {
                         }
                     }
                 }
-            }
-
             }
 
             MediaCard {}

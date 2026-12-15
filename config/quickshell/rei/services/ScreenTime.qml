@@ -49,8 +49,6 @@ Singleton {
         file.setText(JSON.stringify(out));
     }
 
-    Process { running: true; command: ["sh", "-c", "mkdir -p \"$HOME/.local/share/rei\" && chmod 700 \"$HOME/.local/share/rei\""] }
-
     IdleMonitor {
         id: idle
         enabled: Prefs.screenTime

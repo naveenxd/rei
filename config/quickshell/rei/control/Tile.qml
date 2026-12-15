@@ -12,7 +12,6 @@ Rectangle {
     property string icon   // Tabler name (IconFont.qml)
     property string label: ""
     property string sublabel: ""
-    property bool sublabelFilled: false // kept for caller compatibility
     property bool active: false
     property bool more: false
     property bool compact: false

@@ -38,19 +38,24 @@ PanelWindow {
     }
 
     // Apps mode: a { calc } result first when the query is a calculation, then { app } entries,
-    // then { file } entries once a query is typed.
+    // then { file } entries once a query is typed (kept separate so fd results don't re-sort apps).
     readonly property var calcResult: mode === "apps" ? Calc.calc(query) : null
-    readonly property var results: {
+    readonly property var appResults: {
+        if (mode !== "apps") return [];
         const q = query;
-        if (mode === "apps") {
-            const apps = DesktopEntries.applications.values.filter(e => !e.noDisplay);
-            if (!q) return apps.sort((a, b) => a.name.localeCompare(b.name)).map(e => ({ app: e }));
-            return (calcResult ? [{ calc: calcResult }] : []).concat(apps.map(e => ({ e, s: score(e, q) })).filter(r => r.s > 0)
+        const apps = DesktopEntries.applications.values.filter(e => !e.noDisplay);
+        if (!q) return apps.sort((a, b) => a.name.localeCompare(b.name)).map(e => ({ app: e }));
+        return (calcResult ? [{ calc: calcResult }] : []).concat(
+            apps.map(e => ({ e, s: score(e, q) })).filter(r => r.s > 0)
                 .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name))
-                .map(r => ({ app: r.e })), files.map(p => ({ file: p })));
-        }
-        const list = mode === "clipboard" ? clips : emojis;
-        return q ? list.filter(l => l.toLowerCase().includes(q)) : list;
+                .map(r => ({ app: r.e }))
+        );
+    }
+    readonly property var results: {
+        if (mode === "apps") return files.length ? appResults.concat(files.map(p => ({ file: p }))) : appResults;
+        const q = query;
+        if (mode === "clipboard") return q ? clips.filter(l => l.toLowerCase().includes(q)) : clips;
+        return q ? emojis.filter(e => e.lower.includes(q)).map(e => e.line) : emojis.map(e => e.line);
     }
     readonly property int firstFile: mode === "apps" ? results.findIndex(r => r.file !== undefined) : -1
     onResultsChanged: if (current >= results.length) current = 0
@@ -96,8 +101,9 @@ PanelWindow {
     readonly property var clipImage: currentClip.match(/\[\[ binary data (.*) (png|jpe?g|webp|gif|bmp) (\d+x\d+) \]\]$/)
     readonly property bool clipIsImage: clipImage !== null
     property string clipThumb: ""
+    property bool clipFailed: false
     readonly property string clipTarget: clipIsImage ? home + "/.cache/rei/clip/" + Qt.md5(currentClip) + ".jpg" : ""
-    onClipTargetChanged: { clipThumb = ""; makeThumb(); }
+    onClipTargetChanged: { clipFailed = false; clipThumb = clipTarget ? "file://" + clipTarget : ""; }
     function makeThumb() {
         // One at a time; a selection change while running is picked up in onExited.
         if (!clipTarget || thumbProc.running) return;
@@ -135,7 +141,7 @@ PanelWindow {
             Quickshell.execDetached(["sh", "-c", "cliphist wipe; rm -rf \"$HOME/.cache/rei/clip\""]);
             clips = [];
         } else if (currentClip) {
-            Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | cliphist delete", "sh", currentClip]);
+            Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | cliphist delete; rm -f \"$2\"", "sh", currentClip, home + "/.cache/rei/clip/" + Qt.md5(currentClip) + ".jpg"]);
             clips = clips.filter(c => c !== currentClip);
         }
     }
@@ -163,8 +169,8 @@ PanelWindow {
         id: thumbProc
         property string target
         onExited: code => {
-            if (target !== win.clipTarget) win.makeThumb();
-            else if (code === 0) win.clipThumb = "file://" + target;
+            if (target !== win.clipTarget && win.clipThumb === "") win.makeThumb();
+            else if (target === win.clipTarget && code === 0) win.clipThumb = "file://" + target + "?1";
         }
     }
     Process {
@@ -175,7 +181,7 @@ PanelWindow {
     }
     FileView {
         path: win.mode === "emoji" ? Quickshell.shellDir + "/launcher/emoji.txt" : ""
-        onLoaded: win.emojis = text().split("\n").filter(Boolean)
+        onLoaded: win.emojis = text().split("\n").filter(Boolean).map(line => ({ line, lower: line.toLowerCase() }))
     }
 
     // Files: fd by name under $HOME (skips hidden and git-ignored), after typing settles.
@@ -475,6 +481,11 @@ PanelWindow {
                         asynchronous: true
                         cache: false
                         sourceSize.width: 340
+                        onStatusChanged: if (status === Image.Error && win.clipTarget && !win.clipFailed) {
+                            win.clipFailed = true;
+                            win.clipThumb = "";
+                            win.makeThumb();
+                        }
                     }
                     BarText {
                         visible: win.clipIsImage && win.clipThumb === ""

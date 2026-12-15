@@ -20,7 +20,8 @@ Singleton {
     // Icon for a notification or a history entry: its image, else the app icon (path or theme name).
     function iconFor(appIcon, image) {
         if (image) return image;
-        if (appIcon.startsWith("/") || appIcon.startsWith("file:")) return appIcon;
+        if (appIcon.startsWith("/")) return "file://" + appIcon;
+        if (appIcon.startsWith("file:")) return appIcon;
         return appIcon ? Quickshell.iconPath(appIcon, true) : "";
     }
 
@@ -80,7 +81,22 @@ Singleton {
                 for (const old of next.slice(25)) old.n?.dismiss();
                 root.history = next.slice(0, 25);
             }
-            if (!root.dndEnabled) root.popups = [n, ...root.popups];
+            if (!root.dndEnabled) {
+                const nextPopups = [n, ...root.popups];
+                while (nextPopups.length > 5) {
+                    let dropIdx = -1;
+                    for (let i = nextPopups.length - 1; i >= 0; i--) {
+                        if (nextPopups[i].urgency !== NotificationUrgency.Critical) {
+                            dropIdx = i;
+                            break;
+                        }
+                    }
+                    if (dropIdx < 0) break;
+                    const [dropped] = nextPopups.splice(dropIdx, 1);
+                    if (dropped?.transient) dropped.expire();
+                }
+                root.popups = nextPopups;
+            }
             else if (n.transient) n.expire();
             root.playSound(n);
         }

@@ -12,7 +12,7 @@ import qs.services
 Page {
     id: page
     title: "About"
-    Component.onCompleted: Updates.checkRei()
+    Component.onCompleted: Updates.checkReiIfStale()
     readonly property var info: ShellState.sysinfo
     // Nothing shows until the first answer: an empty page would jump as the values land.
     opacity: Object.keys(info).length ? 1 : 0
@@ -22,13 +22,14 @@ Page {
     readonly property string repo: "github.com/naveenxd/rei"
 
     Process {
-        running: true
+        running: !ShellState.sysinfoAt || Date.now() - ShellState.sysinfoAt > 30000
         command: [Quickshell.shellDir + "/scripts/sysinfo.sh"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const o = {};
                 for (const l of text.split("\n").filter(Boolean)) { const [k, v] = l.split("\t"); o[k] = v; }
-                ShellState.sysinfo = o; // refreshed on every open; values change in place
+                ShellState.sysinfo = o; // refreshed at most every 30 s across Home/About
+                ShellState.sysinfoAt = Date.now();
             }
         }
     }

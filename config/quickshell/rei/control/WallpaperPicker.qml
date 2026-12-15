@@ -19,6 +19,7 @@ PanelWindow {
     readonly property string dir: home + "/Pictures/Wallpapers"
     readonly property string thumbDir: home + "/.cache/rei/thumbs/"
 
+    // [{ path, relLower, folder }], pre-parsed once when listed so filtering doesn't re-split paths.
     property var files: []
     property var made: ({})   // thumbnails written while open: their images reload
     property bool listed: false
@@ -36,10 +37,8 @@ PanelWindow {
     readonly property var rows: {
         const q = search.text.toLowerCase(), by = {};
         for (const f of files) {
-            const rel = f.slice(dir.length + 1);
-            if (q && !rel.toLowerCase().includes(q)) continue;
-            const name = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
-            (by[name] = by[name] ?? []).push(f);
+            if (q && !f.relLower.includes(q)) continue;
+            (by[f.folder] = by[f.folder] ?? []).push(f.path);
         }
         return Object.keys(by).sort().map(name => ({ name, files: by[name] }));
     }
@@ -103,7 +102,14 @@ PanelWindow {
                     win.made = next;
                 } else if (line.startsWith("-- ")) {
                     win.unreadable = Number(line.slice(3));
-                    win.files = found;
+                    win.files = found.map(path => {
+                        const rel = path.slice(win.dir.length + 1);
+                        return {
+                            path,
+                            relLower: rel.toLowerCase(),
+                            folder: rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : ""
+                        };
+                    });
                     win.listed = true;
                     win.seek();
                 } else {

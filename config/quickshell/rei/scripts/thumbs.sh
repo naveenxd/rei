@@ -9,6 +9,8 @@ dir="$1"
 out="$HOME/.cache/rei/thumbs"
 mkdir -p "$out"
 
+[ -d "$dir" ] && find "$out" -maxdepth 1 -type f -name '*.jpg' -atime +30 -mtime +30 -delete 2>/dev/null || true
+
 images=(-type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \))
 list="$(find -L "$dir" "${images[@]}" -readable | sort)"
 [ -n "$list" ] && printf '%s\n' "$list"
@@ -23,4 +25,4 @@ thumb() {
         && mv -f "$t.$$" "$t" && printf '%s\n' "$1" || rm -f "$t.$$"
 }
 export -f thumb
-[ -n "$list" ] && printf '%s\n' "$list" | tr '\n' '\0' | xargs -0 -r -P4 -I{} bash -c 'thumb "$1" "$2"' _ {} "$out"
+[ -n "$list" ] && printf '%s\n' "$list" | tr '\n' '\0' | xargs -0 -r -P2 -I{} nice -n 10 bash -c 'thumb "$1" "$2"' _ {} "$out"

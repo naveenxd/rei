@@ -19,7 +19,9 @@ RowLayout {
     FileView {
         id: pinFile
         path: Quickshell.env("HOME") + "/.cache/rei/tray-pinned"
+        watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: tray.pinned = text().split("\n").filter(Boolean)
     }
     function isPinned(id) { return pinned.includes(id); }

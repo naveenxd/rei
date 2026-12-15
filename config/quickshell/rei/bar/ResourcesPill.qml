@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 import qs
 import qs.services
 
@@ -24,33 +23,13 @@ Pill {
     ].filter(Boolean)
     visible: Prefs.barResources && items.length > 0
 
-    // Disk use for the bar, every minute while shown there.
-    property real disk: 0
-    Timer {
-        running: pill.visible && Prefs.barDisk
-        interval: 60000
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: diskProc.running = true
-    }
-    Process {
-        id: diskProc
-        command: ["df", "-k", "--output=used,size", "/"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const [used, size] = text.trim().split("\n").pop().trim().split(/\s+/).map(Number);
-                pill.disk = size ? used / size : 0;
-            }
-        }
-    }
-
     Repeater {
         model: pill.items
         RowLayout {
             id: item
             required property string modelData
             required property int index
-            readonly property real value: ({ cpu: Resources.cpu, ram: Resources.mem, swap: Resources.swap, disk: pill.disk })[modelData] || 0 // NaN before the first sample
+            readonly property real value: ({ cpu: Resources.cpu, ram: Resources.mem, swap: Resources.swap, disk: Resources.disk })[modelData] || 0 // NaN before the first sample
             readonly property color tint: pill.hot(value) ? Theme.error
                 : ({ cpu: Theme.tertiary, ram: Theme.primary, swap: Theme.secondary, disk: Theme.secondary })[modelData]
             spacing: 6
@@ -90,25 +69,11 @@ Pill {
 
     BarPopup {
         owner: pill
+        onOpenChanged: if (open) Resources.refreshDisk(false)
         content: ColumnLayout {
             id: mon
             spacing: 14
             width: 300
-            property real disk: 0
-            property string diskDetail: ""
-
-            // Read once per open.
-            Process {
-                running: true
-                command: ["df", "-k", "--output=used,size", "/"]
-                stdout: StdioCollector {
-                    onStreamFinished: {
-                        const [used, size] = text.trim().split("\n").pop().trim().split(/\s+/).map(Number);
-                        mon.disk = size ? used / size : 0;
-                        mon.diskDetail = pill.gib(used) + " / " + pill.gib(size) + " GB";
-                    }
-                }
-            }
 
             component Section: ColumnLayout {
                 id: sec
@@ -181,21 +146,29 @@ Pill {
                     detail: pill.gib(Resources.memUsed) + " / " + pill.gib(Resources.memTotal) + " GB"
                 }
             }
-            Section {
-                visible: Prefs.resourceGraphs
-                label: "CPU"
-                note: isNaN(Resources.temp) ? "" : "  " + Math.round(Resources.temp) + " °C"
-                value: Math.round(Resources.cpu * 100) + "%"
-                tint: pill.hot(Resources.cpu) ? Theme.error : Theme.primary
-                history: Resources.cpuHistory
+            Loader {
+                active: Prefs.resourceGraphs
+                visible: active
+                Layout.fillWidth: true
+                sourceComponent: Section {
+                    label: "CPU"
+                    note: isNaN(Resources.temp) ? "" : "  " + Math.round(Resources.temp) + " °C"
+                    value: Math.round(Resources.cpu * 100) + "%"
+                    tint: pill.hot(Resources.cpu) ? Theme.error : Theme.primary
+                    history: Resources.cpuHistory
+                }
             }
-            Section {
-                visible: Prefs.resourceGraphs
-                label: "Memory"
-                note: "  " + pill.gib(Resources.memUsed) + " / " + pill.gib(Resources.memTotal) + " GB"
-                value: Math.round(Resources.mem * 100) + "%"
-                tint: pill.hot(Resources.mem) ? Theme.error : Theme.tertiary
-                history: Resources.memHistory
+            Loader {
+                active: Prefs.resourceGraphs
+                visible: active
+                Layout.fillWidth: true
+                sourceComponent: Section {
+                    label: "Memory"
+                    note: "  " + pill.gib(Resources.memUsed) + " / " + pill.gib(Resources.memTotal) + " GB"
+                    value: Math.round(Resources.mem * 100) + "%"
+                    tint: pill.hot(Resources.mem) ? Theme.error : Theme.tertiary
+                    history: Resources.memHistory
+                }
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -207,7 +180,7 @@ Pill {
                     value: Resources.swap
                     detail: pill.gib(Resources.swapUsed) + " / " + pill.gib(Resources.swapTotal) + " GB"
                 }
-                Meter { label: "Disk"; glyph: pill.glyphs.disk; value: mon.disk; detail: mon.diskDetail }
+                Meter { label: "Disk"; glyph: pill.glyphs.disk; value: Resources.disk; detail: Resources.diskDetail }
             }
         }
     }

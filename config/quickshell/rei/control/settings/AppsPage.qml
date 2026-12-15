@@ -46,14 +46,14 @@ Page {
     }
     // Launch command for an entry: its Exec without field codes; terminal apps run in the terminal
     // (except the terminal file manager, which keybinds.lua wraps itself).
-    function commandFor(e, role) {
+    function commandFor(e, role, terminal) {
         const args = e.command.filter(a => !a.startsWith("%"));
         if (!args.length) return "";
         // Bare name when the Exec path is a system bin (matches keybinds.lua); other paths stay
         // whole, as they may not be on PATH (e.g. ~/.local installs).
         if (/^\/usr\/(local\/)?bin\//.test(args[0])) args[0] = args[0].split("/").pop();
         let cmd = args.join(" ");
-        if (e.runInTerminal && role !== "tuiFileManager") cmd = page.current.terminal + " -e " + cmd;
+        if (e.runInTerminal && role !== "tuiFileManager") cmd = terminal + " -e " + cmd;
         // apps-set.sh accepts plain commands only; anything else starts through the desktop entry.
         return /^[A-Za-z0-9 ._+\/-]+$/.test(cmd) ? cmd : "gtk-launch " + e.id.replace(/\.desktop$/, "");
     }
@@ -99,14 +99,17 @@ Page {
             id: role
             required property var modelData
             readonly property string chosen: page.current[modelData.key] ?? ""
+            readonly property string defCmd: page.defaults[modelData.key] ?? ""
+            readonly property string term: page.current.terminal ?? "kitty"
             readonly property var entries: {
                 void DesktopEntries.applications.values; // re-run once entries load
                 const seen = new Set();
                 return DesktopEntries.applications.values
-                    .map(e => ({ e, cmd: page.commandFor(e, role.modelData.key) }))
+                    .filter(e => !e.noDisplay)
+                    .map(e => ({ e, cmd: page.commandFor(e, role.modelData.key, role.term) }))
                     // Also the chosen and the default app: some (nemo, antigravity) lack the category.
-                    .filter(x => !x.e.noDisplay && (role.modelData.match(x.e) || x.cmd === role.chosen || x.cmd === page.defaults[role.modelData.key]))
-                    .filter(x => x.cmd && !seen.has(x.cmd) && seen.add(x.cmd))
+                    .filter(x => x.cmd && (role.modelData.match(x.e) || x.cmd === role.chosen || x.cmd === role.defCmd))
+                    .filter(x => !seen.has(x.cmd) && seen.add(x.cmd))
                     .sort((a, b) => a.e.name.localeCompare(b.e.name));
             }
             // Same names (nemo and Nautilus are both "Files"): add the command.

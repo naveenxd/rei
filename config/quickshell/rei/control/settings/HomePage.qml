@@ -47,19 +47,21 @@ Page {
         color: Theme.fgVariant
     }
 
-    // Same source as About; refreshed each time Home opens (about 50 ms).
+    // Same source as About; throttled so switching tabs within 30 s reuses ShellState.sysinfo.
     Process {
-        running: true
+        running: !ShellState.sysinfoAt || Date.now() - ShellState.sysinfoAt > 30000
         command: [Quickshell.shellDir + "/scripts/sysinfo.sh"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const o = {};
                 for (const l of text.split("\n").filter(Boolean)) { const [k, v] = l.split("\t"); o[k] = v; }
                 ShellState.sysinfo = o;
+                ShellState.sysinfoAt = Date.now();
             }
         }
     }
     readonly property var info: ShellState.sysinfo
+    onWallpaperChanged: preview.made = false
 
     FileView {
         path: page.home + "/.cache/rei/current_wallpaper"

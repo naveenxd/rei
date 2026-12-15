@@ -12,6 +12,7 @@ Singleton {
     property var results: ({}) // key -> { n: count (-1 = could not check), items: [] }
     readonly property bool checking: proc.running
     property var checkedAt: null // Date of the last finished check
+    property real reiCheckedAt: 0
     readonly property int systemCount: ["system", "aur", "flatpak"].reduce((n, k) => n + Math.max(0, results[k]?.n ?? 0), 0)
     readonly property int reiCount: Math.max(0, results.rei?.n ?? 0)
     readonly property int total: systemCount + reiCount
@@ -40,6 +41,10 @@ Singleton {
     function checkRei() {
         if (proc.running || reiProc.running || applyProc.running) return;
         reiProc.running = true;
+    }
+    function checkReiIfStale() {
+        if (reiCheckedAt && Date.now() - reiCheckedAt < 5 * 60 * 1000) return;
+        checkRei();
     }
     function updateRei() {
         if (applyProc.running || proc.running || reiProc.running) return;
@@ -188,6 +193,7 @@ Singleton {
         stdout: SplitParser { onRead: line => root.addRow(line) }
         onExited: {
             root.checkedAt = new Date();
+            root.reiCheckedAt = Date.now();
             if (root.total > 0 && root.total !== root.lastNotifiedTotal) {
                 root.lastNotifiedTotal = root.total;
                 const parts = [["system", "Pacman"], ["aur", "AUR"], ["flatpak", "Flatpak"], ["rei", "rei"]]
@@ -208,5 +214,6 @@ Singleton {
         id: reiProc
         command: [root.script, "rei"]
         stdout: SplitParser { onRead: line => root.addRow(line) }
+        onExited: root.reiCheckedAt = Date.now()
     }
 }
