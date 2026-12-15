@@ -58,12 +58,21 @@ local user = os.getenv("HOME") .. "/.config/rei/"
 local okSettings, settings = pcall(dofile, user .. "settings.lua")
 if okSettings and type(settings) == "table" then
     -- { ["general.gaps_in"] = 5 } -> hl.config({ general = { gaps_in = 5 } })
-    -- { ["monitor.eDP-1"] = 1.25 } -> that monitor's scale (Settings › Displays)
-    local tree = {}
+    -- { ["monitor.eDP-1"] = 1.25 } or { ["monitor.eDP-1.mode"] = "1920x1080@144.00" } -> hl.monitor(...)
+    local tree, monitors = {}, {}
+    local function mon(name)
+        monitors[name] = monitors[name] or { output = name, mode = "preferred", position = "auto", scale = 1 }
+        return monitors[name]
+    end
     for path, value in pairs(settings) do
-        local output = tostring(path):match("^monitor%.(.+)$")
+        local output, field = tostring(path):match("^monitor%.([^.]+)%.([^.]+)$")
+        if output and (field == "scale" or field == "mode" or field == "position") then
+            mon(output)[field] = value
+            goto continue
+        end
+        output = tostring(path):match("^monitor%.([^.]+)$")
         if output then
-            pcall(hl.monitor, { output = output, mode = "preferred", position = "auto", scale = value })
+            mon(output).scale = value
             goto continue
         end
         local node, parts = tree, {}
@@ -76,6 +85,7 @@ if okSettings and type(settings) == "table" then
         ::continue::
     end
     pcall(hl.config, tree)
+    for _, m in pairs(monitors) do pcall(hl.monitor, m) end
 end
 -- Optional user files, in this order (hyprland.lua last, so it can change anything). Errors show in
 -- Hyprland's error bar.

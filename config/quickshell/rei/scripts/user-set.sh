@@ -12,12 +12,12 @@ dir="$HOME/.config/rei"
 
 if [[ "$value" =~ ^(true|false|-?[0-9]+(\.[0-9]+)?)$ ]]; then repl="$value"
 elif [ "$value" = "-" ]; then repl=""
-elif [[ "$value" =~ ^[A-Za-z0-9\ ._+/,-]+$ ]]; then repl="\"$value\"" # "," for kb_layout lists
+elif [[ "$value" =~ ^[A-Za-z0-9\ ._+/,@-]+$ ]]; then repl="\"$value\"" # "," for kb_layout, "@" for monitor mode
 else echo "user-set: bad value: $value" >&2; exit 1; fi
 
 case "$file" in
 settings.lua)
-    [[ "$key" =~ ^([a-z_]+(\.[a-z_0-9]+)+|monitor\.[A-Za-z0-9-]+)$ ]] || { echo "user-set: bad option: $key" >&2; exit 1; }
+    [[ "$key" =~ ^([a-z_]+(\.[a-z_0-9]+)+|monitor\.[A-Za-z0-9-]+(\.(scale|mode|position))?)$ ]] || { echo "user-set: bad option: $key" >&2; exit 1; }
     head='-- Hyprland options set in rei Settings (applied after the defaults by hypr/hyprland.lua).
 return {'
     line="    [\"$key\"] = $repl,"
