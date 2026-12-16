@@ -12,7 +12,7 @@ PanelWindow {
     required property var modelData
     screen: modelData
     anchors { top: true; left: true; right: true }
-    implicitHeight: Theme.barHeight + 8
+    implicitHeight: Theme.barHeight + 16
     color: "transparent"
     WlrLayershell.namespace: "rei-bar"
 
@@ -32,11 +32,12 @@ PanelWindow {
 
     Rectangle {
         id: pill
-        anchors { fill: parent; topMargin: 5; leftMargin: 5; rightMargin: 5; bottomMargin: 3 }
+        anchors { fill: parent; topMargin: 8; leftMargin: 10; rightMargin: 10; bottomMargin: 8 }
         radius: height / 2
-        color: Theme.barBg
+        color: Theme.bg
+        Elevation { corner: pill.radius; spread: 7 }
         border.width: 1
-        border.color: Theme.outlineVariant
+        border.color: Theme.hairline
         Behavior on color { ColorAnimation { duration: Theme.anim } }
 
         // Scrolling on empty bar space: left half brightness, right half volume (5% per notch).
@@ -59,7 +60,7 @@ PanelWindow {
     }
 
     RowLayout {
-        anchors { left: pill.left; verticalCenter: pill.verticalCenter; leftMargin: 4 }
+        anchors { left: pill.left; verticalCenter: pill.verticalCenter; leftMargin: 7 }
         spacing: 6
         Loader { active: Prefs.barLogo; visible: active; sourceComponent: DistroLogo {} }
         Loader { active: Prefs.barWorkspaces; visible: active; sourceComponent: Workspaces {} }
@@ -71,12 +72,17 @@ PanelWindow {
         anchors.centerIn: pill
         spacing: 6
         RecordPill {}
-        ClockPill { color: hovered ? Theme.surface : Theme.layer1 }
-        Loader { active: Prefs.barResources; visible: active; sourceComponent: ResourcesPill {} }
+        ClockPill {}
+        Loader {
+            active: Prefs.barResources
+            visible: active && bar.width > 2 * status.implicitWidth + 540
+            sourceComponent: ResourcesPill {}
+        }
     }
 
     RowLayout {
-        anchors { right: pill.right; verticalCenter: pill.verticalCenter; rightMargin: 4 }
+        id: status
+        anchors { right: pill.right; verticalCenter: pill.verticalCenter; rightMargin: 7 }
         spacing: 6
         Loader { active: Prefs.barTray; visible: active; sourceComponent: Tray {} }
         DndPill {}
@@ -89,12 +95,12 @@ PanelWindow {
         }
         Pill {
             interactive: true
-            color: ShellState.controlCenterOpen ? Theme.primary : hovered ? Theme.surface : Theme.layer1
+            color: ShellState.controlCenterOpen ? Theme.primary : hovered ? Theme.surfaceAlt : Theme.primaryContainer
             onClicked: ShellState.toggleControlCenter()
             Symbol {
                 icon: "menu-2"
-                font.pixelSize: 15
-                color: ShellState.controlCenterOpen ? Theme.fgOnPrimary : Theme.fg
+                font.pixelSize: 18
+                color: ShellState.controlCenterOpen ? Theme.fgOnPrimary : Theme.fgOnPrimaryContainer
             }
         }
     }

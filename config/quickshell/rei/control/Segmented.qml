@@ -14,7 +14,7 @@ Rectangle {
     radius: height / 2
     color: Theme.layer1
     border.width: 1
-    border.color: Theme.outlineVariant
+    border.color: Theme.hairline
 
     RowLayout {
         anchors.fill: parent
@@ -51,8 +51,8 @@ Rectangle {
                     }
                     BarText {
                         text: opt.modelData.label
-                        font.pixelSize: 11
-                        font.bold: opt.active
+                        font.pixelSize: 13
+                        font.weight: opt.active ? Font.DemiBold : Font.Normal
                         color: opt.active ? Theme.fgOnPrimary : Theme.fgVariant
                     }
                 }

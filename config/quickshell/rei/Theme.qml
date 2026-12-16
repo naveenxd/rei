@@ -25,17 +25,20 @@ Singleton {
     readonly property color secondary: json.secondary
     readonly property color tertiary: json.tertiary
 
-    // Rounding scale from end-4 (Appearance.rounding); windows use 18 (look.lua).
     readonly property int rSmall: 12
-    readonly property int rNormal: 17
-    readonly property int rLarge: 23
+    readonly property int rNormal: 20
+    readonly property int rLarge: 28
+    readonly property color hairline: Qt.alpha(outline, 0.22)
+    readonly property color lifted: Qt.tint(layer1, Qt.alpha(primary, 0.045))
 
-    readonly property string font: "Noto Sans"
+    readonly property string font: Qt.fontFamilies().includes("Google Sans Flex") ? "Google Sans Flex" : "Noto Sans"
     readonly property string mono: "JetBrains Mono Nerd Font"
-    readonly property int fontSize: 12
-    readonly property int barHeight: 40
-    readonly property int pillHeight: 30
-    readonly property int anim: 110
+    readonly property string symbols: "JetBrainsMono Nerd Font Propo"
+    readonly property int fontSize: 14
+    readonly property int barHeight: 46
+    readonly property int pillHeight: 34
+    readonly property int anim: 165
+    readonly property int settle: 280
 
     FileView {
         path: Quickshell.env("HOME") + "/.cache/rei/colors.json"

@@ -21,8 +21,6 @@ RowLayout {
         implicitHeight: 34
         radius: 17
         color: backArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-        border.width: 1
-        border.color: Theme.outlineVariant
         BarText { anchors.centerIn: parent; text: String.fromCodePoint(0xf004d); font.pixelSize: 15; color: Theme.fgVariant } // md-arrow_left
         MouseArea {
             id: backArea
@@ -35,8 +33,8 @@ RowLayout {
     BarText {
         Layout.fillWidth: true
         text: h.title
-        font.pixelSize: 14
-        font.bold: true
+        font.pixelSize: 22
+        font.weight: Font.Medium
     }
     BarText {
         visible: h.busy

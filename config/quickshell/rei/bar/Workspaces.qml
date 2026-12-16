@@ -13,8 +13,8 @@ Rectangle {
     readonly property int count: Math.max(1, Prefs.workspaceCount)
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 1
     readonly property int pageStart: Math.floor((Math.max(1, active) - 1) / count) * count + 1
-    readonly property int slot: 26
-    readonly property int gap: 4
+    readonly property int slot: 28
+    readonly property int gap: 6
     property real acc: 0
 
     // Hyprland >= 0.57 dispatch takes Lua.
@@ -47,7 +47,7 @@ Rectangle {
         height: root.slot
         radius: root.slot / 2
         color: Theme.primary
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+        Behavior on x { NumberAnimation { duration: Theme.settle; easing.type: Easing.OutCubic } }
     }
 
     Row {
@@ -101,9 +101,9 @@ Rectangle {
                     visible: ws.empty
                     anchors.centerIn: parent
                     text: ws.num
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                     font.bold: ws.isActive
-                    color: ws.isActive ? Theme.fgOnPrimary : Theme.outline
+                    color: ws.isActive ? Theme.fgOnPrimary : Theme.fgVariant
                 }
                 // More than one window: a small count badge.
                 Rectangle {

@@ -18,31 +18,38 @@ Item {
         s.moved(v);
     }
 
-    implicitHeight: 24
-
-    Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        height: 4
-        radius: 2
-        color: Theme.surfaceAlt
-
-        Rectangle {
-            width: s.frac * parent.width
-            height: parent.height
-            radius: 2
-            color: Theme.primary
-        }
+    implicitHeight: 28
+    property real position: frac * (width - 6)
+    Behavior on position {
+        enabled: !grabArea.pressed
+        NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic }
     }
 
     Rectangle {
-        x: s.frac * (s.width - width)
         anchors.verticalCenter: parent.verticalCenter
-        width: grabArea.pressed ? 16 : 14
-        height: width
-        radius: width / 2
+        x: s.position + 10
+        width: Math.max(0, s.width - x)
+        height: 7
+        radius: 3.5
+        color: Theme.surfaceAlt
+    }
+
+    Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.max(0, s.position - 4)
+        height: 7
+        radius: 3.5
         color: Theme.primary
-        Behavior on width { NumberAnimation { duration: Theme.anim } }
+    }
+
+    Rectangle {
+        x: s.position
+        anchors.verticalCenter: parent.verticalCenter
+        width: 6
+        height: grabArea.pressed ? 28 : grabArea.containsMouse ? 24 : 20
+        radius: 3
+        color: Theme.primary
+        Behavior on height { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
     }
 
     MouseArea {
@@ -52,6 +59,7 @@ Item {
         // horizontal margin: mouse.x must map to the track width in emitAt().
         anchors.topMargin: -6
         anchors.bottomMargin: -6
+        hoverEnabled: true
         preventStealing: true
         cursorShape: Qt.PointingHandCursor
         onPressed: mouse => s.emitAt(mouse.x)

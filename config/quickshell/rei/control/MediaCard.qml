@@ -15,8 +15,6 @@ Rectangle {
     implicitHeight: 72
     radius: Theme.rNormal
     color: Theme.surface
-    border.width: 1
-    border.color: Theme.outlineVariant
     clip: true
 
     RowLayout {
@@ -32,8 +30,6 @@ Rectangle {
             radius: Theme.rSmall
             clip: true
             color: Theme.layer1
-            border.width: 1
-            border.color: Theme.outlineVariant
 
             Symbol {
                 anchors.centerIn: parent

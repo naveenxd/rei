@@ -17,7 +17,7 @@ Item {
     // Short grace so the pointer can cross the gap into the popup; skipped once another popup opens.
     readonly property bool open: want || (grace.running && ShellState.barPopup === root)
     property real progress: open ? 1 : 0
-    Behavior on progress { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Behavior on progress { NumberAnimation { duration: Theme.anim; easing.type: Easing.OutCubic } }
 
     onWantChanged: want ? ShellState.barPopup = root : grace.restart()
     onInsideChanged: if (!inside) hold = false
@@ -40,20 +40,22 @@ Item {
             color: "transparent"
             anchor.item: root.owner
             anchor.rect.x: (root.owner.width - width) / 2
-            anchor.rect.y: root.owner.height + 6
-            implicitWidth: box.implicitWidth
-            implicitHeight: box.implicitHeight + 6
+            anchor.rect.y: root.owner.height + 8
+            implicitWidth: box.implicitWidth + 16
+            implicitHeight: box.implicitHeight + 18
 
             Rectangle {
                 id: box
-                y: (1 - root.progress) * -6
+                x: 8
+                y: 8 - (1 - root.progress) * 6
+                Elevation { corner: box.radius }
                 opacity: root.progress
-                implicitWidth: loader.implicitWidth + 24
-                implicitHeight: loader.implicitHeight + 24
+                implicitWidth: loader.implicitWidth + 32
+                implicitHeight: loader.implicitHeight + 32
                 radius: Theme.rNormal
-                color: Theme.barBg
+                color: Theme.bg
                 border.width: 1
-                border.color: Theme.outlineVariant
+                border.color: Theme.hairline
 
                 HoverHandler { onHoveredChanged: root.inside = hovered }
 

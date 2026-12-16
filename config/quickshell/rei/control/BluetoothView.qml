@@ -28,16 +28,12 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: 1
-        color: Theme.outlineVariant
-    }
+    Item { implicitHeight: 2 }
 
     BarText {
-        visible: !view.adapter
-        text: "No Bluetooth adapter"
-        color: Theme.outline
+        visible: !view.adapter?.enabled || !view.devices.length
+        text: !view.adapter ? "No Bluetooth adapter" : !view.adapter.enabled ? "Turn on Bluetooth to see nearby devices" : "Looking for nearby devices…"
+        color: Theme.fgVariant
     }
 
     ListView {
@@ -58,8 +54,6 @@ ColumnLayout {
             height: 44
             radius: Theme.rSmall
             color: modelData.connected ? Theme.primary : rowArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-            border.width: modelData.connected ? 0 : 1
-            border.color: Theme.outlineVariant
             Behavior on color { ColorAnimation { duration: Theme.anim } }
 
             RowLayout {

@@ -1,9 +1,7 @@
--- Crisp look: subtle window blur (Hyprland only, see CLAUDE.md), no shadows.
 hl.config({
     general = {
-        -- Spacing, strokes and rounding match end-4 as it runs live.
-        gaps_in = 2,
-        gaps_out = 5,
+        gaps_in = 4,
+        gaps_out = 10,
         gaps_workspaces = 50,
         border_size = 1,
         resize_on_border = true,
@@ -15,11 +13,11 @@ hl.config({
     },
 
     decoration = {
-        rounding = 18,
+        rounding = 22,
         rounding_power = 2.5,
         -- Translucency is what makes blur visible; values from end-4.
-        active_opacity = 0.90,
-        inactive_opacity = 0.80,
+        active_opacity = 0.98,
+        inactive_opacity = 0.94,
         -- Values from end-4 (custom/general.lua) as it runs live.
         blur = {
             enabled = true,
@@ -35,7 +33,7 @@ hl.config({
             contrast = 1.0,
             popups = true,
         },
-        shadow = { enabled = false },
+        shadow = { enabled = true, range = 18, render_power = 3, color = "rgba(00000038)" },
     },
 
     animations = { enabled = true },
@@ -49,12 +47,12 @@ hl.config({
 })
 
 hl.curve("out", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
-hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "out", style = "popin 90%" })
+hl.animation({ leaf = "windows",    enabled = true, speed = 3, bezier = "out", style = "popin 96%" })
 hl.animation({ leaf = "border",     enabled = true, speed = 5, bezier = "out" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 2, bezier = "out" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "out", style = "slide" })
 -- Shell panels (layer surfaces): short pop-in, quick fade.
-hl.animation({ leaf = "layers",     enabled = true, speed = 2, bezier = "out", style = "popin 94%" })
+hl.animation({ leaf = "layers",     enabled = true, speed = 2, bezier = "out", style = "popin 98%" })
 hl.animation({ leaf = "fadeLayers", enabled = true, speed = 1.5, bezier = "out" })
 
 -- matugen palette (written by config/matugen/wallpaper.sh); overrides the border colors above.
