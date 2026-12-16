@@ -59,7 +59,7 @@ Pill {
                 }
             }
             BarText {
-                text: item.modelData === "ram" ? pill.gib(Resources.memUsed).padStart(4) + "G" : String(Math.round(item.value * 100)).padStart(3) + "%"
+                text: item.modelData === "ram" ? pill.gib(Resources.memUsed) + "G" : Math.round(item.value * 100) + "%"
                 font.bold: item.modelData === "cpu"
                 color: pill.hot(item.value) ? Theme.error : Theme.fg
             }
