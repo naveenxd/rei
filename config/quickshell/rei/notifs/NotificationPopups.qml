@@ -10,11 +10,11 @@ LazyLoader {
 
     PanelWindow {
         anchors { top: true; right: true }
-        margins { top: 6; right: 8 }
+        margins { top: 4; right: 6 }
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "rei-notifications"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand // the reply field takes keys once clicked
+        WlrLayershell.keyboardFocus: NotificationManager.replying ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None // never steal focus on arrival; only when Reply is clicked
         implicitWidth: stack.implicitWidth + 4
         implicitHeight: stack.implicitHeight + 2
         color: "transparent"
@@ -22,7 +22,7 @@ LazyLoader {
         Column {
             id: stack
             x: 2
-            spacing: 8
+            spacing: 6
             Repeater {
                 model: NotificationManager.popups
                 NotificationCard {}

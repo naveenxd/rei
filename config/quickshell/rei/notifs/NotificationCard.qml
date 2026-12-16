@@ -20,8 +20,8 @@ Rectangle {
         NotificationManager.hidePopup(modelData);
     }
 
-    width: 360
-    implicitHeight: content.implicitHeight + 24
+    width: 328
+    implicitHeight: content.implicitHeight + 18
     radius: Theme.rNormal
     color: Theme.bg
     border.width: 1
@@ -53,24 +53,24 @@ Rectangle {
 
     ColumnLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12; leftMargin: card.critical ? 14 : 12 }
-        spacing: 8
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 9; leftMargin: card.critical ? 12 : 9 }
+        spacing: 5
 
         // Header: app badge + app name + urgent pill + dismiss button.
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 6
 
             Rectangle {
-                implicitWidth: 22
-                implicitHeight: 22
-                radius: 6
+                implicitWidth: 18
+                implicitHeight: 18
+                radius: 5
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.outlineVariant
                 IconImage {
                     anchors.centerIn: parent
-                    implicitSize: 14
+                    implicitSize: 12
                     source: card.iconSource
                     visible: card.iconSource !== ""
                 }
@@ -78,7 +78,7 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: card.iconSource === ""
                     icon: "bell"
-                    font.pixelSize: 13
+                    font.pixelSize: 11
                     color: Theme.fgVariant
                 }
             }
@@ -88,8 +88,8 @@ Rectangle {
                 Layout.minimumWidth: 0
                 text: (card.modelData.appName || "Notification").toUpperCase()
                 color: card.critical ? Theme.error : Theme.fgVariant
-                font.pixelSize: 10
-                font.letterSpacing: 0.8
+                font.pixelSize: 9
+                font.letterSpacing: 0.7
                 font.bold: true
                 elide: Text.ElideRight
             }
@@ -113,15 +113,15 @@ Rectangle {
             }
 
             Rectangle {
-                implicitWidth: 20
-                implicitHeight: 20
-                radius: 10
+                implicitWidth: 18
+                implicitHeight: 18
+                radius: 9
                 opacity: hover.hovered ? 1 : 0.65
                 Behavior on opacity { NumberAnimation { duration: Theme.anim } }
                 color: closeArea.containsMouse ? Theme.surfaceAlt : Theme.surface
                 border.width: 1
                 border.color: Theme.outlineVariant
-                Symbol { anchors.centerIn: parent; icon: "x"; font.pixelSize: 12; color: Theme.fgVariant }
+                Symbol { anchors.centerIn: parent; icon: "x"; font.pixelSize: 11; color: Theme.fgVariant }
                 MouseArea {
                     id: closeArea
                     anchors.fill: parent
@@ -134,18 +134,18 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: 2
 
                 BarText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     text: card.modelData.summary
                     textFormat: Text.PlainText
-                    font.pixelSize: 13
+                    font.pixelSize: 12
                     font.bold: true
                     maximumLineCount: 1
                     elide: Text.ElideRight
@@ -157,7 +157,7 @@ Rectangle {
                     text: card.modelData.body
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
-                    maximumLineCount: 3
+                    maximumLineCount: 2
                     elide: Text.ElideRight
                     font.pixelSize: 11
                     color: Theme.fgVariant
@@ -167,8 +167,8 @@ Rectangle {
             Rectangle {
                 visible: card.thumb !== "" && thumbImg.status === Image.Ready
                 Layout.alignment: Qt.AlignTop
-                implicitWidth: 50
-                implicitHeight: 50
+                implicitWidth: 42
+                implicitHeight: 42
                 radius: Theme.rSmall
                 clip: true
                 color: Theme.surface
@@ -188,6 +188,7 @@ Rectangle {
         NotifExtras {
             id: extras
             Layout.fillWidth: true
+            showActions: hover.hovered || card.critical
             notification: card.modelData
             text: card.modelData.summary + " " + card.modelData.body
             onActed: NotificationManager.hidePopup(card.modelData)

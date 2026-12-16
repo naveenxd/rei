@@ -16,6 +16,8 @@ Singleton {
     // the rest is a plain copy that stays after it closes.
     property var history: []
     property var popups: [] // Notifications shown as popups now (a popup hiding does not close it)
+    property bool replying: false // true while an inline reply field is open on a popup
+    onPopupsChanged: if (popups.length === 0) replying = false
 
     // Icon for a notification or a history entry: its image, else the app icon (path or theme name).
     function iconFor(appIcon, image) {
@@ -70,7 +72,7 @@ Singleton {
             n.tracked = true; // kept open so history actions keep working
             n.closed.connect(() => {
                 root.popups = root.popups.filter(p => p !== n);
-                root.history = root.history.map(h => h.n === n ? Object.assign({}, h, { n: null }) : h);
+                root.history = root.history.filter(h => h.n !== n && h.id !== n.id);
             });
             // Transient ones (e.g. the reload toast) only pop up.
             if (!n.transient) {
@@ -83,7 +85,7 @@ Singleton {
             }
             if (!root.dndEnabled) {
                 const nextPopups = [n, ...root.popups];
-                while (nextPopups.length > 5) {
+                while (nextPopups.length > 3) {
                     let dropIdx = -1;
                     for (let i = nextPopups.length - 1; i >= 0; i--) {
                         if (nextPopups[i].urgency !== NotificationUrgency.Critical) {
