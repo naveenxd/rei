@@ -5,13 +5,14 @@ import Quickshell.Widgets
 import qs
 import qs.services
 
-// Workspace strip: a row of equal circles. Empty workspaces show a dim number, occupied ones their
-// main app's icon. The active one is ringed by a primary highlight that slides between slots.
+// Workspace strip: a fixed-width page of circles (Prefs.workspaceCount). When workspace N+1
+// is focused, the strip switches cleanly to the next group (e.g. 1..5 -> 6..10) so it never
+// collides with the centered clock.
 Rectangle {
     id: root
-    // At least 5; grows to cover workspaces 6..10 while they are in use.
-    readonly property int count: Math.max(5, active, ...Hyprland.workspaces.values.map(w => w.id).filter(id => id > 0 && id <= 10))
+    readonly property int count: Math.max(1, Prefs.workspaceCount)
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 1
+    readonly property int pageStart: Math.floor((Math.max(1, active) - 1) / count) * count + 1
     readonly property int slot: 26
     readonly property int gap: 4
     property real acc: 0
@@ -33,14 +34,14 @@ Rectangle {
             while (Math.abs(root.acc) >= 120) {
                 const s = root.acc > 0 ? 1 : -1;
                 root.acc -= s * 120;
-                root.go(Math.max(1, Math.min(root.count, root.active - s)));
+                root.go(Math.max(1, root.active - s));
             }
         }
     }
 
     Rectangle {
         id: highlight
-        x: 4 + (root.active - 1) * (root.slot + root.gap)
+        x: 4 + (root.active - root.pageStart) * (root.slot + root.gap)
         anchors.verticalCenter: parent.verticalCenter
         width: root.slot
         height: root.slot
@@ -59,7 +60,7 @@ Rectangle {
             Item {
                 id: ws
                 required property int index
-                readonly property int num: index + 1
+                readonly property int num: root.pageStart + index
                 readonly property bool isActive: root.active === num
                 readonly property var workspace: Hyprland.workspaces.values.find(w => w.id === num) ?? null
                 readonly property var toplevels: workspace?.toplevels.values ?? []

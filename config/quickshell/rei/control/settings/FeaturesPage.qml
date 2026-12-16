@@ -122,6 +122,34 @@ Page {
     Card {
         PrefToggle { label: "Distro logo"; pref: "barLogo" }
         PrefToggle { label: "Workspaces"; pref: "barWorkspaces" }
+        RowLayout {
+            visible: Prefs.barWorkspaces
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            spacing: 8
+            BarText { text: "Workspaces per group"; color: Theme.fgVariant; Layout.fillWidth: true }
+            Repeater {
+                model: [4, 5, 6, 8, 10]
+                Rectangle {
+                    id: wsChip
+                    required property int modelData
+                    readonly property bool on: Prefs.workspaceCount === modelData
+                    implicitWidth: wsChipText.implicitWidth + 24
+                    implicitHeight: 28
+                    radius: Theme.rSmall
+                    color: on ? Theme.primaryContainer : Theme.surface
+                    border.width: on ? 1 : 0
+                    border.color: Theme.primary
+                    BarText {
+                        id: wsChipText
+                        anchors.centerIn: parent
+                        text: wsChip.modelData
+                        color: wsChip.on ? Theme.fgOnPrimaryContainer : Theme.fg
+                    }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.workspaceCount = wsChip.modelData }
+                }
+            }
+        }
         PrefToggle { label: "System tray"; pref: "barTray" }
         PrefToggle { label: "Date next to the clock"; pref: "clockDate" }
         PrefToggle { label: "Resources monitor"; note: "The popup on hover always shows everything."; pref: "barResources" }
