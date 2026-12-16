@@ -223,24 +223,6 @@ is. Later, `./update.sh` pulls the latest rei, re-links, installs any missing `p
 
 **First login:** put images in `~/Pictures/Wallpapers`, press `Super + I` and pick one.
 
-### Backing up and restoring an existing setup
-
-```sh
-./scripts/migrate-from-end4.sh             # back up, then install rei
-./scripts/migrate-from-end4.sh --restore   # put the latest backup back
-```
-
-Both ask before doing anything. Backups go to `~/.local/share/rei-migration/<timestamp>/`.
-
-- **Backed up:** `~/.config/{hypr,kitty,fish,matugen,quickshell,starship.toml}` and
-  `~/.local/state/quickshell`. Symlinks stay symlinks.
-- **Then:** it stops the running `quickshell` process, runs `install.sh` and generates a palette.
-- **Restore:** current entries are renamed to `<name>.rei.<timestamp>` and the backup is copied
-  back. `~/.local/state/quickshell` is **replaced** by the backed-up copy.
-- Restore does not undo system changes (packages, services, login screen, login shell).
-- Restore uses the newest backup. If you ran the first command twice, the newest one holds rei
-  itself; restore by hand from the older folder.
-
 ## Shortcuts
 
 `Super + /` opens the full searchable cheat sheet.
