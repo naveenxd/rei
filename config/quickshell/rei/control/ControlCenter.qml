@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as QQC
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -62,14 +63,9 @@ PanelWindow {
         Quickshell.execDetached(cmd);
         ShellState.closeControlCenter();
     }
-    // Reload Hyprland's config and restart the shell (this sh outlives the old shell), then toast once
-    // the new shell owns the notification service again.
+    // Reload Hyprland's config and restart the shell (shell.sh --restart sends the Reloaded toast).
     function reloadAll() {
-        run(["sh", "-c", 'hyprctl reload >/dev/null; "$1" --restart & '
-            + 'for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; '
-            + 'busctl --user status org.freedesktop.Notifications 2>/dev/null | grep -q "^PID=$!" && break; done; '
-            + 'notify-send -a rei -e -i view-refresh -h boolean:suppress-sound:true "Reloaded" "Hyprland and the shell were reloaded"',
-            "sh", Quickshell.shellDir + "/scripts/shell.sh"]);
+        run(["sh", "-c", 'hyprctl reload >/dev/null; exec "$1" --restart', "sh", Quickshell.shellDir + "/scripts/shell.sh"]);
     }
 
     Process {
@@ -102,6 +98,7 @@ PanelWindow {
     component HeaderButton: Rectangle {
         id: hb
         property string icon // Tabler name (IconFont.qml)
+        property string tip: ""
         signal clicked()
         implicitWidth: 36
         implicitHeight: 36
@@ -117,6 +114,18 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: hb.clicked()
+            QQC.ToolTip {
+                visible: hbArea.containsMouse && hb.tip !== ""
+                delay: 400
+                text: hb.tip
+                contentItem: BarText { text: hb.tip; font.pixelSize: 11 }
+                background: Rectangle {
+                    color: Theme.barBg
+                    radius: 6
+                    border.width: 1
+                    border.color: Theme.outlineVariant
+                }
+            }
         }
     }
 
@@ -155,11 +164,12 @@ PanelWindow {
                     }
                 }
                 Item { Layout.fillWidth: true }
-                HeaderButton { icon: "refresh"; onClicked: win.reloadAll() } // Hyprland + shell
-                HeaderButton { icon: "settings"; onClicked: ShellState.openSettings() }
-                HeaderButton { icon: "lock"; onClicked: win.run(["loginctl", "lock-session"]) }
+                HeaderButton { icon: "refresh"; tip: "Reload Hyprland & shell"; onClicked: win.reloadAll() }
+                HeaderButton { icon: "settings"; tip: "Settings"; onClicked: ShellState.openSettings() }
+                HeaderButton { icon: "lock"; tip: "Lock screen"; onClicked: win.run(["loginctl", "lock-session"]) }
                 HeaderButton {
                     icon: "power"
+                    tip: "Power menu"
                     onClicked: { ShellState.closeControlCenter(); ShellState.sessionOpen = true; }
                 }
             }
@@ -317,6 +327,18 @@ PanelWindow {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: win.view = "audio"
+                                QQC.ToolTip {
+                                    visible: mixerArea.containsMouse
+                                    delay: 400
+                                    text: "Audio mixer"
+                                    contentItem: BarText { text: "Audio mixer"; font.pixelSize: 11 }
+                                    background: Rectangle {
+                                        color: Theme.barBg
+                                        radius: 6
+                                        border.width: 1
+                                        border.color: Theme.outlineVariant
+                                    }
+                                }
                             }
                         }
                     }
