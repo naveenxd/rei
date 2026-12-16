@@ -20,7 +20,7 @@ Rectangle {
         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
         text: String.fromCodePoint(root.glyph)
         font.pixelSize: root.textSize + 2
-        color: Theme.outline
+        color: input.activeFocus ? Theme.primary : Theme.outline
     }
     TextInput {
         id: input
@@ -37,7 +37,7 @@ Rectangle {
             visible: !input.text
             text: root.placeholder
             font.pixelSize: root.textSize
-            color: Theme.outline
+            color: Theme.fgVariant
         }
     }
 }

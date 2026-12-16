@@ -156,8 +156,8 @@ PanelWindow {
         }
     }
 
-    implicitWidth: mode === "clipboard" ? 800 : mode === "emoji" ? 580 : 640
-    implicitHeight: mode === "clipboard" ? 500 : mode === "emoji" ? 380 : 470
+    implicitWidth: mode === "clipboard" ? 840 : mode === "emoji" ? 610 : 670
+    implicitHeight: mode === "clipboard" ? 550 : mode === "emoji" ? 430 : 518
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -240,7 +240,7 @@ PanelWindow {
             radius: 4
             color: "transparent"
             border.width: 1
-            border.color: Theme.outlineVariant
+            border.color: Theme.hairline
             BarText { id: keyText; anchors.centerIn: parent; text: parent.parent.k; font.pixelSize: 10; color: Theme.fgVariant }
         }
         BarText { text: parent.t; font.pixelSize: 11; color: Theme.fgVariant }
@@ -248,22 +248,25 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
+        anchors.margins: 12
+        Elevation { corner: Theme.rLarge; spread: 10 }
         radius: Theme.rLarge
         color: Theme.bg
         border.width: 1
-        border.color: Theme.outlineVariant
+        border.color: Theme.hairline
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 1
+            anchors.margins: 6
             spacing: 0
 
             SearchField {
                 id: search
                 Layout.fillWidth: true
-                implicitHeight: 58
+                implicitHeight: 62
+                Layout.leftMargin: 6
                 color: "transparent"
-                textSize: 18
+                textSize: 21
                 placeholder: win.mode === "apps" ? "Search apps and files" : win.mode === "clipboard" ? "Search clipboard" : "Search emoji"
                 onKeyPressed: event => {
                     const grid = win.mode === "emoji";
@@ -280,7 +283,7 @@ PanelWindow {
                     event.accepted = true;
                 }
             }
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.outlineVariant }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
 
             Loader {
                 Layout.fillWidth: true
@@ -288,7 +291,7 @@ PanelWindow {
                 sourceComponent: win.mode === "apps" ? appsView : win.mode === "clipboard" ? clipView : emojiView
             }
 
-            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.outlineVariant }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.hairline }
             // Footer: what the keys do, and the mode's own status on the right.
             RowLayout {
                 Layout.fillWidth: true
@@ -313,7 +316,7 @@ PanelWindow {
                         return e.slice(e.indexOf(" ") + 1);
                     }
                 }
-                Key { visible: win.mode !== "emoji" && win.results.length > 0; k: "↵"; t: win.mode === "clipboard" ? "Copy" : win.results[win.current]?.file ? "Open file" : "Open" }
+                Key { visible: win.mode !== "emoji" && win.results.length > 0; k: "↵"; t: win.mode === "clipboard" ? "Copy" : win.results[win.current]?.calc ? "Copy result" : win.results[win.current]?.file ? "Open file" : "Open" }
                 Key { visible: win.mode === "apps" && win.results.length > 0; k: "↑↓"; t: "Move" }
                 Key { visible: win.mode === "clipboard" && win.results.length > 0; k: "Del"; t: "Remove" }
                 Key { visible: win.mode === "clipboard" && win.clips.length > 0; k: "Shift Del"; t: "Clear all" }
@@ -360,7 +363,7 @@ PanelWindow {
                 readonly property bool labelled: index === win.firstFile
                 readonly property bool current: index === win.current
                 width: ListView.view.width - 16
-                height: (isCalc ? 64 : 48) + (labelled ? 26 : 0)
+                height: (isCalc ? 68 : 60) + (labelled ? 26 : 0)
 
                 BarText {
                     visible: row.labelled
@@ -372,9 +375,10 @@ PanelWindow {
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                    height: row.isCalc ? 64 : 48
-                    radius: Theme.rSmall
-                    color: row.current ? Theme.surface : row.isCalc ? Theme.layer1 : "transparent"
+                    height: row.isCalc ? 68 : 60
+                    radius: Theme.rNormal
+                    color: row.current ? Theme.primaryContainer : row.isCalc ? Theme.layer1 : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
 
                     RowLayout {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 12 }
@@ -402,7 +406,8 @@ PanelWindow {
                                 text: row.isCalc ? row.modelData.calc.text : row.isFile ? win.baseName(row.modelData.file) : row.modelData.app.name
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
-                                font.pixelSize: row.isCalc ? 20 : 14
+                                color: row.current ? Theme.fgOnPrimaryContainer : Theme.fg
+                                font.pixelSize: row.isCalc ? 22 : 16
                                 font.bold: row.isCalc
                             }
                             BarText {
@@ -412,16 +417,22 @@ PanelWindow {
                                     : row.isFile ? win.folderOf(row.modelData.file) : row.modelData.app.genericName || row.modelData.app.comment
                                 textFormat: Text.PlainText
                                 elide: row.isFile ? Text.ElideMiddle : Text.ElideRight
-                                font.pixelSize: 11
-                                color: Theme.fgVariant
+                                font.pixelSize: 13
+                                color: row.current ? Qt.alpha(Theme.fgOnPrimaryContainer, 0.82) : Theme.fgVariant
                             }
+                        }
+                        Symbol {
+                            icon: row.isCalc ? "copy" : "chevron-right"
+                            color: Theme.fgOnPrimaryContainer
+                            opacity: row.current ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Theme.anim } }
                         }
                     }
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: win.current = row.index
+                        onPositionChanged: win.current = row.index
                         onClicked: win.activate(row.index)
                     }
                 }
@@ -478,7 +489,7 @@ PanelWindow {
                     }
                 }
             }
-            Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.outlineVariant }
+            Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.hairline }
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -522,7 +533,7 @@ PanelWindow {
                         verticalAlignment: Text.AlignTop
                         wrapMode: Text.WrapAnywhere
                         elide: Text.ElideRight
-                        font.family: Theme.mono
+                        font.family: Theme.font
                         font.pixelSize: 12
                     }
                 }

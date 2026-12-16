@@ -18,23 +18,19 @@ ColumnLayout {
 
     DetailHeader {
         title: "Audio"
+        showSwitch: !!view.defaultSink
         checked: !(view.defaultSink?.audio?.muted ?? false)
         onBack: view.back()
         onToggled: if (view.defaultSink?.audio) view.defaultSink.audio.muted = !view.defaultSink.audio.muted
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: 1
-        color: Theme.outlineVariant
-    }
+    Item { implicitHeight: 2 }
 
     BarText {
-        text: "OUTPUT DEVICE"
-        font.pixelSize: 10
-        font.letterSpacing: 1.5
-        font.bold: true
-        color: Theme.fgVariant
+        text: view.sinks.length ? "Output device" : "No output device"
+        font.pixelSize: 15
+        font.weight: Font.Medium
+        color: Theme.primary
     }
 
     ListView {
@@ -50,11 +46,9 @@ ColumnLayout {
             required property PwNode modelData
             readonly property bool current: modelData === view.defaultSink
             width: ListView.view.width
-            height: 40
+            height: 50
             radius: Theme.rSmall
             color: current ? Theme.primary : sinkArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-            border.width: current ? 0 : 1
-            border.color: Theme.outlineVariant
             Behavior on color { ColorAnimation { duration: Theme.anim } }
 
             RowLayout {
@@ -92,18 +86,17 @@ ColumnLayout {
 
     BarText {
         Layout.topMargin: 4
-        text: "APP MIXER"
-        font.pixelSize: 10
-        font.letterSpacing: 1.5
-        font.bold: true
-        color: Theme.fgVariant
+        text: "App volume"
+        font.pixelSize: 15
+        font.weight: Font.Medium
+        color: Theme.primary
     }
 
     BarText {
         visible: view.streams.length === 0
         text: "No active audio streams"
         font.pixelSize: 12
-        color: Theme.outline
+        color: Theme.fgVariant
     }
 
     ListView {
@@ -124,8 +117,6 @@ ColumnLayout {
             height: 54
             radius: Theme.rSmall
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.outlineVariant
 
             ColumnLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 7; bottomMargin: 7 }

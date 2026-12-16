@@ -76,6 +76,19 @@ ShellRoot {
         function emoji(): void { ShellState.toggleLauncher("emoji"); }
     }
 
+    // qs -c rei ipc call focus start 25 | pause | stop | status
+    IpcHandler {
+        target: "focus"
+        function start(minutes: int): string {
+            if (minutes < 1 || minutes > 180) return "Choose 1 to 180 minutes";
+            FocusTimer.start(minutes);
+            return FocusTimer.label;
+        }
+        function pause(): void { FocusTimer.togglePause(); }
+        function stop(): void { FocusTimer.stop(); }
+        function status(): string { return FocusTimer.active ? FocusTimer.label : "Idle"; }
+    }
+
     // qs -c rei ipc call control toggle
     IpcHandler {
         target: "control"

@@ -9,13 +9,13 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 32
     radius: Theme.rNormal
-    color: Theme.layer1
+    color: Theme.lifted
     border.width: 1
-    border.color: Theme.outlineVariant
+    border.color: Theme.hairline
 
     ColumnLayout {
         id: col
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-        spacing: 12
+        spacing: 16
     }
 }

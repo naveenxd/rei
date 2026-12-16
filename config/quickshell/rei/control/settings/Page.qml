@@ -35,8 +35,8 @@ Flickable {
         BarText {
             visible: page.title !== "" // a page may draw its own title row
             text: page.title
-            font.pixelSize: 18
-            font.bold: true
+            font.pixelSize: 26
+            font.weight: Font.Medium
         }
     }
 }

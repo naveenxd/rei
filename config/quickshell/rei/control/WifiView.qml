@@ -32,15 +32,16 @@ ColumnLayout {
     DetailHeader {
         title: "Wi-Fi"
         checked: Networking.wifiEnabled
-        busy: view.networks.length === 0 && Networking.wifiEnabled
+        busy: !!view.device && view.networks.length === 0 && Networking.wifiEnabled
         onBack: view.back()
         onToggled: Quickshell.execDetached(["nmcli", "radio", "wifi", Networking.wifiEnabled ? "off" : "on"])
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: 1
-        color: Theme.outlineVariant
+    BarText {
+        visible: !Networking.wifiEnabled || !view.device
+        text: view.device ? "Turn on Wi-Fi to see nearby networks" : "No Wi-Fi adapter"
+        color: Theme.fgVariant
+        Layout.topMargin: 12
     }
 
     ListView {
@@ -60,8 +61,6 @@ ColumnLayout {
             height: askingHere ? 96 : 44
             radius: Theme.rSmall
             color: modelData.connected ? Theme.primary : rowArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-            border.width: modelData.connected ? 0 : 1
-            border.color: Theme.outlineVariant
             Behavior on color { ColorAnimation { duration: Theme.anim } }
 
             MouseArea {

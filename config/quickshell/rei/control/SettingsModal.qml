@@ -23,8 +23,8 @@ PanelWindow {
         { glyph: 0xf02fd, label: "About" }              // md-information_outline
     ]
 
-    implicitWidth: 980
-    implicitHeight: 640
+    implicitWidth: Math.min(1024, screen?.width ?? 1024)
+    implicitHeight: Math.min(700, screen?.height ?? 700)
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -39,10 +39,12 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
+        anchors.margins: 12
+        Elevation { corner: Theme.rLarge; spread: 10 }
         radius: Theme.rLarge
         color: Theme.bg
         border.width: 1
-        border.color: Theme.outlineVariant
+        border.color: Theme.hairline
         focus: true
         Keys.onEscapePressed: ShellState.settingsOpen = false
 
@@ -143,7 +145,7 @@ PanelWindow {
                                 BarText {
                                     Layout.fillWidth: true
                                     text: tabBtn.modelData.label
-                                    font.bold: tabBtn.current
+                                    font.weight: tabBtn.current ? Font.DemiBold : Font.Normal
                                     color: tabBtn.current ? Theme.fgOnPrimaryContainer : Theme.fg
                                 }
                             }
@@ -168,11 +170,22 @@ PanelWindow {
             }
 
             Loader {
+                id: pageLoader
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.topMargin: 10
                 Layout.bottomMargin: 6
                 Layout.rightMargin: 10
+                onLoaded: reveal.restart()
+                NumberAnimation {
+                    id: reveal
+                    target: pageLoader
+                    property: "opacity"
+                    from: 0.35
+                    to: 1
+                    duration: Theme.settle
+                    easing.type: Easing.OutCubic
+                }
                 sourceComponent: [home, appearance, displays, sound, apps, keybinds, wellbeing, features, about, updates][win.tab]
             }
         }

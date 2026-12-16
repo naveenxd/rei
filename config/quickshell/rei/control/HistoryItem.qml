@@ -55,8 +55,6 @@ ColumnLayout {
             implicitHeight: 16
             radius: 8
             color: Theme.surface
-            border.width: 1
-            border.color: Theme.outlineVariant
             BarText { id: countText; anchors.centerIn: parent; text: item.modelData.groupSize; font.pixelSize: 9; color: Theme.fgVariant }
         }
         Item { Layout.fillWidth: true }
@@ -81,7 +79,7 @@ ColumnLayout {
         implicitHeight: col.implicitHeight + 22
         radius: Theme.rNormal
         color: cardHover.hovered ? Theme.surfaceAlt : Theme.surface
-        border.width: 1
+        border.width: item.critical ? 1 : 0
         border.color: item.critical ? Theme.error : Theme.outlineVariant
         Behavior on color { ColorAnimation { duration: Theme.anim } }
         HoverHandler { id: cardHover }

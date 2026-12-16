@@ -494,7 +494,7 @@ Page {
                     text: modelData
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    font.family: "monospace"
+                    font.family: Theme.font
                     font.pixelSize: 11
                     color: /^(error|warning|:: |==> ERROR|\[FAIL\])/i.test(modelData)
                         ? (/^(error|==> ERROR|\[FAIL\])/i.test(modelData) ? Theme.error : Theme.fg)

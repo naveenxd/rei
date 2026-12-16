@@ -19,15 +19,18 @@ Rectangle {
     signal moreClicked()
     readonly property bool usable: t.enabled
 
+    Accessible.name: label + (sublabel ? ", " + sublabel : "")
+    Accessible.role: Accessible.Button
+    Accessible.onPressAction: if (usable) clicked()
     Layout.fillWidth: true
-    implicitHeight: compact ? 48 : 54
-    radius: compact ? Theme.rSmall : Theme.rNormal
-    clip: true
-    color: !usable ? Theme.surface
-        : active ? Theme.primary
-        : area.containsMouse ? Theme.surfaceAlt : Theme.surface
-    border.width: active && usable ? 0 : 1
-    border.color: Theme.outlineVariant
+    implicitHeight: compact ? 56 : 72
+    radius: active && usable ? 19 : height / 2
+    scale: area.pressed || iconHit.pressed ? 0.95 : 1
+    Behavior on scale { NumberAnimation { duration: 115; easing.type: Easing.OutCubic } }
+    Behavior on radius { NumberAnimation { duration: Theme.settle; easing.type: Easing.OutCubic } }
+    color: !usable ? Theme.layer1 : active ? Theme.primary
+        : area.containsMouse || iconHit.containsMouse ? Qt.tint(Theme.surfaceAlt, Qt.alpha(Theme.primary, 0.12)) : Theme.surfaceAlt
+    Elevation { corner: t.radius; spread: 4; opacity: t.active && t.usable ? 0.7 : 0 }
     Behavior on color { ColorAnimation { duration: Theme.anim } }
 
     // Centered icon-only layout for compact 3x2 mode, with an optional right chevron for `more`.
@@ -68,23 +71,24 @@ Rectangle {
         visible: !t.compact
         anchors.fill: parent
         anchors.leftMargin: 12
-        anchors.rightMargin: 12
+        anchors.rightMargin: 16
         spacing: 10
 
         Item {
-            implicitWidth: 28
-            implicitHeight: 28
-
+            implicitWidth: 32
+            implicitHeight: 40
             Symbol {
                 anchors.centerIn: parent
                 icon: t.icon
                 fill: t.active && t.usable
-                font.pixelSize: 20
+                font.pixelSize: 24
                 color: !t.usable ? Theme.outline
                     : t.active ? Theme.fgOnPrimary : Theme.fgVariant
             }
             MouseArea {
                 anchors.fill: parent
+                id: iconHit
+                hoverEnabled: true
                 anchors.margins: -6
                 enabled: t.usable && !t.compact
                 cursorShape: Qt.PointingHandCursor
@@ -94,12 +98,12 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 0
+            spacing: 2
             BarText {
                 Layout.fillWidth: true
                 text: t.label
-                font.pixelSize: 12
-                font.bold: true
+                font.pixelSize: 15
+                font.weight: Font.Medium
                 elide: Text.ElideRight
                 color: !t.usable ? Theme.outline
                     : t.active ? Theme.fgOnPrimary : Theme.fg
@@ -108,11 +112,11 @@ Rectangle {
                 visible: t.sublabel !== ""
                 Layout.fillWidth: true
                 text: t.sublabel
-                font.pixelSize: 10
+                font.pixelSize: 13
                 elide: Text.ElideRight
                 opacity: t.active && t.usable ? 0.8 : 1.0
                 color: !t.usable ? Theme.outline
-                    : t.active ? Theme.fgOnPrimary : Theme.outline
+                    : t.active ? Theme.fgOnPrimary : Theme.fgVariant
             }
         }
 
