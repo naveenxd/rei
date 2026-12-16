@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
@@ -15,6 +16,7 @@ Scope {
 
     property bool shown: false
     property string icon: ""  // Tabler name (IconFont.qml)
+    property string message: ""
     property bool muted: false
     property real value: 0
     // 0..1 eased in and out; the window exists while it is above 0.
@@ -26,11 +28,25 @@ Scope {
     function show(icon: string, value: real, muted: bool) {
         // Sliders in the Control Center already show the value.
         if (!armed || ShellState.controlCenterOpen) return;
+        root.message = "";
         root.icon = icon;
         root.muted = muted;
         root.value = Math.max(0, Math.min(1, value));
         shown = true;
         hideTimer.restart();
+    }
+
+    function toast(msg: string, iconName: string) {
+        root.message = msg;
+        root.icon = iconName || "check";
+        root.muted = false;
+        shown = true;
+        hideTimer.restart();
+    }
+
+    IpcHandler {
+        target: "osd"
+        function toast(msg: string): void { root.toast(msg, "check"); }
     }
 
     Timer { interval: 1500; running: true; onTriggered: root.armed = true }
@@ -71,14 +87,14 @@ Scope {
             exclusiveZone: 0
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "rei-osd"
-            implicitWidth: 220
+            implicitWidth: root.message !== "" ? Math.max(140, pillRow.implicitWidth + 28) : 220
             implicitHeight: 44
             color: "transparent"
             mask: Region {} // click-through
 
-            // Minimal pill: icon, thin bar, percent.
+            // Minimal pill: icon + toast text, or icon + bar + percent.
             Rectangle {
-                width: 220
+                width: parent.width
                 height: 36
                 y: (root.progress - 1) * 10 // slides down as it appears
                 opacity: root.progress
@@ -88,6 +104,7 @@ Scope {
                 border.color: Theme.outlineVariant
 
                 RowLayout {
+                    id: pillRow
                     anchors.fill: parent
                     anchors.leftMargin: 14
                     anchors.rightMargin: 14
@@ -97,7 +114,14 @@ Scope {
                         font.pixelSize: 16
                         color: root.muted ? Theme.outline : Theme.primary
                     }
+                    BarText {
+                        visible: root.message !== ""
+                        text: root.message
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
                     Rectangle {
+                        visible: root.message === ""
                         Layout.fillWidth: true
                         implicitHeight: 4
                         radius: 2
@@ -111,6 +135,7 @@ Scope {
                         }
                     }
                     BarText {
+                        visible: root.message === ""
                         text: Math.round(root.value * 100)
                         font.pixelSize: 11
                         color: Theme.fgVariant

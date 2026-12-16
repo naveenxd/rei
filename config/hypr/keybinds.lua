@@ -72,8 +72,8 @@ hl.bind("SUPER + comma", hl.dsp.exec_cmd(qs .. "settings toggle"))
 hl.bind("SUPER + Slash", hl.dsp.exec_cmd(qs .. "keybinds toggle"))
 --| CTRL + SUPER + T | Shell: Change wallpaper
 hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qs .. "settings wallpapers"))
---| CTRL + SUPER + R | Shell: Restart rei shell
-hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd(qsDir .. "/scripts/shell.sh --restart"))
+--| CTRL + SUPER + R | Shell: Reload Hyprland & rei shell
+hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("sh -c 'hyprctl reload >/dev/null; exec " .. qsDir .. "/scripts/shell.sh --restart'"))
 --| CTRL + ALT + Delete | Shell: Session menu
 hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd(qs .. "session toggle"))
 --| CTRL + SHIFT + ALT + Delete | Shell: Exit Hyprland

@@ -6,7 +6,16 @@
 # machine: the folders are 0700, so other accounts cannot open anything inside.
 mkdir -p "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
 chmod 700 "$HOME/.cache/rei" "$HOME/.cache/rei/clip" "$HOME/.config/rei" "$HOME/.local/share/rei"
-[ "${1:-}" = --restart ] && { qs -c rei kill >/dev/null 2>&1; sleep 0.3; }
+if [ "${1:-}" = --restart ]; then
+    qs -c rei kill >/dev/null 2>&1 || true
+    sleep 0.3
+    (
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            sleep 0.3
+            qs -c rei ipc call -- osd toast "Reloaded" >/dev/null 2>&1 && exit 0
+        done
+    ) &
+fi
 # REI_QPA_THEME keeps the session's value so scripts/launch.sh can give it back to apps.
 QS_NO_RELOAD_POPUP=1 \
 QS_ICON_THEME="$(cat "$HOME/.cache/rei/shell-icons" 2>/dev/null || echo Papirus-Dark)" \
