@@ -116,7 +116,7 @@ hl.bind("SUPER + Equal", function() zoom(0.3) end, { repeating = true })
 hl.bind("SUPER + code:86", function() zoom(0.3) end, { repeating = true })
 --| Brightness keys | Screen: Brightness up / down
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl s 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl s 5%-"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("sh -c 'm=$(brightnessctl m); brightnessctl -n $((m > 100 ? m / 100 : 1)) s 5%-'"), { locked = true, repeating = true })
 
 ------------------------------------------------------------------ Media
 --| Volume keys | Media: Volume up / down (2%, up to 150%)

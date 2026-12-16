@@ -56,7 +56,7 @@ Scope {
     // --- Brightness ---
     Connections {
         target: Brightness
-        function onUpdated() { root.show("sun", Brightness.value, false); }
+        function onUpdated() { root.show("sun", Math.max(0.01, Brightness.value), false); }
     }
 
     // --- Window ---
