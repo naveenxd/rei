@@ -45,25 +45,7 @@ case "${1:-}" in
         grim -o "$mon" "$file" || fail "grim failed" ;;
     region)
         pgrep -u "$USER" -x slurp >/dev/null && exit 0 # one selection at a time
-        if command -v hyprshot >/dev/null; then
-            err="$(mktemp)"
-            if hyprshot --freeze --mode region --silent --raw > "$file.part" 2>"$err" && [ -s "$file.part" ]; then
-                mv -f "$file.part" "$file"
-                rm -f "$err"
-            else
-                msg="$(tr '\n' ' ' < "$err" | sed 's/ *$//')"
-                rm -f "$file.part" "$err"
-                if echo "$msg" | grep -qiE 'unknown|unrecognized|invalid option'; then
-                    region_slurp_grim
-                elif [ -z "$msg" ] || echo "$msg" | grep -qi 'cancel'; then
-                    exit 0
-                else
-                    fail "$msg"
-                fi
-            fi
-        else
-            region_slurp_grim
-        fi ;;
+        region_slurp_grim ;;
     *) echo "usage: screenshot.sh screen|region" >&2; exit 2 ;;
 esac
 
