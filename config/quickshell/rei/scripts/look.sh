@@ -55,6 +55,41 @@ apply() {
     mkdir -p "$HOME/.icons/default"
     printf '[Icon Theme]\nInherits=%s\n' "$cursor" > "$HOME/.icons/default/index.theme"
 
+    # Sync matugen primary color to ~/.config/kdeglobals so xdg-desktop-portal-kde
+    # exposes org.freedesktop.appearance.accent-color (used by Materialgram, etc.).
+    if [ -r "$cache/colors.json" ]; then
+        local hex rgb
+        hex="$(sed -n 's/.*"primary": "#\([0-9a-fA-F]\{6\}\)".*/\1/p' "$cache/colors.json" | head -n1)"
+        if [ -n "$hex" ]; then
+            rgb="$((16#${hex:0:2})),$((16#${hex:2:2})),$((16#${hex:4:2}))"
+            local kde="$HOME/.config/kdeglobals" prev_accent="" prev_sel=""
+            if [ -f "$kde" ]; then
+                prev_accent="$(sed -n 's/^AccentColor=//p' "$kde" | head -n1)"
+                prev_sel="$(sed -n '/^\[Colors:Selection\]/,/^\[/{s/^BackgroundNormal=//p}' "$kde" | head -n1)"
+            fi
+            if [ "$prev_accent" != "$rgb" ] || [ "$prev_sel" != "#$hex" ]; then
+                if [ -f "$kde" ]; then
+                    if grep -q '^AccentColor=' "$kde"; then
+                        sed -i "s/^AccentColor=.*/AccentColor=$rgb/" "$kde"
+                    elif grep -q '^\[General\]' "$kde"; then
+                        sed -i "/^\[General\]/a AccentColor=$rgb" "$kde"
+                    else
+                        printf '\n[General]\nAccentColor=%s\n' "$rgb" >> "$kde"
+                    fi
+                    sed -i "s/^DecorationFocus=.*/DecorationFocus=#$hex/" "$kde"
+                    if grep -q '^\[Colors:Selection\]' "$kde"; then
+                        sed -i "/^\[Colors:Selection\]/,/^\[/{s/^BackgroundNormal=.*/BackgroundNormal=#$hex/; s/^BackgroundAlternate=.*/BackgroundAlternate=#$hex/}" "$kde"
+                    else
+                        printf '\n[Colors:Selection]\nBackgroundNormal=#%s\nBackgroundAlternate=#%s\n' "$hex" "$hex" >> "$kde"
+                    fi
+                else
+                    printf '[General]\nAccentColor=%s\n\n[Colors:Selection]\nBackgroundNormal=#%s\nBackgroundAlternate=#%s\n' "$rgb" "$hex" "$hex" > "$kde"
+                fi
+                systemctl --user restart plasma-xdg-desktop-portal-kde.service >/dev/null 2>&1 || true
+            fi
+        fi
+    fi
+
     # The shell: restart only if its icon variant changed.
     if [ -z "${REI_NO_RESTART:-}" ] && [ "$(get shell-icons "")" != "$icons" ]; then
         printf '%s\n' "$icons" > "$cache/shell-icons"

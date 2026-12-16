@@ -547,7 +547,7 @@ link_fish() {
 }
 
 run mkdir -p "$HOME/.config"
-for dir in hypr kitty matugen yazi satty fd; do
+for dir in hypr kitty matugen yazi satty fd xdg-desktop-portal; do
     link_target "$REPO_DIR/config/$dir" "$HOME/.config/$dir"
 done
 link_fish

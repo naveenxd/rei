@@ -38,6 +38,7 @@ case "${1:-}" in
         scheme="$2"; printf '%s\n' "$scheme" > "$cache/scheme"
         img="$(cat "$state" 2>/dev/null || true)"
         if [ -f "$img" ]; then retheme "$img"; else retheme ""; fi
+        REI_NO_RESTART=1 "$HOME/.config/quickshell/rei/scripts/look.sh" apply || true
         exit 0 ;;
     --restore)
         [ -s "$state" ] || { retheme ""; exit 0; } # also replaces a palette from an older default
@@ -81,4 +82,7 @@ fi
 
 printf '%s\n' "$img" > "$state"
 ln -sfn "$img" "$cache/lock-wallpaper" # hyprlock background
-if $do_retheme; then retheme "$img"; fi
+if $do_retheme; then
+    retheme "$img"
+    REI_NO_RESTART=1 "$HOME/.config/quickshell/rei/scripts/look.sh" apply || true
+fi
