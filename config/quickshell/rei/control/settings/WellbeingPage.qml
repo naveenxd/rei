@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import qs
 import qs.bar
+import qs.control
 import qs.services
 
 // Screen Time: today, the last 7 days, and per-app usage breakdown.
@@ -40,6 +41,8 @@ Page {
         return h ? h + "h " + m + "m" : m + "m";
     }
     function appName(id) {
+        if (id === "_desktop") return "Desktop";
+        if (!id) return "Other";
         void DesktopEntries.applications.values; // re-run once entries load
         return DesktopEntries.heuristicLookup(id)?.name ?? id;
     }
@@ -142,9 +145,22 @@ Page {
                 required property var modelData
                 Layout.fillWidth: true
                 spacing: 12
-                IconImage {
-                    implicitSize: 26
-                    source: Icons.forApp(row.modelData.id)
+                Item {
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    IconImage {
+                        anchors.centerIn: parent
+                        implicitSize: 26
+                        visible: row.modelData.id !== "" && row.modelData.id !== "_desktop"
+                        source: visible ? Icons.forApp(row.modelData.id) : ""
+                    }
+                    Symbol {
+                        anchors.centerIn: parent
+                        visible: row.modelData.id === "_desktop"
+                        icon: "device-desktop"
+                        font.pixelSize: 20
+                        color: Theme.fgVariant
+                    }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -177,11 +193,32 @@ Page {
         }
     }
 
+    Card {
+        Layout.fillWidth: true
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 12
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+                BarText { text: "Keep counting when idle" }
+                BarText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.pixelSize: 11
+                    color: Theme.outline
+                    text: "Treat every focused window like a media player (ignores the 2-minute idle pause). Stay awake (Caffeine) also keeps counting."
+                }
+            }
+            Switch { checked: Prefs.screenTimeAlways; onToggled: Prefs.screenTimeAlways = !checked }
+        }
+    }
+
     BarText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         font.pixelSize: 11
         color: Theme.outline
-        text: "Counts time the screen is in use: it pauses after 2 minutes without input, unless an app keeps the screen awake (video). Stored on this computer only, for 30 days."
+        text: "Stored on this computer only, for 30 days."
     }
 }

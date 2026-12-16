@@ -22,7 +22,7 @@ Singleton {
     property bool dirty: false
 
     readonly property string app: ToplevelManager.activeToplevel?.appId ?? ""
-    readonly property bool active: !idle.isIdle
+    readonly property bool active: !idle.isIdle || Caffeine.active || Prefs.screenTimeAlways
 
     function key(d) { return Qt.formatDate(d, "yyyy-MM-dd"); }
 
@@ -37,26 +37,28 @@ Singleton {
         dirty = true;
     }
 
-    // Credit the time since the last call to the app that was focused during it.
-    // Ignores large gaps (> 3 min, e.g. suspend/sleep) and splits cleanly across midnight.
+    // Credit the time since the last call to the app that was focused during it (or "_desktop"
+    // when no window is focused). Ignores large gaps (> 3 min, e.g. suspend/sleep) and splits
+    // cleanly across midnight.
     function account(forApp) {
         const now = Date.now(), prev = last;
         last = now;
         const rawDt = (now - prev) / 1000;
-        if (!Prefs.screenTime || !loaded || rawDt <= 0 || rawDt > 180 || !root.wasActive || !forApp) return;
+        if (!Prefs.screenTime || !loaded || rawDt <= 0 || rawDt > 180 || !root.wasActive) return;
+        const target = forApp || "_desktop";
         const dt = Math.min(rawDt, 120);
         const startDate = new Date(now - dt * 1000);
         const endDate = new Date(now);
         const kStart = key(startDate), kEnd = key(endDate);
         if (kEnd !== today) today = kEnd;
         if (kStart === kEnd) {
-            credit(kEnd, forApp, dt);
+            credit(kEnd, target, dt);
         } else {
             const midnight = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()).getTime();
             const before = Math.max(0, (midnight - startDate.getTime()) / 1000);
             const after = Math.max(0, dt - before);
-            credit(kStart, forApp, before);
-            credit(kEnd, forApp, after);
+            credit(kStart, target, before);
+            credit(kEnd, target, after);
         }
     }
     property string wasApp: ""

@@ -33,6 +33,7 @@ Page {
         return (m >= 60 ? Math.floor(m / 60) + "h " : "") + m % 60 + "m";
     }
     function appName(id) {
+        if (id === "_desktop") return "Desktop";
         void DesktopEntries.applications.values; // re-run once entries load
         return DesktopEntries.heuristicLookup(id)?.name ?? id;
     }
