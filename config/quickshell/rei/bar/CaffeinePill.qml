@@ -7,8 +7,9 @@ Pill {
     visible: Caffeine.active
     interactive: true
     onClicked: Caffeine.active = false
-    BarText {
-        text: String.fromCodePoint(0xf0176) // md-coffee
+    Symbol {
+        icon: "mug"
+        fill: true
         font.pixelSize: 15
         color: Theme.primary
     }

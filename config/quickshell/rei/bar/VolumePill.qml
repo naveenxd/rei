@@ -10,7 +10,7 @@ Pill {
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
-    readonly property string glyph: String.fromCodePoint(muted ? 0xf0581 : volume < 0.34 ? 0xf057f : volume < 0.67 ? 0xf0580 : 0xf057e)
+    readonly property string icon: muted ? "volume-off" : volume < 0.01 ? "volume-3" : volume < 0.5 ? "volume-2" : "volume"
 
     visible: sink !== null
     interactive: true
@@ -22,7 +22,7 @@ Pill {
     // Binds the sink so its audio properties are live.
     PwObjectTracker { objects: [root.sink] }
 
-    BarText { text: root.glyph; font.pixelSize: 15 }
+    Symbol { icon: root.icon; font.pixelSize: 15 }
     BarText { text: Math.round(root.volume * 100) + "%" }
 
     BarPopup {
@@ -37,8 +37,8 @@ Pill {
             }
             RowLayout {
                 spacing: 10
-                BarText {
-                    text: root.glyph
+                Symbol {
+                    icon: root.icon
                     font.pixelSize: 16
                     MouseArea {
                         anchors.fill: parent

@@ -11,9 +11,9 @@ Pill {
 
     visible: connected !== null
 
-    BarText {
+    Symbol {
         font.pixelSize: 15
-        text: String.fromCodePoint(0xf00af) // md-bluetooth
+        icon: "bluetooth"
     }
 
     BarPopup {

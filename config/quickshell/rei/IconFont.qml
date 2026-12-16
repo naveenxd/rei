@@ -68,8 +68,19 @@ Singleton {
         "photo": [0xeb0a, 0xfa4a],
         "clipboard": [0xea6f, 0x100cc],
         "cpu": [0xef8e, 0x0],
+        "memory": [0x102b7, 0x0],
+        "arrows-exchange": [0xf1f4, 0x0],
         "database": [0xea88, 0x101e1],
-        "device-desktop": [0xea89, 0x1004a]
+        "device-desktop": [0xea89, 0x1004a],
+        "menu-2": [0xec42, 0x0],
+        "player-stop": [0xed4a, 0x0],
+        "plug": [0xebd9, 0x0],
+        "battery": [0xea34, 0x0],
+        "battery-1": [0xea2f, 0x0],
+        "battery-2": [0xea30, 0x0],
+        "battery-3": [0xea31, 0x0],
+        "battery-4": [0xea32, 0x0],
+        "battery-charging": [0xea33, 0x0]
     })
     function hasFilled(name: string): bool { return (codepoints[name]?.[1] ?? 0) > 0; }
     function glyph(name: string, fill: bool): string {

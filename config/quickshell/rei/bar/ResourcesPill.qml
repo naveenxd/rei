@@ -14,8 +14,7 @@ Pill {
 
     function gib(kib) { return (kib / 1048576).toFixed(1); }
     function hot(v) { return v > 0.9; }
-    // md-pulse, md-memory (chip), md-swap_horizontal, fa-hdd (as in end-4's resources)
-    readonly property var glyphs: ({ cpu: 0xf0430, ram: 0xf035b, swap: 0xf04e1, disk: 0xf0a0 })
+    readonly property var icons: ({ cpu: "cpu", ram: "memory", swap: "arrows-exchange", disk: "database" })
 
     // Bar items (Settings › Features); the popup always shows everything.
     readonly property var items: [
@@ -41,9 +40,9 @@ Pill {
                 Layout.leftMargin: 6
                 Layout.rightMargin: 6
             }
-            BarText {
+            Symbol {
                 visible: !(item.modelData === "cpu" && Prefs.resourceGraphs)
-                text: String.fromCodePoint(pill.glyphs[item.modelData])
+                icon: pill.icons[item.modelData]
                 font.pixelSize: 14
                 color: item.tint
             }
@@ -103,14 +102,14 @@ Pill {
                 property string label
                 property string detail
                 property real value
-                property int glyph
+                property string iconName
                 spacing: 5
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    BarText { text: String.fromCodePoint(m.glyph); font.pixelSize: 13; color: Theme.fgVariant }
+                    Symbol { icon: m.iconName; font.pixelSize: 13; color: Theme.fgVariant }
                     BarText { text: m.label; font.bold: true; font.pixelSize: 12; Layout.fillWidth: true }
                     BarText { text: Math.round(m.value * 100) + "%"; font.pixelSize: 12; color: pill.hot(m.value) ? Theme.error : Theme.fg }
                 }
@@ -135,13 +134,13 @@ Pill {
                 spacing: 16
                 Meter {
                     label: "CPU"
-                    glyph: pill.glyphs.cpu
+                    iconName: pill.icons.cpu
                     value: Resources.cpu
                     detail: isNaN(Resources.temp) ? "" : Math.round(Resources.temp) + " °C"
                 }
                 Meter {
                     label: "Memory"
-                    glyph: pill.glyphs.ram
+                    iconName: pill.icons.ram
                     value: Resources.mem
                     detail: pill.gib(Resources.memUsed) + " / " + pill.gib(Resources.memTotal) + " GB"
                 }
@@ -176,11 +175,11 @@ Pill {
                 Meter {
                     visible: Resources.swapTotal > 0
                     label: "Swap"
-                    glyph: pill.glyphs.swap
+                    iconName: pill.icons.swap
                     value: Resources.swap
                     detail: pill.gib(Resources.swapUsed) + " / " + pill.gib(Resources.swapTotal) + " GB"
                 }
-                Meter { label: "Disk"; glyph: pill.glyphs.disk; value: Resources.disk; detail: Resources.diskDetail }
+                Meter { label: "Disk"; iconName: pill.icons.disk; value: Resources.disk; detail: Resources.diskDetail }
             }
         }
     }

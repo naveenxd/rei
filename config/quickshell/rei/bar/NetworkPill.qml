@@ -11,13 +11,12 @@ Pill {
     readonly property var network: wifi?.networks.values.find(n => n.connected) ?? null
     readonly property var wiredDev: devices.find(d => d.type !== DeviceType.Wifi && d.connected) ?? null
 
-    BarText {
+    Symbol {
         font.pixelSize: 15
-        // md-wifi_strength_1..4, md-ethernet, md-wifi_strength_off_outline
-        text: {
-            if (root.network) return String.fromCodePoint([0xf091f, 0xf0922, 0xf0925, 0xf0928][Math.min(3, Math.floor(root.network.signalStrength * 4))]);
-            if (root.wiredDev) return String.fromCodePoint(0xf0200);
-            return String.fromCodePoint(0xf092e);
+        icon: {
+            if (root.network) return ["wifi-1", "wifi-2", "wifi"][Math.min(2, Math.floor(root.network.signalStrength * 3))];
+            if (root.wiredDev) return "plug";
+            return "wifi-off";
         }
     }
 

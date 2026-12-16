@@ -7,8 +7,8 @@ Pill {
     visible: NotificationManager.dndEnabled
     interactive: true
     onClicked: Prefs.dnd = false
-    BarText {
-        text: String.fromCodePoint(0xf009b) // md-bell_off
+    Symbol {
+        icon: "bell-off"
         font.pixelSize: 15
         color: Theme.primary
     }

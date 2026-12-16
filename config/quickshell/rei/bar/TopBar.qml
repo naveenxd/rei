@@ -91,8 +91,8 @@ PanelWindow {
             interactive: true
             color: ShellState.controlCenterOpen ? Theme.primary : hovered ? Theme.surface : Theme.layer1
             onClicked: ShellState.toggleControlCenter()
-            BarText {
-                text: String.fromCodePoint(0xf035c) // md-menu
+            Symbol {
+                icon: "menu-2"
                 font.pixelSize: 15
                 color: ShellState.controlCenterOpen ? Theme.fgOnPrimary : Theme.fg
             }

@@ -23,12 +23,25 @@ Pill {
         onTriggered: pill.tick()
     }
 
-    BarText {
-        // md-stop on hover, else md-record (blinks with the seconds).
-        text: String.fromCodePoint(pill.hovered ? 0xf04db : 0xf044a)
-        font.pixelSize: 14
-        color: pill.hovered ? Theme.barBg : Theme.error
-        opacity: pill.hovered || pill.elapsed % 2 === 0 ? 1 : 0.35
+    Item {
+        implicitWidth: 14
+        implicitHeight: 14
+        Symbol {
+            visible: pill.hovered
+            anchors.centerIn: parent
+            icon: "player-stop"
+            font.pixelSize: 14
+            color: Theme.barBg
+        }
+        Rectangle {
+            visible: !pill.hovered
+            anchors.centerIn: parent
+            width: 8
+            height: 8
+            radius: 4
+            color: Theme.error
+            opacity: pill.elapsed % 2 === 0 ? 1 : 0.35
+        }
     }
     BarText {
         readonly property int h: Math.floor(pill.elapsed / 3600)
@@ -37,9 +50,10 @@ Pill {
         font.features: { "tnum": 1 }
         color: pill.hovered ? Theme.barBg : Theme.error
     }
-    BarText {
+    Symbol {
         visible: Prefs.recordAudio
-        text: String.fromCodePoint(0xf036c) // md-microphone
+        icon: "microphone"
+        fill: true
         font.pixelSize: 12
         color: pill.hovered ? Theme.barBg : Theme.error
     }

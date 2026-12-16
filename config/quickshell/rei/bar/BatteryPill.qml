@@ -20,11 +20,15 @@ Pill {
     visible: dev.isLaptopBattery
     color: low ? Theme.error : "transparent"
 
-    BarText {
+    Symbol {
         font.pixelSize: 15
         color: root.low ? Theme.barBg : Theme.fg
-        // md-battery_charging, md-battery_10..90, md-battery
-        text: String.fromCodePoint(root.charging ? 0xf0084 : root.pct >= 95 ? 0xf0079 : 0xf007a + Math.max(0, Math.floor(root.pct / 10) - 1))
+        icon: root.charging ? "battery-charging"
+            : root.pct >= 80 ? "battery-4"
+            : root.pct >= 55 ? "battery-3"
+            : root.pct >= 30 ? "battery-2"
+            : root.pct >= 10 ? "battery-1"
+            : "battery"
     }
     BarText { text: Math.round(root.pct) + "%"; color: root.low ? Theme.barBg : Theme.fg }
 
