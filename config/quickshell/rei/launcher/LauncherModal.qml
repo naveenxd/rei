@@ -102,15 +102,25 @@ PanelWindow {
     readonly property bool clipIsImage: clipImage !== null
     property string clipThumb: ""
     property bool clipFailed: false
+    property var precacheQueue: []
     readonly property string clipTarget: clipIsImage ? home + "/.cache/rei/clip/" + Qt.md5(currentClip) + ".jpg" : ""
     onClipTargetChanged: { clipFailed = false; clipThumb = clipTarget ? "file://" + clipTarget : ""; }
     function makeThumb() {
         // One at a time; a selection change while running is picked up in onExited.
         if (!clipTarget || thumbProc.running) return;
         thumbProc.target = clipTarget;
-        thumbProc.command = ["sh", "-c", 'umask 077; mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | magick - -thumbnail "600x600>" "$2"',
+        thumbProc.command = ["sh", "-c", 'umask 077; mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | magick - -strip -thumbnail "360x360>" -quality 78 "$2"',
             "sh", currentClip, clipTarget];
         thumbProc.running = true;
+    }
+    function nextPrecache() {
+        if (precacheProc.running || !precacheQueue.length) return;
+        const entry = precacheQueue[0];
+        precacheQueue = precacheQueue.slice(1);
+        const target = home + "/.cache/rei/clip/" + Qt.md5(entry) + ".jpg";
+        precacheProc.command = ["sh", "-c", 'umask 077; mkdir -p "${2%/*}"; [ -s "$2" ] || printf "%s" "$1" | cliphist decode | nice -n 10 magick - -strip -thumbnail "360x360>" -quality 78 "$2"',
+            "sh", entry, target];
+        precacheProc.running = true;
     }
 
     function close() { ShellState.launcherMode = ""; }
@@ -163,7 +173,17 @@ PanelWindow {
     Process {
         running: win.mode === "clipboard"
         command: ["cliphist", "list"]
-        stdout: StdioCollector { onStreamFinished: win.clips = text.split("\n").filter(Boolean) }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                win.clips = text.split("\n").filter(Boolean);
+                win.precacheQueue = win.clips.filter(c => /\[\[ binary data .* (png|jpe?g|webp|gif|bmp) \d+x\d+ \]\]$/.test(c)).slice(0, 5);
+                win.nextPrecache();
+            }
+        }
+    }
+    Process {
+        id: precacheProc
+        onExited: win.nextPrecache()
     }
     Process {
         id: thumbProc
