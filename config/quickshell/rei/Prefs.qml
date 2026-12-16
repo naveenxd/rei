@@ -21,6 +21,9 @@ Singleton {
     property alias barTray: adapter.barTray
     property alias clockDate: adapter.clockDate
     property alias screenTime: adapter.screenTime
+    property alias screenTimeAlways: adapter.screenTimeAlways     // count even when idle (treat all windows like media)
+    property alias updatesNotifiedTotal: adapter.updatesNotifiedTotal
+    property alias updatesNotifiedAt: adapter.updatesNotifiedAt
     property alias autoUpdates: adapter.autoUpdates
     property alias dnd: adapter.dnd                               // Do Not Disturb: no popups, no sound
     property alias compactToggles: adapter.compactToggles         // 3x2 icon-only quick settings in Control Center
@@ -51,6 +54,9 @@ Singleton {
             property bool barTray: true
             property bool clockDate: true
             property bool screenTime: true
+            property bool screenTimeAlways: false
+            property int updatesNotifiedTotal: -1
+            property real updatesNotifiedAt: 0
             property bool autoUpdates: true
             property bool dnd: false
             property bool compactToggles: false

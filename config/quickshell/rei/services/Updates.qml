@@ -26,7 +26,6 @@ Singleton {
     readonly property bool hasCheckupdates: (results.hascheckupdates?.n ?? 1) === 1
     readonly property string aurHelper: results.hasaur?.items[0] ?? ""
     readonly property bool hasFlatpak: (results.hasflatpak?.n ?? 0) === 1
-    property int lastNotifiedTotal: -1
 
     function check() {
         if (proc.running) return;
@@ -194,8 +193,11 @@ Singleton {
         onExited: {
             root.checkedAt = new Date();
             root.reiCheckedAt = Date.now();
-            if (root.total > 0 && root.total !== root.lastNotifiedTotal) {
-                root.lastNotifiedTotal = root.total;
+            const now = Date.now();
+            const stale = !Prefs.updatesNotifiedAt || now - Prefs.updatesNotifiedAt > 12 * 3600 * 1000;
+            if (root.total > 0 && (root.total !== Prefs.updatesNotifiedTotal || stale)) {
+                Prefs.updatesNotifiedTotal = root.total;
+                Prefs.updatesNotifiedAt = now;
                 const parts = [["system", "Pacman"], ["aur", "AUR"], ["flatpak", "Flatpak"], ["rei", "rei"]]
                     .filter(([k]) => (root.results[k]?.n ?? 0) > 0)
                     .map(([k, label]) => root.results[k].n + " " + label);
