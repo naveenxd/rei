@@ -6,10 +6,10 @@ import qs
 import qs.bar
 import qs.services
 
-// Digital wellbeing: screen time today, the last 7 days, and the apps it went to.
+// Screen Time: today, the last 7 days, and per-app usage breakdown.
 Page {
     id: page
-    title: "Wellbeing"
+    title: "Screen Time"
 
     // Selected day (bar clicked); today by default.
     property string day: ScreenTime.today
@@ -35,6 +35,7 @@ Page {
     }
 
     function fmt(s) {
+        if (s > 0 && s < 60) return "< 1m";
         const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60);
         return h ? h + "h " + m + "m" : m + "m";
     }
@@ -58,7 +59,7 @@ Page {
             ColumnLayout {
                 spacing: 2
                 BarText {
-                    text: page.day === ScreenTime.today ? "Screen time today" : Qt.formatDate(new Date(page.day), "dddd, d MMM")
+                    text: page.day === ScreenTime.today ? "Screen time today" : Qt.formatDate(new Date(page.day + "T12:00:00"), "dddd, d MMM")
                     color: Theme.fgVariant
                 }
                 BarText { text: page.fmt(page.dayData.total); font.pixelSize: 34; font.bold: true }
@@ -110,7 +111,24 @@ Page {
     // --- Apps ---
     Card {
         Layout.fillWidth: true
-        SectionLabel { text: "Apps" }
+        RowLayout {
+            Layout.fillWidth: true
+            SectionLabel { text: "Apps"; Layout.fillWidth: true }
+            BarText {
+                visible: page.day !== ScreenTime.today
+                text: "Back to today"
+                font.pixelSize: 11
+                color: Theme.primary
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: page.day = ScreenTime.today }
+            }
+            BarText {
+                visible: page.dayData.total > 0
+                text: "Clear day"
+                font.pixelSize: 11
+                color: Theme.outline
+                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: ScreenTime.clearDay(page.day) }
+            }
+        }
         BarText {
             visible: page.rows.length === 0
             text: "No screen time recorded for this day yet."
@@ -134,6 +152,12 @@ Page {
                     RowLayout {
                         Layout.fillWidth: true
                         BarText { text: row.modelData.id ? page.appName(row.modelData.id) : "Other"; Layout.fillWidth: true; elide: Text.ElideRight }
+                        BarText {
+                            visible: page.dayData.total > 0
+                            text: Math.max(1, Math.round(row.modelData.s / page.dayData.total * 100)) + "%"
+                            font.pixelSize: 11
+                            color: Theme.outline
+                        }
                         BarText { text: page.fmt(row.modelData.s); color: Theme.fgVariant }
                     }
                     Rectangle {

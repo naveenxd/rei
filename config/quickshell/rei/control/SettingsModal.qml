@@ -18,7 +18,7 @@ PanelWindow {
         { glyph: 0xf057e, label: "Sound & Power" },     // md-volume_high
         { glyph: 0xf003b, label: "Apps & Terminal" },   // md-apps
         { glyph: 0xf030c, label: "Keybindings" },       // md-keyboard
-        { glyph: 0xf051b, label: "Wellbeing" },         // md-timer_sand
+        { glyph: 0xf051b, label: "Screen Time" },       // md-timer_sand
         { glyph: 0xf062e, label: "Features" },          // md-tune
         { glyph: 0xf02fd, label: "About" }              // md-information_outline
     ]

@@ -16,34 +16,65 @@ Singleton {
     // { "YYYY-MM-DD": { total: s, apps: { appId: s } } }
     property var days: ({})
     property bool loaded: false
-    property string today: key(new Date()) // refreshed by the flush timer
+    property string today: key(new Date()) // refreshed on account() and flush timer
     readonly property var todayData: days[today] ?? { total: 0, apps: {} }
     property real last: Date.now()
+    property bool dirty: false
 
     readonly property string app: ToplevelManager.activeToplevel?.appId ?? ""
     readonly property bool active: !idle.isIdle
 
     function key(d) { return Qt.formatDate(d, "yyyy-MM-dd"); }
 
-    // Credit the time since the last call to the app that was focused during it. With no focused
-    // app nothing counts (total stays equal to the sum of app times), but `last` still resets.
-    function account(forApp) {
-        const now = Date.now(), dt = Math.min((now - last) / 1000, 120);
-        last = now;
-        if (!Prefs.screenTime || !loaded || dt <= 0 || !root.wasActive || !forApp) return;
-        const k = key(new Date(now)), d = days[k] ?? { total: 0, apps: {} };
-        d.total += dt;
-        d.apps[forApp] = (d.apps[forApp] ?? 0) + dt;
-        const next = Object.assign({}, days); // new object, so bindings update
-        next[k] = d;
+    function credit(k, forApp, dt) {
+        if (dt <= 0) return;
+        const d = days[k] ?? { total: 0, apps: {} };
+        const apps = Object.assign({}, d.apps);
+        apps[forApp] = (apps[forApp] ?? 0) + dt;
+        const next = Object.assign({}, days);
+        next[k] = { total: d.total + dt, apps: apps };
         days = next;
+        dirty = true;
+    }
+
+    // Credit the time since the last call to the app that was focused during it.
+    // Ignores large gaps (> 3 min, e.g. suspend/sleep) and splits cleanly across midnight.
+    function account(forApp) {
+        const now = Date.now(), prev = last;
+        last = now;
+        const rawDt = (now - prev) / 1000;
+        if (!Prefs.screenTime || !loaded || rawDt <= 0 || rawDt > 180 || !root.wasActive || !forApp) return;
+        const dt = Math.min(rawDt, 120);
+        const startDate = new Date(now - dt * 1000);
+        const endDate = new Date(now);
+        const kStart = key(startDate), kEnd = key(endDate);
+        if (kEnd !== today) today = kEnd;
+        if (kStart === kEnd) {
+            credit(kEnd, forApp, dt);
+        } else {
+            const midnight = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()).getTime();
+            const before = Math.max(0, (midnight - startDate.getTime()) / 1000);
+            const after = Math.max(0, dt - before);
+            credit(kStart, forApp, before);
+            credit(kEnd, forApp, after);
+        }
     }
     property string wasApp: ""
     property bool wasActive: true
     onAppChanged: { account(wasApp); wasApp = app; }
     onActiveChanged: { account(wasApp); wasActive = active; }
 
+    function clearDay(k) {
+        const next = Object.assign({}, days);
+        delete next[k];
+        days = next;
+        dirty = true;
+        save();
+    }
+
     function save() {
+        if (!dirty) return;
+        dirty = false;
         const keep = Object.keys(days).sort().slice(-30), out = {};
         for (const k of keep) out[k] = days[k];
         file.setText(JSON.stringify(out));

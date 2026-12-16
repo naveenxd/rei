@@ -197,7 +197,7 @@ Page {
 
     SectionLabel { text: "Background" }
     Card {
-        PrefToggle { label: "Screen time"; note: "Track time per app for Wellbeing."; pref: "screenTime" }
+        PrefToggle { label: "Screen time"; note: "Track time per app for Screen Time."; pref: "screenTime" }
         PrefToggle { label: "Check updates on Home"; note: "When the last check is over 6 hours old. Uses the network."; pref: "autoUpdates" }
         PrefToggle { label: "Notification sounds"; pref: "notificationSounds" }
     }
