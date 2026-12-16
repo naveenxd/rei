@@ -22,6 +22,7 @@ Flow {
                 id: label
                 anchors.centerIn: parent
                 text: parent.modelData
+                font.family: Theme.mono
                 font.pixelSize: 10
                 font.bold: true
             }

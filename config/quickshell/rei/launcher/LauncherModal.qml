@@ -522,7 +522,7 @@ PanelWindow {
                         verticalAlignment: Text.AlignTop
                         wrapMode: Text.WrapAnywhere
                         elide: Text.ElideRight
-                        font.family: "monospace"
+                        font.family: Theme.mono
                         font.pixelSize: 12
                     }
                 }

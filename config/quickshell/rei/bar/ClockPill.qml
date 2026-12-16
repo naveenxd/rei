@@ -12,7 +12,9 @@ Pill {
     }
 
     BarText {
+        font.family: Theme.mono
         font.bold: true
+        font.features: { "tnum": 1 }
         text: Qt.formatDateTime(clock.date, Prefs.clockDate ? "ddd dd MMM   hh:mm AP" : "hh:mm AP")
     }
 

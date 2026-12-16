@@ -46,6 +46,7 @@ Pill {
     BarText {
         readonly property int h: Math.floor(pill.elapsed / 3600)
         text: (h ? h + ":" : "") + String(Math.floor(pill.elapsed % 3600 / 60)).padStart(2, "0") + ":" + String(pill.elapsed % 60).padStart(2, "0")
+        font.family: Theme.mono
         font.bold: true
         font.features: { "tnum": 1 }
         color: pill.hovered ? Theme.barBg : Theme.error
