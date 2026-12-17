@@ -122,7 +122,7 @@ Page {
 
             RowLayout {
                 Layout.fillWidth: true
-                BarText { text: role.modelData.label; font.bold: true }
+                BarText { text: role.modelData.label; font.weight: Font.DemiBold }
                 BarText {
                     Layout.fillWidth: true
                     text: role.modelData.bind

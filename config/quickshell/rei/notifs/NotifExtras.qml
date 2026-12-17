@@ -97,7 +97,7 @@ ColumnLayout {
             BarText {
                 text: "Copy " + root.code
                 font.pixelSize: root.small ? 10 : 11
-                font.bold: true
+                font.weight: Font.DemiBold
                 color: codePill.hovered ? Theme.fgOnPrimary : Theme.fgOnPrimaryContainer
             }
         }

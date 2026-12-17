@@ -22,7 +22,7 @@ Pill {
             spacing: 4
             BarText {
                 text: root.connected?.name || root.connected?.deviceName || "Bluetooth"
-                font.bold: true
+                font.weight: Font.DemiBold
             }
             BarText {
                 text: root.connected?.batteryAvailable

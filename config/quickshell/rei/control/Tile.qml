@@ -99,7 +99,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: t.label
                 font.pixelSize: 12
-                font.bold: true
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
                 color: !t.usable ? Theme.outline
                     : t.active ? Theme.fgOnPrimary : Theme.fg

@@ -61,7 +61,7 @@ Page {
             anchors.centerIn: parent
             text: pill.label
             font.pixelSize: 11
-            font.bold: true
+            font.weight: Font.DemiBold
             color: pill.strong ? Theme.fgOnPrimary : pill.accent ? Theme.fgOnPrimaryContainer : Theme.fg
         }
         MouseArea { id: pillArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.clicked() }
@@ -117,7 +117,7 @@ Page {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: 1
-                    BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: src.meta.name; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight }
+                    BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: src.meta.name; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     BarText {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -146,7 +146,7 @@ Page {
                             : (src.meta.packages && src.itemCount > 0 && src.selCount !== src.itemCount ? src.selCount + "/" : "")
                                 + src.n + (src.meta.packages ? " update" + (src.n > 1 ? "s" : "") : " commit" + (src.n > 1 ? "s" : ""))
                         font.pixelSize: 10
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         color: src.n < 0 ? Theme.error : src.n > 0 ? Theme.fgOnPrimaryContainer : Theme.fgVariant
                     }
                 }
@@ -183,7 +183,7 @@ Page {
             Symbol { anchors.centerIn: parent; icon: "chevron-right"; rotation: 180; font.pixelSize: 18; color: Theme.fgVariant }
             MouseArea { id: backArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.settingsTab = 0 }
         }
-        BarText { Layout.fillWidth: true; text: "Updates"; font.pixelSize: 18; font.bold: true }
+        BarText { Layout.fillWidth: true; text: "Updates"; font.pixelSize: 18; font.weight: Font.DemiBold }
         Pill { visible: !Updates.checking; label: "Check now"; onClicked: Updates.check() }
     }
 
@@ -235,7 +235,7 @@ Page {
                     readonly property var names: ({ system: "Pacman", aur: "AUR", flatpak: "Flatpak", rei: "rei" })
                     text: Updates.applying ? "Updating " + (names[Updates.step] ?? "") + "…" : Updates.headline
                     font.pixelSize: 16
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
                 BarText {
@@ -266,7 +266,7 @@ Page {
         }
     }
 
-    BarText { visible: page.subPage === ""; Layout.topMargin: 4; text: "Sources"; font.bold: true; font.pixelSize: 13 }
+    BarText { visible: page.subPage === ""; Layout.topMargin: 4; text: "Sources"; font.weight: Font.DemiBold; font.pixelSize: 13 }
     Card {
         visible: page.subPage === ""
         spacing: 0
@@ -297,7 +297,7 @@ Page {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             spacing: 0
-            BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: page.detailMeta.name; font.pixelSize: 18; font.bold: true; elide: Text.ElideRight }
+            BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: page.detailMeta.name; font.pixelSize: 18; font.weight: Font.DemiBold; elide: Text.ElideRight }
             BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: page.detailMeta.note; font.pixelSize: 11; color: Theme.fgVariant; elide: Text.ElideRight }
         }
         Pill {
@@ -342,9 +342,9 @@ Page {
             Layout.fillWidth: true
             spacing: 10
             BarText { Layout.preferredWidth: 18; text: "" }
-            BarText { Layout.fillWidth: true; text: "Package"; font.pixelSize: 10; font.bold: true; color: Theme.outline }
-            BarText { Layout.preferredWidth: 120; text: "Installed"; font.pixelSize: 10; font.bold: true; color: Theme.outline; elide: Text.ElideRight }
-            BarText { Layout.preferredWidth: 130; text: "Available"; font.pixelSize: 10; font.bold: true; color: Theme.outline; elide: Text.ElideRight }
+            BarText { Layout.fillWidth: true; text: "Package"; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.outline }
+            BarText { Layout.preferredWidth: 120; text: "Installed"; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.outline; elide: Text.ElideRight }
+            BarText { Layout.preferredWidth: 130; text: "Available"; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.outline; elide: Text.ElideRight }
         }
 
         Repeater {
@@ -392,7 +392,7 @@ Page {
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         font.pixelSize: 12
-                        font.bold: pkgRow.checked
+                        font.weight: (pkgRow.checked) ? Font.DemiBold : Font.Normal
                         color: !pkgRow.checked ? Theme.outline : pkgRow.needsReboot ? Theme.tertiary : Theme.fg
                     }
                     BarText {
@@ -445,7 +445,7 @@ Page {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            BarText { text: "Update log"; font.bold: true; font.pixelSize: 13 }
+            BarText { text: "Update log"; font.weight: Font.DemiBold; font.pixelSize: 13 }
             BarText {
                 Layout.fillWidth: true
                 text: Updates.applying ? "Running…"
@@ -504,7 +504,7 @@ Page {
         }
     }
 
-    BarText { visible: page.subPage === ""; Layout.topMargin: 4; text: "System health"; font.bold: true; font.pixelSize: 13 }
+    BarText { visible: page.subPage === ""; Layout.topMargin: 4; text: "System health"; font.weight: Font.DemiBold; font.pixelSize: 13 }
     Card {
         visible: page.subPage === ""
         spacing: 0
@@ -535,7 +535,7 @@ Page {
                         radius: 4
                         color: health.n > 0 ? (health.modelData.key === "failed" ? Theme.error : Theme.tertiary) : Theme.surfaceAlt
                     }
-                    BarText { Layout.preferredWidth: 130; text: health.modelData.title; font.pixelSize: 12; font.bold: true }
+                    BarText { Layout.preferredWidth: 130; text: health.modelData.title; font.pixelSize: 12; font.weight: Font.DemiBold }
                     BarText {
                         Layout.fillWidth: true
                         text: !Updates.checkedAt ? (Updates.checking ? "Checking…" : "Not checked") : health.n > 0 ? health.modelData.bad(health.n) : health.modelData.ok
@@ -582,7 +582,7 @@ Page {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 spacing: 1
-                BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: "Check automatically"; font.pixelSize: 12; font.bold: true }
+                BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: "Check automatically"; font.pixelSize: 12; font.weight: Font.DemiBold }
                 BarText { Layout.fillWidth: true; Layout.minimumWidth: 0; text: "Check when Settings opens (every 6h) and notify when updates are available."; font.pixelSize: 11; color: Theme.fgVariant; wrapMode: Text.Wrap }
             }
             Switch {

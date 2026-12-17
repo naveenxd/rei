@@ -33,7 +33,7 @@ ColumnLayout {
         text: "OUTPUT DEVICE"
         font.pixelSize: 10
         font.letterSpacing: 1.5
-        font.bold: true
+        font.weight: Font.DemiBold
         color: Theme.fgVariant
     }
 
@@ -69,7 +69,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: sinkRow.modelData.nickname || sinkRow.modelData.description || sinkRow.modelData.name
                     elide: Text.ElideRight
-                    font.bold: sinkRow.current
+                    font.weight: (sinkRow.current) ? Font.DemiBold : Font.Normal
                     color: sinkRow.current ? Theme.fgOnPrimary : Theme.fg
                 }
                 BarText {
@@ -95,7 +95,7 @@ ColumnLayout {
         text: "APP MIXER"
         font.pixelSize: 10
         font.letterSpacing: 1.5
-        font.bold: true
+        font.weight: Font.DemiBold
         color: Theme.fgVariant
     }
 
@@ -139,7 +139,7 @@ ColumnLayout {
                             || streamRow.modelData.description
                             || streamRow.modelData.name
                         font.pixelSize: 12
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
                     BarText {

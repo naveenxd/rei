@@ -36,7 +36,7 @@ Pill {
         owner: root
         content: ColumnLayout {
             spacing: 4
-            BarText { text: "Battery " + Math.round(root.pct) + "%"; font.bold: true }
+            BarText { text: "Battery " + Math.round(root.pct) + "%"; font.weight: Font.DemiBold }
             BarText {
                 text: root.dev.state === UPowerDeviceState.FullyCharged ? "Fully charged"
                     : root.charging ? "Charging" + (root.dev.timeToFull ? ", full in " + root.duration(root.dev.timeToFull) : "")

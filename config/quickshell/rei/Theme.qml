@@ -30,7 +30,7 @@ Singleton {
     readonly property int rNormal: 17
     readonly property int rLarge: 23
 
-    readonly property string font: "Noto Sans"
+    readonly property string font: "Google Sans Flex"
     readonly property string mono: "JetBrains Mono Nerd Font"
     readonly property int fontSize: 12
     readonly property int barHeight: 40

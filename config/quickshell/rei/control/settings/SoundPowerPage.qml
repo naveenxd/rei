@@ -32,7 +32,7 @@ Page {
             anchors { fill: parent; leftMargin: 14; rightMargin: 14 }
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
-            font.bold: dev.current
+            font.weight: (dev.current) ? Font.DemiBold : Font.Normal
             color: dev.current ? Theme.fgOnPrimaryContainer : Theme.fg
             text: dev.modelData.nickname || dev.modelData.description || dev.modelData.name
         }

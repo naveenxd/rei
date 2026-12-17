@@ -84,7 +84,7 @@ PanelWindow {
                 BarText {
                     text: String.fromCodePoint(0xf030c) + "  Keybindings"
                     font.pixelSize: 18
-                    font.bold: true
+                    font.weight: Font.DemiBold
                 }
                 SearchField {
                     id: search
@@ -178,7 +178,7 @@ PanelWindow {
                                             BarText {
                                                 Layout.fillWidth: true
                                                 text: tile.modelData.cat
-                                                font.bold: true
+                                                font.weight: Font.DemiBold
                                                 font.pixelSize: 13
                                             }
                                             BarText {

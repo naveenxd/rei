@@ -84,7 +84,7 @@ Page {
                 spacing: 6
                 BarText {
                     text: String.fromCodePoint(0xf0379) + "  " + mon.modelData.name + (mon.modelData.focused ? "  (focused)" : "")
-                    font.bold: true
+                    font.weight: Font.DemiBold
                 }
                 BarText {
                     Layout.fillWidth: true
@@ -107,7 +107,7 @@ Page {
                             implicitHeight: 26
                             radius: 13
                             color: on ? Theme.primary : chipArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-                            BarText { anchors.centerIn: parent; text: chip.modelData + "×"; font.pixelSize: 11; font.bold: chip.on; color: chip.on ? Theme.fgOnPrimary : Theme.fg }
+                            BarText { anchors.centerIn: parent; text: chip.modelData + "×"; font.pixelSize: 11; font.weight: (chip.on) ? Font.DemiBold : Font.Normal; color: chip.on ? Theme.fgOnPrimary : Theme.fg }
                             MouseArea {
                                 id: chipArea
                                 anchors.fill: parent
@@ -136,7 +136,7 @@ Page {
                                 implicitHeight: 26
                                 radius: 13
                                 color: on ? Theme.primary : modeArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-                                BarText { id: modeText; anchors.centerIn: parent; text: modeChip.modelData.replace("@", " @ ") + " Hz"; font.pixelSize: 11; font.bold: modeChip.on; color: modeChip.on ? Theme.fgOnPrimary : Theme.fg }
+                                BarText { id: modeText; anchors.centerIn: parent; text: modeChip.modelData.replace("@", " @ ") + " Hz"; font.pixelSize: 11; font.weight: (modeChip.on) ? Font.DemiBold : Font.Normal; color: modeChip.on ? Theme.fgOnPrimary : Theme.fg }
                                 MouseArea {
                                     id: modeArea
                                     anchors.fill: parent
@@ -166,7 +166,7 @@ Page {
                                 implicitHeight: 26
                                 radius: 13
                                 color: on ? Theme.primary : posArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-                                BarText { id: posText; anchors.centerIn: parent; text: posChip.modelData.label; font.pixelSize: 11; font.bold: posChip.on; color: posChip.on ? Theme.fgOnPrimary : Theme.fg }
+                                BarText { id: posText; anchors.centerIn: parent; text: posChip.modelData.label; font.pixelSize: 11; font.weight: (posChip.on) ? Font.DemiBold : Font.Normal; color: posChip.on ? Theme.fgOnPrimary : Theme.fg }
                                 MouseArea {
                                     id: posArea
                                     anchors.fill: parent

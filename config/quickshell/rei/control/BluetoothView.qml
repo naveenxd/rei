@@ -76,7 +76,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: row.modelData.name || row.modelData.deviceName
                     elide: Text.ElideRight
-                    font.bold: row.modelData.connected
+                    font.weight: (row.modelData.connected) ? Font.DemiBold : Font.Normal
                     color: row.modelData.connected ? Theme.fgOnPrimary : Theme.fg
                 }
                 BarText {

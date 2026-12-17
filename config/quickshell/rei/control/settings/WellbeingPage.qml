@@ -65,7 +65,7 @@ Page {
                     text: page.day === ScreenTime.today ? "Screen time today" : Qt.formatDate(new Date(page.day + "T12:00:00"), "dddd, d MMM")
                     color: Theme.fgVariant
                 }
-                BarText { text: page.fmt(page.dayData.total); font.pixelSize: 34; font.bold: true }
+                BarText { text: page.fmt(page.dayData.total); font.pixelSize: 34; font.weight: Font.DemiBold }
                 BarText {
                     visible: page.weekAvg > 0
                     text: "7-day average " + page.fmt(page.weekAvg)
@@ -101,7 +101,7 @@ Page {
                             Layout.alignment: Qt.AlignHCenter
                             text: bar.modelData.label
                             font.pixelSize: 10
-                            font.bold: bar.selected
+                            font.weight: (bar.selected) ? Font.DemiBold : Font.Normal
                             color: bar.selected ? Theme.primary : Theme.fgVariant
                         }
                         TapHandler { onTapped: page.day = bar.modelData.key }

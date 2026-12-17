@@ -169,7 +169,7 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 text: card.modelData.title || card.modelData.class
                                 elide: Text.ElideRight
-                                font.bold: card.current
+                                font.weight: (card.current) ? Font.DemiBold : Font.Normal
                             }
                             BarText {
                                 Layout.fillWidth: true
@@ -189,7 +189,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: card.modelData.workspace.id
                                 font.pixelSize: 10
-                                font.bold: true
+                                font.weight: Font.DemiBold
                                 color: card.current ? Theme.fgOnPrimary : Theme.fg
                             }
                         }

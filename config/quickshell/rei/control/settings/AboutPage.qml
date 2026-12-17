@@ -55,7 +55,7 @@ Page {
             anchors.centerIn: parent
             text: chip.label
             font.pixelSize: 11
-            font.bold: chip.strong
+            font.weight: (chip.strong) ? Font.DemiBold : Font.Normal
             color: chip.strong ? Theme.fgOnPrimary : Theme.fg
         }
         MouseArea {
@@ -75,7 +75,7 @@ Page {
         spacing: 8
         RowLayout {
             spacing: 10
-            BarText { text: "rei"; font.pixelSize: 46; font.bold: true; font.letterSpacing: 8 }
+            BarText { text: "rei"; font.pixelSize: 46; font.weight: Font.DemiBold; font.letterSpacing: 8 }
             ReiArt { name: "zero"; size: 46; color: Theme.fg }
         }
         ReiArt { name: "kana"; size: 14; color: Theme.fgVariant }
@@ -111,7 +111,7 @@ Page {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 1
-                BarText { Layout.fillWidth: true; text: spec.title; font.pixelSize: 15; font.bold: true; elide: Text.ElideRight }
+                BarText { Layout.fillWidth: true; text: spec.title; font.pixelSize: 15; font.weight: Font.DemiBold; elide: Text.ElideRight }
                 BarText { Layout.fillWidth: true; text: spec.sub; font.pixelSize: 11; color: Theme.fgVariant; elide: Text.ElideRight }
             }
         }
@@ -126,7 +126,7 @@ Page {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignRight
                     text: modelData[1] || "–"
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
                 }
@@ -144,7 +144,7 @@ Page {
         RowLayout {
             Layout.fillWidth: true
             BarText { Layout.fillWidth: true; text: use.label; color: Theme.fgVariant; font.pixelSize: 11 }
-            BarText { text: use.value || "–"; font.pixelSize: 11; font.bold: true }
+            BarText { text: use.value || "–"; font.pixelSize: 11; font.weight: Font.DemiBold }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -185,7 +185,7 @@ Page {
             DistroGlyph { size: 88; glyphSize: 80; color: "transparent"; ink: Theme.fg }
             ColumnLayout {
                 spacing: 2
-                BarText { text: page.distro.split(" ")[0]; font.pixelSize: 30; font.bold: true }
+                BarText { text: page.distro.split(" ")[0]; font.pixelSize: 30; font.weight: Font.DemiBold }
                 BarText {
                     text: [page.distro.split(" ").slice(1).join(" "), (page.info.Kernel ?? "").split("-")[0]].filter(Boolean).join(" · ")
                     font.pixelSize: 11

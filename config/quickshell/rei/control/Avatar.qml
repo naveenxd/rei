@@ -18,7 +18,7 @@ Rectangle {
         visible: img.status !== Image.Ready
         text: (Prefs.displayName || Quickshell.env("USER")).charAt(0).toUpperCase()
         font.pixelSize: av.size * 0.42
-        font.bold: true
+        font.weight: Font.DemiBold
         color: Theme.fgOnPrimaryContainer
     }
     Image {

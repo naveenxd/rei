@@ -69,7 +69,7 @@ PanelWindow {
             BarText {
                 Layout.fillWidth: true
                 text: "Screenshot saved and copied"
-                font.bold: true
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
 

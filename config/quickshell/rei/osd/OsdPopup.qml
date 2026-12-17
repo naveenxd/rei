@@ -118,7 +118,7 @@ Scope {
                         visible: root.message !== ""
                         text: root.message
                         font.pixelSize: 12
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
                     Rectangle {
                         visible: root.message === ""

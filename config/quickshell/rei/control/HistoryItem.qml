@@ -44,7 +44,7 @@ ColumnLayout {
             text: item.modelData.appName.toUpperCase()
             font.pixelSize: 10
             font.letterSpacing: 0.8
-            font.bold: true
+            font.weight: Font.DemiBold
             color: Theme.fgVariant
             elide: Text.ElideRight
             Layout.maximumWidth: 220
@@ -106,7 +106,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: item.modelData.summary
                     textFormat: Text.PlainText
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
                 // Time, or dismiss while hovered (same spot, so nothing moves).

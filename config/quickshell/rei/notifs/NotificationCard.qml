@@ -90,7 +90,7 @@ Rectangle {
                 color: card.critical ? Theme.error : Theme.fgVariant
                 font.pixelSize: 9
                 font.letterSpacing: 0.7
-                font.bold: true
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
 
@@ -107,7 +107,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: "Urgent"
                     font.pixelSize: 9
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     color: Theme.error
                 }
             }
@@ -146,7 +146,7 @@ Rectangle {
                     text: card.modelData.summary
                     textFormat: Text.PlainText
                     font.pixelSize: 12
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     maximumLineCount: 1
                     elide: Text.ElideRight
                 }

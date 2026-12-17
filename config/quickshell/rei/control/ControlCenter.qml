@@ -155,7 +155,7 @@ PanelWindow {
                     BarText {
                         text: Prefs.displayName || Quickshell.env("USER")
                         font.pixelSize: 14
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
                     BarText {
                         text: hostFile.text().trim() + "  ·  up " + win.uptime
@@ -185,7 +185,7 @@ PanelWindow {
                 text: "QUICK SETTINGS"
                 font.pixelSize: 10
                 font.letterSpacing: 1.5
-                font.bold: true
+                font.weight: Font.DemiBold
                 color: Theme.fgVariant
             }
 
@@ -393,7 +393,7 @@ PanelWindow {
                     text: "NOTIFICATIONS"
                     font.pixelSize: 10
                     font.letterSpacing: 1.5
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     color: Theme.fgVariant
                 }
                 Pill {
@@ -405,7 +405,7 @@ PanelWindow {
                     border.color: Theme.outlineVariant
                     color: Prefs.dnd ? Theme.primary : hovered ? Theme.surfaceAlt : Theme.surface
                     onClicked: Prefs.dnd = !Prefs.dnd
-                    BarText { text: "DND"; font.pixelSize: 10; font.bold: true; color: Prefs.dnd ? Theme.fgOnPrimary : Theme.fgVariant }
+                    BarText { text: "DND"; font.pixelSize: 10; font.weight: Font.DemiBold; color: Prefs.dnd ? Theme.fgOnPrimary : Theme.fgVariant }
                 }
                 Pill {
                     visible: NotificationManager.history.length > 0
@@ -418,7 +418,7 @@ PanelWindow {
                     color: hovered ? Theme.surfaceAlt : Theme.surface
                     onClicked: NotificationManager.clearHistory()
                     Symbol { icon: "clear-all"; font.pixelSize: 13; color: Theme.fgVariant }
-                    BarText { text: "Clear all"; font.pixelSize: 10; font.bold: true; color: Theme.fgVariant }
+                    BarText { text: "Clear all"; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.fgVariant }
                 }
             }
 

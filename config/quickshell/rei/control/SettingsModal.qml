@@ -89,7 +89,7 @@ PanelWindow {
                                 color: Theme.fg
                                 font.family: Theme.font
                                 font.pixelSize: 16
-                                font.bold: true
+                                font.weight: Font.DemiBold
                                 maximumLength: 40
                                 clip: true
                                 selectByMouse: true
@@ -143,7 +143,7 @@ PanelWindow {
                                 BarText {
                                     Layout.fillWidth: true
                                     text: tabBtn.modelData.label
-                                    font.bold: tabBtn.current
+                                    font.weight: (tabBtn.current) ? Font.DemiBold : Font.Normal
                                     color: tabBtn.current ? Theme.fgOnPrimaryContainer : Theme.fg
                                 }
                             }

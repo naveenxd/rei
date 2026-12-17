@@ -102,7 +102,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: ws.num
                     font.pixelSize: 11
-                    font.bold: ws.isActive
+                    font.weight: (ws.isActive) ? Font.DemiBold : Font.Normal
                     color: ws.isActive ? Theme.fgOnPrimary : Theme.outline
                 }
                 // More than one window: a small count badge.
@@ -119,7 +119,7 @@ Rectangle {
                         anchors.centerIn: parent
                         text: ws.toplevels.length
                         font.pixelSize: 8
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         color: Theme.fgOnPrimaryContainer
                     }
                 }

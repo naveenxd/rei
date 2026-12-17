@@ -24,7 +24,7 @@ Flow {
                 text: parent.modelData
                 font.family: Theme.mono
                 font.pixelSize: 10
-                font.bold: true
+                font.weight: Font.DemiBold
             }
         }
     }

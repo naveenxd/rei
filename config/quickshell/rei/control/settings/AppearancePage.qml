@@ -35,7 +35,7 @@ ColumnLayout {
             Layout.fillWidth: true
             text: "Appearance & Theme"
             font.pixelSize: 18
-            font.bold: true
+            font.weight: Font.DemiBold
         }
         Segmented {
             Layout.preferredWidth: 320
@@ -80,7 +80,7 @@ ColumnLayout {
         implicitHeight: 32
         radius: 16
         color: Theme.surface
-        BarText { id: pickText; anchors.centerIn: parent; text: "Choose wallpaper"; font.bold: true }
+        BarText { id: pickText; anchors.centerIn: parent; text: "Choose wallpaper"; font.weight: Font.DemiBold }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.openPicker() }
     }
 

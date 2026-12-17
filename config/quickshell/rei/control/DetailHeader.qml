@@ -36,7 +36,7 @@ RowLayout {
         Layout.fillWidth: true
         text: h.title
         font.pixelSize: 14
-        font.bold: true
+        font.weight: Font.DemiBold
     }
     BarText {
         visible: h.busy

@@ -52,7 +52,7 @@ Rectangle {
                     BarText {
                         text: opt.modelData.label
                         font.pixelSize: 11
-                        font.bold: opt.active
+                        font.weight: (opt.active) ? Font.DemiBold : Font.Normal
                         color: opt.active ? Theme.fgOnPrimary : Theme.fgVariant
                     }
                 }

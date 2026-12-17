@@ -156,7 +156,7 @@ PanelWindow {
             implicitHeight: 22
             radius: 11
             color: Theme.primary
-            BarText { id: currentText; anchors.centerIn: parent; text: "Current"; font.pixelSize: 10; font.bold: true; color: Theme.fgOnPrimary }
+            BarText { id: currentText; anchors.centerIn: parent; text: "Current"; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.fgOnPrimary }
         }
         MouseArea {
             anchors.fill: parent
@@ -174,7 +174,7 @@ PanelWindow {
         implicitHeight: 36
         radius: 18
         color: Theme.surface
-        BarText { id: pillText; anchors.centerIn: parent; text: pill.label; font.pixelSize: 11; font.bold: true }
+        BarText { id: pillText; anchors.centerIn: parent; text: pill.label; font.pixelSize: 11; font.weight: Font.DemiBold }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pill.clicked() }
     }
 
@@ -194,7 +194,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 12
                 ReiArt { size: 24; color: Theme.primary }
-                BarText { text: "Wallpapers"; font.pixelSize: 17; font.bold: true }
+                BarText { text: "Wallpapers"; font.pixelSize: 17; font.weight: Font.DemiBold }
                 BarText {
                     Layout.fillWidth: true
                     text: win.listed ? win.rows.reduce((n, r) => n + r.files.length, 0) + " images" + (win.unreadable ? "  ·  " + win.unreadable + " not readable by you" : "") : ""
@@ -280,7 +280,7 @@ PanelWindow {
                         BarText {
                             height: 19
                             text: (strip.data_.name ? strip.data_.name.split("/").join("  /  ") : "Wallpapers") + "   " + strip.data_.files.length
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             color: strip.active ? Theme.fg : Theme.outline
                             textFormat: Text.PlainText
                         }
@@ -331,7 +331,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignHCenter
                         text: win.files.length ? "Nothing matches" : "No wallpapers in ~/Pictures/Wallpapers"
                         font.pixelSize: 14
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
                     BarText {
                         Layout.alignment: Qt.AlignHCenter
@@ -347,7 +347,7 @@ PanelWindow {
                 BarText {
                     Layout.fillWidth: true
                     text: win.selected.split("/").pop() || ""
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideMiddle
                     textFormat: Text.PlainText
                 }

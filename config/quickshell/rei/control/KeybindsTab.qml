@@ -98,7 +98,7 @@ ColumnLayout {
     BarText {
         text: "Keybindings"
         font.pixelSize: 18
-        font.bold: true
+        font.weight: Font.DemiBold
     }
 
     SearchField { id: search; Layout.fillWidth: true; placeholder: "Search keybindings" }
@@ -206,7 +206,7 @@ ColumnLayout {
                             color: Theme.fg
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize
-                            font.bold: true
+                            font.weight: Font.DemiBold
                             text: tab.combo
                             focus: row.isEditing
                             onTextEdited: { tab.combo = text; tab.error = ""; }
@@ -241,7 +241,7 @@ ColumnLayout {
                         radius: 17
                         opacity: tab.conflict ? 0.45 : 1
                         color: Theme.primary
-                        BarText { anchors.centerIn: parent; text: saver.running ? "…" : "Save"; color: Theme.fgOnPrimary; font.bold: true }
+                        BarText { anchors.centerIn: parent; text: saver.running ? "…" : "Save"; color: Theme.fgOnPrimary; font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; enabled: !tab.conflict; cursorShape: tab.conflict ? Qt.ArrowCursor : Qt.PointingHandCursor; onClicked: tab.save() }
                     }
                     Rectangle {

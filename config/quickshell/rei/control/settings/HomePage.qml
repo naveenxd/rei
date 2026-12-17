@@ -144,7 +144,7 @@ Page {
                     implicitHeight: 26
                     radius: 13
                     color: Theme.primary
-                    BarText { id: changeText; anchors.centerIn: parent; text: "Change"; font.pixelSize: 11; font.bold: true; color: Theme.fgOnPrimary }
+                    BarText { id: changeText; anchors.centerIn: parent; text: "Change"; font.pixelSize: 11; font.weight: Font.DemiBold; color: Theme.fgOnPrimary }
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.openPicker() }
             }
@@ -154,7 +154,7 @@ Page {
                 BarText {
                     Layout.fillWidth: true
                     text: page.wallpaper.split("/").pop() || "No wallpaper set"
-                    font.bold: true
+                    font.weight: Font.DemiBold
                     elide: Text.ElideMiddle
                     textFormat: Text.PlainText
                 }
@@ -234,7 +234,7 @@ Page {
                     MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.settingsTab = 6 }
                 }
             }
-            BarText { text: page.duration(ScreenTime.todayData.total); font.pixelSize: 26; font.bold: true }
+            BarText { text: page.duration(ScreenTime.todayData.total); font.pixelSize: 26; font.weight: Font.DemiBold }
             Repeater {
                 model: page.topApps
                 ColumnLayout {
@@ -283,7 +283,7 @@ Page {
                     RowLayout {
                         Layout.fillWidth: true
                         BarText { Layout.fillWidth: true; text: meter.modelData[0]; font.pixelSize: 11; color: Theme.fgVariant }
-                        BarText { text: meter.modelData[1] ?? "\u2013"; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
+                        BarText { text: meter.modelData[1] ?? "\u2013"; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
                     }
                     Rectangle {
                         Layout.fillWidth: true

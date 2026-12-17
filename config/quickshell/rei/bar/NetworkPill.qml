@@ -26,7 +26,7 @@ Pill {
             spacing: 4
             BarText {
                 text: root.network ? root.network.name : root.wiredDev ? "Wired" : Networking.wifiEnabled ? "Not connected" : "Wi-Fi off"
-                font.bold: true
+                font.weight: Font.DemiBold
             }
             BarText {
                 visible: root.network !== null

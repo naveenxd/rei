@@ -5,6 +5,6 @@ import qs.bar
 
 BarText {
     Layout.topMargin: 8
-    font.bold: true
+    font.weight: Font.DemiBold
     color: Theme.primary
 }

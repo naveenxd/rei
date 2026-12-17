@@ -38,7 +38,7 @@ Card {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 1
-            BarText { text: Updates.headline; font.pixelSize: 15; font.bold: true }
+            BarText { text: Updates.headline; font.pixelSize: 15; font.weight: Font.DemiBold }
             BarText { Layout.fillWidth: true; text: card.detail; font.pixelSize: 11; color: Theme.fgVariant; elide: Text.ElideRight }
         }
         Rectangle {
@@ -54,7 +54,7 @@ Card {
                 anchors.centerIn: parent
                 text: Updates.checking ? "Checking" : Updates.total > 0 ? Updates.total + " ready" : "Up to date"
                 font.pixelSize: 10
-                font.bold: true
+                font.weight: Font.DemiBold
                 color: Updates.total > 0 ? Theme.fgOnPrimaryContainer : Theme.fgVariant
             }
         }

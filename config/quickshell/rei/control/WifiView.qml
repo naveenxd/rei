@@ -95,7 +95,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: row.modelData.name
                         elide: Text.ElideRight
-                        font.bold: row.modelData.connected
+                        font.weight: (row.modelData.connected) ? Font.DemiBold : Font.Normal
                         color: row.modelData.connected ? Theme.fgOnPrimary : Theme.fg
                     }
                     BarText {
@@ -153,7 +153,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             text: join.running ? "…" : "Connect"
                             color: Theme.fgOnPrimary
-                            font.bold: true
+                            font.weight: Font.DemiBold
                         }
                         MouseArea {
                             anchors.fill: parent

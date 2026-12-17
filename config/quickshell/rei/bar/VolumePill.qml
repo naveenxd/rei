@@ -31,7 +31,7 @@ Pill {
             spacing: 8
             BarText {
                 text: root.sink?.nickname || root.sink?.description || "Output"
-                font.bold: true
+                font.weight: Font.DemiBold
                 Layout.maximumWidth: 260
                 elide: Text.ElideRight
             }

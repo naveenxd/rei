@@ -199,7 +199,7 @@ RowLayout {
                 Layout.bottomMargin: 4
                 Layout.fillWidth: true
                 text: tray.menuItem?.tooltipTitle || tray.menuItem?.title || tray.menuItem?.id || ""
-                font.bold: true
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
             Entry {

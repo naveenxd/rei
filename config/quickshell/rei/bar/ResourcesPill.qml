@@ -61,7 +61,7 @@ Pill {
             BarText {
                 text: item.modelData === "ram" ? pill.gib(Resources.memUsed) + "G" : Math.round(item.value * 100) + "%"
                 font.family: Theme.mono
-                font.bold: item.modelData === "cpu"
+                font.weight: (item.modelData === "cpu") ? Font.DemiBold : Font.Normal
                 color: pill.hot(item.value) ? Theme.error : Theme.fg
             }
         }
@@ -86,9 +86,9 @@ Pill {
                 Layout.fillWidth: true
                 RowLayout {
                     Layout.fillWidth: true
-                    BarText { text: sec.label; font.bold: true }
+                    BarText { text: sec.label; font.weight: Font.DemiBold }
                     BarText { text: sec.note; color: Theme.fgVariant; font.pixelSize: 11; Layout.fillWidth: true }
-                    BarText { text: sec.value; font.bold: true; font.pixelSize: 16; color: sec.tint }
+                    BarText { text: sec.value; font.weight: Font.DemiBold; font.pixelSize: 16; color: sec.tint }
                 }
                 Graph {
                     Layout.fillWidth: true
@@ -111,7 +111,7 @@ Pill {
                     Layout.fillWidth: true
                     spacing: 6
                     Symbol { icon: m.iconName; font.pixelSize: 13; color: Theme.fgVariant }
-                    BarText { text: m.label; font.bold: true; font.pixelSize: 12; Layout.fillWidth: true }
+                    BarText { text: m.label; font.weight: Font.DemiBold; font.pixelSize: 12; Layout.fillWidth: true }
                     BarText { text: Math.round(m.value * 100) + "%"; font.pixelSize: 12; color: pill.hot(m.value) ? Theme.error : Theme.fg }
                 }
                 Rectangle {

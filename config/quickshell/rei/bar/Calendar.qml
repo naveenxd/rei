@@ -31,7 +31,7 @@ Rectangle {
             BarText {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                font.bold: true
+                font.weight: Font.DemiBold
                 text: Qt.formatDate(cal.shown, "MMMM yyyy")
             }
             BarText {

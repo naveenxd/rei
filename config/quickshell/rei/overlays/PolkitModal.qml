@@ -63,7 +63,7 @@ PanelWindow {
             id: bRow
             anchors.centerIn: parent
             spacing: 8
-            BarText { text: b.label; font.bold: true; color: b.primary ? Theme.fgOnPrimary : Theme.fg }
+            BarText { text: b.label; font.weight: Font.DemiBold; color: b.primary ? Theme.fgOnPrimary : Theme.fg }
             BarText { text: b.key; font.pixelSize: 10; color: b.primary ? Theme.fgOnPrimary : Theme.fgVariant; opacity: 0.7 }
         }
         MouseArea {
@@ -122,7 +122,7 @@ PanelWindow {
                         text: win.flow.message || "Authentication required"
                         textFormat: Text.PlainText
                         font.pixelSize: 14
-                        font.bold: true
+                        font.weight: Font.DemiBold
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
