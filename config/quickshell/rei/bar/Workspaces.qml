@@ -76,6 +76,7 @@ Rectangle {
 
                 // Occupied: icon on a disc; on the active slot the disc shrinks, leaving a primary ring.
                 Rectangle {
+                    id: disc
                     anchors.centerIn: parent
                     visible: !ws.empty
                     width: ws.isActive ? root.slot - 6 : root.slot
@@ -84,10 +85,26 @@ Rectangle {
                     color: ws.isActive ? Theme.barBg : hover.hovered ? Theme.outlineVariant : Theme.surfaceAlt
                     Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-                    IconImage {
+                    // Force square app icons into a circle (border-mask works in software renderer).
+                    Item {
                         anchors.centerIn: parent
-                        implicitSize: 16
-                        source: ws.app ? Icons.forApp(ws.app) : ""
+                        width: 16
+                        height: 16
+                        clip: true
+
+                        IconImage {
+                            anchors.fill: parent
+                            implicitSize: 16
+                            source: ws.app ? Icons.forApp(ws.app) : ""
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            radius: 14
+                            color: "transparent"
+                            border.width: 6
+                            border.color: disc.color
+                        }
                     }
                 }
                 // Empty: hover disc and number.

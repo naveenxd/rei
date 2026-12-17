@@ -80,7 +80,9 @@ Singleton {
         "battery-2": [0xea30, 0x0],
         "battery-3": [0xea31, 0x0],
         "battery-4": [0xea32, 0x0],
-        "battery-charging": [0xea33, 0x0]
+        "battery-charging": [0xea33, 0x0],
+        "info-circle": [0xeac5, 0x0],
+        "stack-2": [0xeef7, 0x0]
     })
     function hasFilled(name: string): bool { return (codepoints[name]?.[1] ?? 0) > 0; }
     function glyph(name: string, fill: bool): string {

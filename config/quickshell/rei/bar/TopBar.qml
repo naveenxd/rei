@@ -63,6 +63,7 @@ PanelWindow {
         spacing: 6
         Loader { active: Prefs.barLogo; visible: active; sourceComponent: DistroLogo {} }
         Loader { active: Prefs.barWorkspaces; visible: active; sourceComponent: Workspaces {} }
+        Loader { active: Prefs.barWorkspaces; visible: active; sourceComponent: SpecialPill {} }
         Loader { active: Prefs.barMedia; visible: active; sourceComponent: MediaPill {} }
     }
 
