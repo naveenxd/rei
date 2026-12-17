@@ -227,11 +227,11 @@ Page {
             RowLayout {
                 Layout.fillWidth: true
                 BarText { Layout.fillWidth: true; text: "Screen time today"; font.pixelSize: 11; color: Theme.fgVariant }
-                BarText {
-                    text: "Details ›"
-                    font.pixelSize: 11
-                    color: Theme.primary
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.settingsTab = 6 }
+                Symbol {
+                    icon: "info-circle"
+                    font.pixelSize: 15
+                    color: infoArea.containsMouse ? Theme.primary : Theme.fgVariant
+                    MouseArea { id: infoArea; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.settingsTab = 6 }
                 }
             }
             BarText { text: page.duration(ScreenTime.todayData.total); font.pixelSize: 26; font.weight: Font.DemiBold }

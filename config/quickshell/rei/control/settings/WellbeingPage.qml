@@ -124,13 +124,6 @@ Page {
                 color: Theme.primary
                 MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: page.day = ScreenTime.today }
             }
-            BarText {
-                visible: page.dayData.total > 0
-                text: "Clear day"
-                font.pixelSize: 11
-                color: Theme.outline
-                MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: ScreenTime.clearDay(page.day) }
-            }
         }
         BarText {
             visible: page.rows.length === 0
