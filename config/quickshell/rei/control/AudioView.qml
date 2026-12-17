@@ -37,55 +37,53 @@ ColumnLayout {
         color: Theme.fgVariant
     }
 
-    ListView {
+    ColumnLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.min(contentHeight, 150)
-        clip: true
         spacing: 4
-        boundsBehavior: Flickable.StopAtBounds
-        model: view.sinks
+        Repeater {
+            model: view.sinks
+            Rectangle {
+                id: sinkRow
+                required property PwNode modelData
+                readonly property bool current: modelData === view.defaultSink
+                Layout.fillWidth: true
+                implicitHeight: 40
+                radius: Theme.rSmall
+                color: current ? Theme.primary : sinkArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+                border.width: current ? 0 : 1
+                border.color: Theme.outlineVariant
+                Behavior on color { ColorAnimation { duration: Theme.anim } }
 
-        delegate: Rectangle {
-            id: sinkRow
-            required property PwNode modelData
-            readonly property bool current: modelData === view.defaultSink
-            width: ListView.view.width
-            height: 40
-            radius: Theme.rSmall
-            color: current ? Theme.primary : sinkArea.containsMouse ? Theme.surfaceAlt : Theme.surface
-            border.width: current ? 0 : 1
-            border.color: Theme.outlineVariant
-            Behavior on color { ColorAnimation { duration: Theme.anim } }
-
-            RowLayout {
-                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                spacing: 10
-                Symbol {
-                    icon: sinkRow.current ? "volume" : "volume-2"
-                    font.pixelSize: 16
-                    color: sinkRow.current ? Theme.fgOnPrimary : Theme.fgVariant
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                    spacing: 10
+                    Symbol {
+                        icon: sinkRow.current ? "volume" : "volume-2"
+                        font.pixelSize: 16
+                        color: sinkRow.current ? Theme.fgOnPrimary : Theme.fgVariant
+                    }
+                    BarText {
+                        Layout.fillWidth: true
+                        text: sinkRow.modelData.nickname || sinkRow.modelData.description || sinkRow.modelData.name
+                        elide: Text.ElideRight
+                        font.weight: (sinkRow.current) ? Font.DemiBold : Font.Normal
+                        color: sinkRow.current ? Theme.fgOnPrimary : Theme.fg
+                    }
+                    BarText {
+                        visible: sinkRow.current
+                        text: "Active"
+                        font.pixelSize: 10
+                        opacity: 0.85
+                        color: Theme.fgOnPrimary
+                    }
                 }
-                BarText {
-                    Layout.fillWidth: true
-                    text: sinkRow.modelData.nickname || sinkRow.modelData.description || sinkRow.modelData.name
-                    elide: Text.ElideRight
-                    font.weight: (sinkRow.current) ? Font.DemiBold : Font.Normal
-                    color: sinkRow.current ? Theme.fgOnPrimary : Theme.fg
+                MouseArea {
+                    id: sinkArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Pipewire.preferredDefaultAudioSink = sinkRow.modelData
                 }
-                BarText {
-                    visible: sinkRow.current
-                    text: "Active"
-                    font.pixelSize: 10
-                    opacity: 0.85
-                    color: Theme.fgOnPrimary
-                }
-            }
-            MouseArea {
-                id: sinkArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Pipewire.preferredDefaultAudioSink = sinkRow.modelData
             }
         }
     }
