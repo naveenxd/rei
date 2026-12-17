@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.Pipewire
 import qs
 import qs.bar
@@ -118,6 +119,48 @@ Page {
             Layout.fillWidth: true
             BarText { text: "Play a sound for new notifications"; Layout.fillWidth: true }
             Switch { checked: Prefs.notificationSounds; onToggled: Prefs.notificationSounds = !checked }
+        }
+        RowLayout {
+            visible: Prefs.notificationSounds
+            Layout.fillWidth: true
+            spacing: 10
+            BarText { text: "Chime"; Layout.fillWidth: true }
+            Segmented {
+                implicitWidth: 260
+                options: [
+                    { value: "chime",  label: "Chime" },
+                    { value: "pop",    label: "Pop" },
+                    { value: "bell",   label: "Bell" },
+                    { value: "subtle", label: "Subtle" }
+                ]
+                current: Prefs.notificationSound
+                onSelected: v => {
+                    Prefs.notificationSound = v;
+                    Quickshell.execDetached(["pw-play", Quickshell.shellDir + "/assets/sounds/" + v + ".oga"]);
+                }
+            }
+            Rectangle {
+                implicitWidth: testLabel.implicitWidth + 24
+                implicitHeight: 34
+                radius: Theme.rSmall
+                color: testArea.containsMouse ? Theme.surfaceAlt : Theme.surface
+                border.width: 1
+                border.color: Theme.outlineVariant
+                BarText {
+                    id: testLabel
+                    anchors.centerIn: parent
+                    text: "Test"
+                    font.pixelSize: 12
+                    color: Theme.fg
+                }
+                MouseArea {
+                    id: testArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["pw-play", Quickshell.shellDir + "/assets/sounds/" + Prefs.notificationSound + ".oga"])
+                }
+            }
         }
         RowLayout {
             Layout.fillWidth: true

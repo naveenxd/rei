@@ -8,6 +8,7 @@ Singleton {
     id: root
     property alias resourceGraphs: adapter.resourceGraphs         // live graphs in the resources pill
     property alias notificationSounds: adapter.notificationSounds // sound on new notifications
+    property alias notificationSound: adapter.notificationSound   // chime | pop | bell | subtle
     property alias barResources: adapter.barResources // resources pill in the bar, and its items:
     property alias barCpu: adapter.barCpu
     property alias barRam: adapter.barRam
@@ -42,6 +43,7 @@ Singleton {
             id: adapter
             property bool resourceGraphs: false
             property bool notificationSounds: true
+            property string notificationSound: "chime"
             property string displayName: ""
             property string aboutStyle: "collab"
             property bool barResources: true

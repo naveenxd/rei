@@ -38,8 +38,9 @@ Singleton {
         const now = Date.now();
         if (now - lastSound < 400) return;
         lastSound = now;
+        const sound = ["chime", "pop", "bell", "subtle"].includes(Prefs.notificationSound) ? Prefs.notificationSound : "chime";
         const file = typeof h["sound-file"] === "string" && h["sound-file"].startsWith("/") ? h["sound-file"]
-            : Quickshell.shellDir + "/assets/sounds/" + (n.urgency === NotificationUrgency.Critical ? "notify-critical.oga" : "notify.oga");
+            : Quickshell.shellDir + "/assets/sounds/" + (n.urgency === NotificationUrgency.Critical ? "notify-critical.oga" : sound + ".oga");
         Quickshell.execDetached(["pw-play", file]);
     }
 
