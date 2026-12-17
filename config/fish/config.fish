@@ -10,6 +10,9 @@ if status is-interactive
     if test -r "$HOME/.cache/rei/starship.toml"
         set -gx STARSHIP_CONFIG "$HOME/.cache/rei/starship.toml"
     end
+    if test -r "$HOME/.cache/rei/fzf.fish"
+        source "$HOME/.cache/rei/fzf.fish"
+    end
     if test "$TERM" != "linux"
         starship init fish | source
         enable_transience

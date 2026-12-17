@@ -1,0 +1,31 @@
+# Terminal-only matugen config: keeps kitty, starship, and fzf synced to the
+# wallpaper's colors (scheme-content) even when the shell/UI uses scheme-monochrome (Mono).
+[config]
+version_check = false
+
+[config.custom_colors]
+term_red = { color = "#CC241D", blend = true }
+term_green = { color = "#98971A", blend = true }
+term_yellow = { color = "#D79921", blend = true }
+term_blue = { color = "#458588", blend = true }
+term_magenta = { color = "#B16286", blend = true }
+term_cyan = { color = "#689D6A", blend = true }
+term_bright_red = { color = "#FB4934", blend = true }
+term_bright_green = { color = "#B8BB26", blend = true }
+term_bright_yellow = { color = "#FABD2F", blend = true }
+term_bright_blue = { color = "#83A598", blend = true }
+term_bright_magenta = { color = "#D3869B", blend = true }
+term_bright_cyan = { color = "#8EC07C", blend = true }
+
+[templates.kitty]
+input_path = '~/.config/matugen/templates/kitty-theme.conf'
+output_path = '~/.cache/rei/kitty-theme.conf'
+post_hook = 'pkill -u "$USER" -USR1 -x kitty || true'
+
+[templates.starship]
+input_path = '~/.config/matugen/templates/starship.toml'
+output_path = '~/.cache/rei/starship.toml'
+
+[templates.fzf]
+input_path = '~/.config/matugen/templates/fzf.fish'
+output_path = '~/.cache/rei/fzf.fish'

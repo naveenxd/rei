@@ -16,8 +16,13 @@ scheme="$(cat "$cache/scheme" 2>/dev/null || echo scheme-content)"
 warn() { echo "wallpaper.sh: $1" >&2; command -v notify-send >/dev/null && notify-send -a Wallpaper "Wallpaper" "$1"; return 0; }
 retheme() { # retheme IMAGE-or-empty
     command -v matugen >/dev/null || { warn "matugen is not installed: colors not updated"; return 1; }
+    local cfg_dir
+    cfg_dir="$(dirname "$(realpath "$0")")"
     if [ -n "$1" ]; then
         matugen image "$1" -t "$scheme" -m "$mode" --source-color-index 0 -q || { warn "matugen failed on $1: colors not updated"; return 1; }
+        if [ "$scheme" = "scheme-monochrome" ] && [ -r "$cfg_dir/terminal.toml" ]; then
+            matugen image "$1" -c "$cfg_dir/terminal.toml" -t scheme-content -m "$mode" --source-color-index 0 -q || true
+        fi
     else
         matugen color hex "#808080" -t scheme-monochrome -m "$mode" -q # no wallpaper: neutral greys
     fi
