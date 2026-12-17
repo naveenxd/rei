@@ -16,17 +16,54 @@ fail() {
 }
 
 region_slurp_grim() {
-    local err geo rc
+    local err geo rc tmp_full="" mon="" mon_info=""
     command -v slurp >/dev/null || fail "slurp is not installed"
     command -v grim >/dev/null || fail "grim is not installed"
     err="$(mktemp)"
+
+    # Freeze the active monitor BEFORE slurp steals focus (keeps Launcher / Control Center / popups).
+    qs -c rei ipc call -- screenshot hold true >/dev/null 2>&1 || true
+    trap 'qs -c rei ipc call -- screenshot hold false >/dev/null 2>&1 || true' EXIT
+    if command -v magick >/dev/null && command -v hyprctl >/dev/null && command -v jq >/dev/null; then
+        mon="$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.monitor // empty' 2>/dev/null)"
+        if [ -n "$mon" ]; then
+            mon_info="$(hyprctl monitors -j 2>/dev/null | jq -r --arg m "$mon" '.[] | select(.name == $m) | "\(.x) \(.y) \(.scale)"' 2>/dev/null)"
+            tmp_full="$(mktemp --suffix=.ppm)"
+            grim -o "$mon" -t ppm "$tmp_full" 2>/dev/null || { rm -f "$tmp_full"; tmp_full=""; }
+        fi
+    fi
+
     geo="$(slurp 2>"$err")"; rc=$?
     if [ $rc -ne 0 ]; then
         local msg; msg="$(tr '\n' ' ' < "$err" | sed 's/ *$//')"
-        rm -f "$err"
+        rm -f "$err" "$tmp_full"
         if [ -z "$msg" ] || echo "$msg" | grep -qi 'cancel'; then exit 0; fi
         fail "$msg"
     fi
+
+    if [ -n "$tmp_full" ] && [ -n "$mon_info" ]; then
+        local mx my mscale crop
+        read -r mx my mscale <<< "$mon_info"
+        crop="$(awk -v g="$geo" -v mx="$mx" -v my="$my" -v s="$mscale" 'BEGIN {
+            split(g, a, /[ ,x]+/);
+            cx = int((a[1] - mx) * s + 0.5);
+            cy = int((a[2] - my) * s + 0.5);
+            cw = int(a[3] * s + 0.5);
+            ch = int(a[4] * s + 0.5);
+            if (cx < 0) cx = 0;
+            if (cy < 0) cy = 0;
+            printf "%dx%d+%d+%d", cw, ch, cx, cy;
+        }')"
+        if ! magick "$tmp_full" -crop "$crop" +repage "$file" 2>"$err"; then
+            local msg; msg="$(tr '\n' ' ' < "$err" | sed 's/ *$//')"
+            rm -f "$err" "$tmp_full" "$file"
+            fail "${msg:-magick crop failed}"
+        fi
+        rm -f "$tmp_full" "$err"
+        return 0
+    fi
+
+    rm -f "$tmp_full"
     if ! grim -g "$geo" "$file" 2>"$err"; then
         local msg; msg="$(tr '\n' ' ' < "$err" | sed 's/ *$//')"
         rm -f "$err" "$file"

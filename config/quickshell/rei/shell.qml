@@ -124,6 +124,7 @@ ShellRoot {
     IpcHandler {
         target: "screenshot"
         // Called by scripts/screenshot.sh. A new screenshot replaces the toast (and restarts its timer).
+        function hold(on: bool): void { ShellState.takingScreenshot = on; }
         function show(path: string): void {
             ShellState.screenshotPath = "";
             ShellState.screenshotPath = path;

@@ -185,9 +185,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     HyprlandFocusGrab {
-        active: true
+        active: !ShellState.takingScreenshot
         windows: [win]
-        onCleared: win.close()
+        onCleared: if (!ShellState.takingScreenshot) win.close()
     }
 
     Process {

@@ -32,9 +32,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     HyprlandFocusGrab {
-        active: true
+        active: !ShellState.takingScreenshot
         windows: [win]
-        onCleared: ShellState.settingsOpen = false
+        onCleared: if (!ShellState.takingScreenshot) ShellState.settingsOpen = false
     }
 
     Rectangle {

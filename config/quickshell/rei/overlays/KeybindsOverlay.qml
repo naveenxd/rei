@@ -59,9 +59,9 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
     HyprlandFocusGrab {
-        active: true
+        active: !ShellState.takingScreenshot
         windows: [win]
-        onCleared: win.close()
+        onCleared: if (!ShellState.takingScreenshot) win.close()
     }
     // Esc closes from anywhere in the window, as in Settings.
     Shortcut { sequence: "Escape"; onActivated: win.close() }

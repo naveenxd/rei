@@ -31,9 +31,9 @@ PanelWindow {
     Shortcut { sequence: "Escape"; onActivated: win.view ? win.view = "" : ShellState.closeControlCenter() }
 
     HyprlandFocusGrab {
-        active: true
+        active: !ShellState.takingScreenshot
         windows: [win]
-        onCleared: ShellState.closeControlCenter()
+        onCleared: if (!ShellState.takingScreenshot) ShellState.closeControlCenter()
     }
 
     // --- Toggle state (read once on open, then tracked locally / via services) ---
