@@ -51,6 +51,7 @@ if not installed(apps.codeEditor) then
     apps.codeEditor = installed(apps.textEditor) and apps.textEditor or apps.terminal .. " -e " .. (os.getenv("EDITOR") or "nano")
 end
 local terminal, fileManager, tuiFileManager = apps.terminal, apps.fileManager, apps.tuiFileManager
+local termSpawn = terminal == "kitty" and "kitty -1" or terminal
 local browser, codeEditor, textEditor = apps.browser, apps.codeEditor, apps.textEditor
 local volumeMixer, taskManager = apps.volumeMixer, apps.taskManager
 
@@ -260,7 +261,7 @@ hl.bind("CTRL + SHIFT + ALT + SUPER + Delete", hl.dsp.exec_cmd("systemctl powero
 
 ------------------------------------------------------------------ Apps
 --| SUPER + Return / T, CTRL + ALT + T | App: Terminal
-hl.bind("SUPER + Return", hl.dsp.exec_cmd(terminal))
+hl.bind("SUPER + Return", hl.dsp.exec_cmd(termSpawn))
 hl.bind("SUPER + T", hl.dsp.exec_cmd(terminal))
 hl.bind("CTRL + ALT + T", hl.dsp.exec_cmd(terminal))
 --| SUPER + E | App: File manager
