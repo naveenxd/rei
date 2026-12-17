@@ -22,6 +22,7 @@ hl.config({
         inactive_opacity = 0.80,
         dim_inactive = true,
         dim_strength = 0.08,
+        dim_special = 0.25,
         -- Values from end-4 (custom/general.lua) as it runs live.
         blur = {
             enabled = true,
@@ -47,6 +48,7 @@ hl.config({
     misc = {
         disable_hyprland_logo = true,
         force_default_wallpaper = 0,
+        focus_on_activate = true,
     },
 })
 
@@ -55,7 +57,8 @@ hl.animation({ leaf = "windows",    enabled = true, speed = 2.8, bezier = "out",
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 2.4, bezier = "out", style = "popin 90%" })
 hl.animation({ leaf = "border",     enabled = true, speed = 4,   bezier = "out" })
 hl.animation({ leaf = "fade",       enabled = true, speed = 2,   bezier = "out" })
-hl.animation({ leaf = "workspaces", enabled = true, speed = 2.6, bezier = "out", style = "slide" })
+hl.animation({ leaf = "workspaces",       enabled = true, speed = 2.6, bezier = "out", style = "slide" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.8, bezier = "out", style = "slidevert" })
 -- Shell panels (layer surfaces): short pop-in, quick fade.
 hl.animation({ leaf = "layers",     enabled = true, speed = 1.8, bezier = "out", style = "popin 94%" })
 hl.animation({ leaf = "fadeLayers", enabled = true, speed = 1.5, bezier = "out" })
