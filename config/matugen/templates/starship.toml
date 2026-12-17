@@ -36,7 +36,7 @@ format = "  [$symbol$branch]($style)"
 
 [git_status]
 style = "fg:git_dirty"
-format = "( [\\[$all_status$ahead_behind\\]]($style))"
+format = ' ([$all_status$ahead_behind]($style))'
 conflicted = "="
 ahead = "⇡${count}"
 behind = "⇣${count}"
