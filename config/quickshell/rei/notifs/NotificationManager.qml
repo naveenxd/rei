@@ -27,7 +27,7 @@ Singleton {
         return appIcon ? Quickshell.iconPath(appIcon, true) : "";
     }
 
-    // Sound for a new notification (freedesktop sound theme via pw-play), at most one per 0.4 s
+    // Sound for a new notification (bundled chime via pw-play), at most one per 0.4 s
     // (a burst of notifications would otherwise pile up dings).
     // Skipped in DND, when turned off in Settings, or when the app asks for silence; an app's own
     // sound-file hint wins.
@@ -39,7 +39,7 @@ Singleton {
         if (now - lastSound < 400) return;
         lastSound = now;
         const file = typeof h["sound-file"] === "string" && h["sound-file"].startsWith("/") ? h["sound-file"]
-            : "/usr/share/sounds/freedesktop/stereo/" + (n.urgency === NotificationUrgency.Critical ? "dialog-warning.oga" : "message.oga");
+            : Quickshell.shellDir + "/assets/sounds/" + (n.urgency === NotificationUrgency.Critical ? "notify-critical.oga" : "notify.oga");
         Quickshell.execDetached(["pw-play", file]);
     }
 
