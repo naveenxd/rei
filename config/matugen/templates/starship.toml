@@ -2,8 +2,8 @@ add_newline = false
 palette = "rei"
 
 format = """
-$cmd_duration $directory$git_branch
-  $character"""
+$cmd_duration$directory$git_branch
+$character"""
 
 [palettes.rei]
 dir_bg = "{{colors.primary.default.hex}}"

@@ -10,8 +10,8 @@ add_newline = false
 # $directory $fill $git_branch $cmd_duration
 #  $character"""
 format = """
-$cmd_duration $directory$git_branch
-  $character"""
+$cmd_duration$directory$git_branch
+$character"""
 
 [fill]
 symbol = '-'
