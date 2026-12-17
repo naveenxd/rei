@@ -20,31 +20,49 @@ PanelWindow {
     property var clips: []   // "id\tpreview" lines from cliphist
     property var emojis: []  // "<emoji> <name> <keywords>" lines
     property var files: []   // paths from fd for the current query; directories end in "/"
-    readonly property string query: search.text.trim().toLowerCase()
+    property var launchCounts: ({})
+    readonly property string rawQuery: search.text.trim()
+    readonly property string query: rawQuery.toLowerCase()
+    readonly property bool isShell: mode === "apps" && rawQuery.startsWith(">")
     property int current: 0
     readonly property int emojiColumns: 10
 
     // Higher is better; 0 = no match. Subsequence match catches "ffx" -> "Firefox".
     function score(e, q) {
         const name = e.name.toLowerCase();
-        if (name.startsWith(q)) return 100;
-        if (name.split(/[\s-]/).some(w => w.startsWith(q))) return 90;
-        if (name.includes(q)) return 80;
-        if (e.genericName.toLowerCase().includes(q)) return 60;
-        if (e.keywords.some(k => k.toLowerCase().includes(q))) return 50;
-        let i = 0;
-        for (const ch of name) if (ch === q[i]) i++;
-        return i === q.length ? 20 : 0;
+        let base = 0;
+        if (name.startsWith(q)) base = 100;
+        else if (name.split(/[\s-]/).some(w => w.startsWith(q))) base = 90;
+        else if (name.includes(q)) base = 80;
+        else if (e.genericName.toLowerCase().includes(q)) base = 60;
+        else if (e.keywords.some(k => k.toLowerCase().includes(q))) base = 50;
+        else {
+            let i = 0;
+            for (const ch of name) if (ch === q[i]) i++;
+            if (i === q.length) base = 20;
+        }
+        return base ? base + Math.min(25, (launchCounts[e.id] ?? 0) * 3) : 0;
     }
 
-    // Apps mode: a { calc } result first when the query is a calculation, then { app } entries,
-    // then { file } entries once a query is typed (kept separate so fd results don't re-sort apps).
-    readonly property var calcResult: mode === "apps" ? Calc.calc(query) : null
+    function recordLaunch(id) {
+        if (!id) return;
+        const next = Object.assign({}, launchCounts);
+        next[id] = (next[id] ?? 0) + 1;
+        launchCounts = next;
+        launchFile.setText(JSON.stringify(next));
+    }
+
+    // Apps mode: `> cmd` runs a shell command, else { calc }, { app }, and { file } entries.
+    readonly property var calcResult: mode === "apps" && !isShell ? Calc.calc(query) : null
     readonly property var appResults: {
         if (mode !== "apps") return [];
+        if (isShell) {
+            const cmd = rawQuery.slice(1).trim();
+            return cmd ? [{ shell: cmd }] : [];
+        }
         const q = query;
         const apps = DesktopEntries.applications.values.filter(e => !e.noDisplay);
-        if (!q) return apps.sort((a, b) => a.name.localeCompare(b.name)).map(e => ({ app: e }));
+        if (!q) return apps.sort((a, b) => ((launchCounts[b.id] ?? 0) - (launchCounts[a.id] ?? 0)) || a.name.localeCompare(b.name)).map(e => ({ app: e }));
         return (calcResult ? [{ calc: calcResult }] : []).concat(
             apps.map(e => ({ e, s: score(e, q) })).filter(r => r.s > 0)
                 .sort((a, b) => b.s - a.s || a.e.name.localeCompare(b.e.name))
@@ -62,7 +80,7 @@ PanelWindow {
     onQueryChanged: {
         current = 0;
         files = [];
-        if (mode === "apps") fileDelay.restart();
+        if (mode === "apps" && !isShell) fileDelay.restart();
     }
 
     function move(by) {
@@ -129,10 +147,12 @@ PanelWindow {
         const item = results[index];
         if (item === undefined) return;
         if (item.calc) Quickshell.execDetached(["wl-copy", item.calc.copy]);
+        else if (item.shell) Quickshell.execDetached([Quickshell.shellDir + "/scripts/launch.sh", "--", "sh", "-c", item.shell]);
         else if (mode === "apps") {
             const launch = Quickshell.shellDir + "/scripts/launch.sh";
             if (item.file) Quickshell.execDetached([launch, "--", "xdg-open", item.file]);
             else {
+                recordLaunch(item.app.id);
                 // Field codes (%U, %f...) stand for files we never pass; the script handles
                 // Terminal=true, Path= and the shell's own environment.
                 const cmd = item.app.command.filter(a => !/^%[a-zA-Z]$/.test(a)).map(a => a.replace(/%%/g, "%"));
@@ -200,6 +220,12 @@ PanelWindow {
         onExited: if (clip !== win.currentClip) win.loadText()
     }
     FileView {
+        id: launchFile
+        path: win.mode === "apps" ? win.home + "/.local/share/rei/launch-counts.json" : ""
+        printErrors: false
+        onLoaded: { try { win.launchCounts = JSON.parse(text()); } catch (e) { win.launchCounts = {}; } }
+    }
+    FileView {
         path: win.mode === "emoji" ? Quickshell.shellDir + "/launcher/emoji.txt" : ""
         onLoaded: win.emojis = text().split("\n").filter(Boolean).map(line => ({ line, lower: line.toLowerCase() }))
     }
@@ -260,11 +286,15 @@ PanelWindow {
 
             SearchField {
                 id: search
+                readonly property bool isShellQuery: win.mode === "apps" && text.trim().startsWith(">")
                 Layout.fillWidth: true
                 implicitHeight: 58
                 color: "transparent"
                 textSize: 18
-                placeholder: win.mode === "apps" ? "Search apps and files" : win.mode === "clipboard" ? "Search clipboard" : "Search emoji"
+                symbol: isShellQuery ? "terminal-2" : ""
+                iconColor: isShellQuery ? Theme.primary : Theme.outline
+                badge: isShellQuery ? "SHELL" : ""
+                placeholder: win.mode === "apps" ? "Search apps, files, or > command" : win.mode === "clipboard" ? "Search clipboard" : "Search emoji"
                 onKeyPressed: event => {
                     const grid = win.mode === "emoji";
                     if (event.key === Qt.Key_Escape) win.close();
@@ -313,7 +343,7 @@ PanelWindow {
                         return e.slice(e.indexOf(" ") + 1);
                     }
                 }
-                Key { visible: win.mode !== "emoji" && win.results.length > 0; k: "↵"; t: win.mode === "clipboard" ? "Copy" : win.results[win.current]?.file ? "Open file" : "Open" }
+                Key { visible: win.mode !== "emoji" && win.results.length > 0; k: "↵"; t: win.mode === "clipboard" ? "Copy" : win.results[win.current]?.shell ? "Run" : win.results[win.current]?.file ? "Open file" : "Open" }
                 Key { visible: win.mode === "apps" && win.results.length > 0; k: "↑↓"; t: "Move" }
                 Key { visible: win.mode === "clipboard" && win.results.length > 0; k: "Del"; t: "Remove" }
                 Key { visible: win.mode === "clipboard" && win.clips.length > 0; k: "Shift Del"; t: "Clear all" }
@@ -357,6 +387,7 @@ PanelWindow {
                 required property int index
                 readonly property bool isFile: modelData.file !== undefined
                 readonly property bool isCalc: modelData.calc !== undefined
+                readonly property bool isShell: modelData.shell !== undefined
                 readonly property bool labelled: index === win.firstFile
                 readonly property bool current: index === win.current
                 width: ListView.view.width - 16
@@ -380,17 +411,17 @@ PanelWindow {
                         anchors { fill: parent; leftMargin: 10; rightMargin: 12 }
                         spacing: 12
                         Symbol {
-                            visible: row.isCalc
+                            visible: row.isCalc || row.isShell
                             Layout.preferredWidth: 28
-                            icon: "calculator"
+                            icon: row.isShell ? "terminal-2" : "calculator"
                             font.pixelSize: 24
                             color: Theme.primary
                         }
                         IconImage {
-                            visible: !row.isCalc
+                            visible: !row.isCalc && !row.isShell
                             implicitSize: row.isFile ? 24 : 28
                             Layout.preferredWidth: 28
-                            source: row.isCalc ? "" : row.isFile ? Quickshell.iconPath(win.fileIcon(row.modelData.file), "text-x-generic")
+                            source: (row.isCalc || row.isShell) ? "" : row.isFile ? Quickshell.iconPath(win.fileIcon(row.modelData.file), "text-x-generic")
                                 : row.modelData.app.icon.startsWith("/") ? "file://" + row.modelData.app.icon
                                 : Quickshell.iconPath(row.modelData.app.icon, "application-x-executable")
                         }
@@ -399,16 +430,18 @@ PanelWindow {
                             spacing: 0
                             BarText {
                                 Layout.fillWidth: true
-                                text: row.isCalc ? row.modelData.calc.text : row.isFile ? win.baseName(row.modelData.file) : row.modelData.app.name
+                                text: row.isCalc ? row.modelData.calc.text : row.isShell ? row.modelData.shell : row.isFile ? win.baseName(row.modelData.file) : row.modelData.app.name
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
                                 font.pixelSize: row.isCalc ? 20 : 14
-                                font.bold: row.isCalc
+                                font.family: row.isShell ? Theme.mono : Theme.font
+                                font.weight: (row.isCalc) ? Font.DemiBold : Font.Normal
                             }
                             BarText {
                                 Layout.fillWidth: true
                                 visible: text !== ""
                                 text: row.isCalc ? row.modelData.calc.detail + "  ·  Enter to copy"
+                                    : row.isShell ? "Run shell command  ·  Enter to execute"
                                     : row.isFile ? win.folderOf(row.modelData.file) : row.modelData.app.genericName || row.modelData.app.comment
                                 textFormat: Text.PlainText
                                 elide: row.isFile ? Text.ElideMiddle : Text.ElideRight
