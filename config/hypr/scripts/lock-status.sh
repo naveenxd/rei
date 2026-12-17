@@ -42,5 +42,16 @@ battery)
         [ "$s" = Charging ] && g=󰂄 || g=󰁹
         echo "$g  $c%"; exit
     done ;;
+pill)
+    layout="$(hyprctl -j devices 2>/dev/null | jq -r '.keyboards[] | select(.main == true) | .active_keymap' 2>/dev/null | head -n 1 || true)"
+    out="󰌌  ${layout:-English}"
+    if command -v playerctl >/dev/null; then
+        t="$(playerctl metadata --format '{{title}}' 2>/dev/null || true)"
+        if [ -n "$t" ]; then
+            [ "${#t}" -gt 32 ] && t="${t:0:31}…"
+            out="$out   •   󰎈  $t"
+        fi
+    fi
+    printf '%s\n' "$out"; exit ;;
 esac
 printf '<span alpha="1">.</span>\n' 
