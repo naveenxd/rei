@@ -21,7 +21,7 @@ Rectangle {
     }
 
     width: 328
-    implicitHeight: content.implicitHeight + 18
+    implicitHeight: content.implicitHeight + 16
     radius: Theme.rNormal
     color: Theme.bg
     border.width: 1
@@ -53,8 +53,8 @@ Rectangle {
 
     ColumnLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 9; leftMargin: card.critical ? 12 : 9 }
-        spacing: 5
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8; leftMargin: card.critical ? 12 : 8 }
+        spacing: 4
 
         // Header: app badge + app name + urgent pill + dismiss button.
         RowLayout {
@@ -84,13 +84,28 @@ Rectangle {
             }
 
             BarText {
+                Layout.maximumWidth: 110
+                text: card.modelData.appName || "Notification"
+                color: card.critical ? Theme.error : Theme.fgVariant
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            BarText {
+                visible: card.modelData.summary !== ""
+                text: "·"
+                font.pixelSize: 11
+                color: Theme.outline
+            }
+            BarText {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                text: (card.modelData.appName || "Notification").toUpperCase()
-                color: card.critical ? Theme.error : Theme.fgVariant
-                font.pixelSize: 9
-                font.letterSpacing: 0.7
+                visible: text !== ""
+                text: card.modelData.summary
+                textFormat: Text.PlainText
+                font.pixelSize: 11
                 font.weight: Font.DemiBold
+                maximumLineCount: 1
                 elide: Text.ElideRight
             }
 
@@ -134,42 +149,27 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
+            visible: card.modelData.body !== "" || (card.thumb !== "" && thumbImg.status === Image.Ready)
             spacing: 8
 
-            ColumnLayout {
+            BarText {
                 Layout.fillWidth: true
-                spacing: 2
-
-                BarText {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    text: card.modelData.summary
-                    textFormat: Text.PlainText
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    maximumLineCount: 1
-                    elide: Text.ElideRight
-                }
-                BarText {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    visible: text !== ""
-                    text: card.modelData.body
-                    textFormat: Text.PlainText
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                    font.pixelSize: 11
-                    color: Theme.fgVariant
-                }
+                Layout.minimumWidth: 0
+                visible: text !== ""
+                text: card.modelData.body.replace(/\s+/g, " ").trim()
+                textFormat: Text.PlainText
+                maximumLineCount: 1
+                elide: Text.ElideRight
+                font.pixelSize: 11
+                color: Theme.fgVariant
             }
 
             Rectangle {
                 visible: card.thumb !== "" && thumbImg.status === Image.Ready
-                Layout.alignment: Qt.AlignTop
-                implicitWidth: 42
-                implicitHeight: 42
-                radius: Theme.rSmall
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: 28
+                implicitHeight: 28
+                radius: 6
                 clip: true
                 color: Theme.surface
                 border.width: 1
@@ -178,7 +178,7 @@ Rectangle {
                     id: thumbImg
                     anchors.fill: parent
                     source: card.thumb
-                    sourceSize: Qt.size(100, 100)
+                    sourceSize: Qt.size(64, 64)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                 }

@@ -272,8 +272,8 @@ Page {
         spacing: 0
         SourceRow { key: "rei" }
         SourceRow { key: "system" }
-        SourceRow { key: "aur" }
-        SourceRow { key: "flatpak"; last: true }
+        SourceRow { key: "aur"; last: !Updates.hasFlatpak }
+        SourceRow { key: "flatpak"; visible: Updates.hasFlatpak; last: true }
     }
 
     // =========================================================================

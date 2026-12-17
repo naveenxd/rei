@@ -2,8 +2,8 @@ add_newline = false
 palette = "rei"
 
 format = """
-$cmd_duration$directory$git_branch
-$character"""
+$cmd_duration $directory$git_branch
+  $character"""
 
 [palettes.rei]
 dir_bg = "{{colors.primary.default.hex}}"
@@ -31,7 +31,7 @@ style = "bg:git_bg"
 symbol = "󰘬"
 truncation_length = 12
 truncation_symbol = ""
-format = " [](bold fg:git_bg)[$symbol $branch(:$remote_branch)](fg:git_fg bg:git_bg)[ ](bold fg:git_bg)"
+format = " 󰜥 [](bold fg:git_bg)[$symbol $branch(:$remote_branch)](fg:git_fg bg:git_bg)[ ](bold fg:git_bg)"
 
 [git_commit]
 commit_hash_length = 4

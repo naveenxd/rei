@@ -28,7 +28,7 @@ check() {
     if command -v pacman >/dev/null; then row distro 1 arch; else row distro 0 non-arch; fi
     if command -v checkupdates >/dev/null; then row hascheckupdates 1 1; else row hascheckupdates 0 0; fi
     if [ -n "$helper" ]; then row hasaur 1 "${helper##*/}"; else row hasaur 0 ""; fi
-    if command -v flatpak >/dev/null; then row hasflatpak 1 1; else row hasflatpak 0 0; fi
+    if command -v flatpak >/dev/null && [ -n "$(flatpak list 2>/dev/null)" ]; then row hasflatpak 1 1; else row hasflatpak 0 0; fi
 
     check_rei
 
@@ -46,7 +46,7 @@ check() {
         rm -f "$err"
         if [ "$n" = -1 ]; then row aur -1; else list aur "$out"; fi
     fi
-    if command -v flatpak >/dev/null; then
+    if command -v flatpak >/dev/null && [ -n "$(flatpak list 2>/dev/null)" ]; then
         if out="$(timeout 60 flatpak remote-ls --updates --columns=application 2>/dev/null)"; then list flatpak "$out"
         else row flatpak -1; fi
     fi
