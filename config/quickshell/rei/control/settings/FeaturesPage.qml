@@ -151,6 +151,7 @@ Page {
             }
         }
         PrefToggle { label: "System tray"; pref: "barTray" }
+        PrefToggle { label: "Now playing"; pref: "barMedia" }
         PrefToggle { label: "Date next to the clock"; pref: "clockDate" }
         PrefToggle { label: "Resources monitor"; note: "The popup on hover always shows everything."; pref: "barResources" }
         RowLayout {

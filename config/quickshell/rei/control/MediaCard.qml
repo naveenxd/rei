@@ -8,33 +8,35 @@ import qs.bar
 // Prefers a playing player, else shows the first active player if one exists.
 Rectangle {
     id: card
+    property bool framed: true
     readonly property MprisPlayer player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
 
     visible: player !== null
     Layout.fillWidth: true
-    implicitHeight: 72
+    implicitHeight: framed ? 72 : 56
     radius: Theme.rNormal
-    color: Theme.surface
-    border.width: 1
+    color: framed ? Theme.surface : "transparent"
+    border.width: framed ? 1 : 0
     border.color: Theme.outlineVariant
     clip: true
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
+        anchors.leftMargin: card.framed ? 12 : 2
+        anchors.rightMargin: card.framed ? 12 : 2
         spacing: 12
 
-        // Rounded-square art with disc fallback.
-        Rectangle {
+        // Rounded-square art with disc fallback (border-mask works in software renderer).
+        Item {
             implicitWidth: 44
             implicitHeight: 44
-            radius: Theme.rSmall
             clip: true
-            color: Theme.layer1
-            border.width: 1
-            border.color: Theme.outlineVariant
 
+            Rectangle {
+                anchors.fill: parent
+                radius: 10
+                color: Theme.layer1
+            }
             Symbol {
                 anchors.centerIn: parent
                 icon: "disc"
@@ -42,6 +44,7 @@ Rectangle {
                 color: Theme.outline
             }
             Image {
+                id: artImg
                 anchors.fill: parent
                 source: card.player?.trackArtUrl ?? ""
                 sourceSize.width: 88
@@ -53,6 +56,22 @@ Rectangle {
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Theme.anim } }
             }
+            Rectangle {
+                visible: artImg.status === Image.Ready
+                anchors.fill: parent
+                anchors.margins: -6
+                radius: 16
+                color: "transparent"
+                border.width: 6
+                border.color: card.framed ? Theme.surface : Theme.bg
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: 10
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.outlineVariant
+            }
         }
 
         ColumnLayout {
@@ -62,7 +81,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: card.player?.trackTitle || card.player?.identity || ""
                 font.pixelSize: 13
-                font.bold: true
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
             BarText {

@@ -17,6 +17,7 @@ Singleton {
     property alias aboutStyle: adapter.aboutStyle                 // Settings > About: "collab" | "minimal"
     property alias barLogo: adapter.barLogo                       // Settings > Features:
     property alias barWorkspaces: adapter.barWorkspaces
+    property alias barMedia: adapter.barMedia
     property alias workspaceCount: adapter.workspaceCount         // workspaces shown per page in the bar
     property alias barTray: adapter.barTray
     property alias clockDate: adapter.clockDate
@@ -50,6 +51,7 @@ Singleton {
             property bool barDisk: false
             property bool barLogo: true
             property bool barWorkspaces: true
+            property bool barMedia: true
             property int workspaceCount: 5
             property bool barTray: true
             property bool clockDate: true
