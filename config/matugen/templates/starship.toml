@@ -31,7 +31,7 @@ style = "bg:git_bg"
 symbol = "󰘬"
 truncation_length = 12
 truncation_symbol = ""
-format = " 󰜥 [](bold fg:git_bg)[$symbol $branch(:$remote_branch)](fg:git_fg bg:git_bg)[ ](bold fg:git_bg)"
+format = " [](bold fg:git_bg)[$symbol $branch(:$remote_branch)](fg:git_fg bg:git_bg)[ ](bold fg:git_bg)"
 
 [git_commit]
 commit_hash_length = 4
