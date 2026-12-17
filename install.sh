@@ -686,7 +686,6 @@ run chmod +x \
     "$REPO_DIR"/config/quickshell/rei/scripts/*.sh \
     "$REPO_DIR"/config/matugen/wallpaper.sh \
     "$REPO_DIR"/config/hypr/scripts/*.sh \
-    "$REPO_DIR"/scripts/*.sh \
     "$REPO_DIR"/update.sh
 
 if has xdg-user-dirs-update; then
