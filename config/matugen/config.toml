@@ -51,3 +51,8 @@ output_path = '~/.cache/rei/qt6ct-colors.conf'
 [templates.btop]
 input_path = '~/.config/matugen/templates/btop.theme'
 output_path = '~/.config/btop/themes/rei.theme'
+
+# starship prompt (~/.cache/rei/starship.toml; fish points STARSHIP_CONFIG here when present).
+[templates.starship]
+input_path = '~/.config/matugen/templates/starship.toml'
+output_path = '~/.cache/rei/starship.toml'

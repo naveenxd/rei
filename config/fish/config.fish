@@ -7,6 +7,9 @@ if status is-interactive
     function starship_transient_prompt_func
         starship module character
     end
+    if test -r "$HOME/.cache/rei/starship.toml"
+        set -gx STARSHIP_CONFIG "$HOME/.cache/rei/starship.toml"
+    end
     if test "$TERM" != "linux"
         starship init fish | source
         enable_transience
