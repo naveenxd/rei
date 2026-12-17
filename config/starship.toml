@@ -6,37 +6,37 @@ $directory$git_branch$git_status$cmd_duration
 $character"""
 
 [palettes.rei]
-dir_bg = "#dbc66e"
-dir_fg = "#393000"
-git_bg = "#2d2a21"
-git_fg = "#e8e2d4"
-prompt_ok = "#dbc66e"
-prompt_err = "#ffb4ab"
+accent = "#dbc66e"
+fg = "#e8e2d4"
+fg_dim = "#cbc6b5"
 muted = "#969080"
-staged_fg = "#a9d0b3"
+ok = "#dbc66e"
+err = "#ffb4ab"
+git_clean = "#a9d0b3"
+git_dirty = "#d1c6a1"
 
 [character]
-success_symbol = "[❯ ](bold fg:prompt_ok)"
-error_symbol = "[❯ ](bold fg:prompt_err)"
+success_symbol = "[❯ ](bold fg:ok)"
+error_symbol = "[❯ ](bold fg:err)"
 
 [directory]
 home_symbol = "~"
 read_only = " 󰌾"
-style = "bg:dir_bg fg:dir_fg bold"
+style = "bold fg:accent"
 truncation_length = 3
 truncation_symbol = "…/"
-format = "[](fg:dir_bg)[$path$read_only]($style)[](fg:dir_bg)"
+format = "[$path]($style)[$read_only](fg:err)"
 
 [git_branch]
 symbol = "󰘬 "
-truncation_length = 16
+truncation_length = 18
 truncation_symbol = "…"
-style = "bg:git_bg fg:git_fg"
-format = " [](fg:git_bg)[$symbol$branch]($style)[](fg:git_bg)"
+style = "fg:fg_dim"
+format = "  [$symbol$branch]($style)"
 
 [git_status]
-style = "fg:staged_fg"
-format = " [$all_status$ahead_behind]($style)"
+style = "fg:git_dirty"
+format = "( [\\[$all_status$ahead_behind\\]]($style))"
 conflicted = "="
 ahead = "⇡${count}"
 behind = "⇣${count}"
@@ -49,9 +49,9 @@ renamed = "»"
 deleted = "✘"
 
 [cmd_duration]
-min_time = 3000
+min_time = 2000
 style = "fg:muted"
-format = " [$duration]($style)"
+format = "  [$duration]($style)"
 
 [package]
 disabled = true
