@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
@@ -53,14 +52,14 @@ RowLayout {
         required property SystemTrayItem item
         property bool inBar: false
         readonly property string tip: item.tooltipTitle || item.title || item.id || ""
-        implicitWidth: inBar ? 26 : 34
-        implicitHeight: inBar ? 26 : 34
-        radius: inBar ? 13 : Theme.rSmall
+        implicitWidth: inBar ? 24 : 28
+        implicitHeight: inBar ? 24 : 28
+        radius: inBar ? 12 : Theme.rSmall - 2
         color: area.containsMouse ? Theme.surface : "transparent"
 
         IconImage {
             anchors.centerIn: parent
-            implicitSize: cell.inBar ? 16 : 18
+            implicitSize: cell.inBar ? 15 : 16
             source: cell.item.icon
         }
         MouseArea {
@@ -75,21 +74,32 @@ RowLayout {
                 else tray.openMenu(cell.item, cell.inBar);
             }
         }
-        Controls.ToolTip {
-            visible: !cell.inBar && area.containsMouse && cell.tip !== ""
-            delay: 200
-            x: (cell.width - width) / 2
-            y: -height - 6
-            padding: 6
-            contentItem: BarText {
-                text: cell.tip
-                font.pixelSize: 11
-            }
-            background: Rectangle {
-                radius: Theme.rSmall - 2
-                color: Theme.bg
-                border.width: 1
-                border.color: Theme.outlineVariant
+        // Real Wayland popup tooltip so it renders outside the tray popup window.
+        LazyLoader {
+            active: !cell.inBar && area.containsMouse && cell.tip !== ""
+            PopupWindow {
+                visible: true
+                color: "transparent"
+                anchor.item: cell
+                anchor.rect.x: (cell.width - width) / 2
+                anchor.rect.y: cell.height + 8
+                implicitWidth: tipBox.implicitWidth
+                implicitHeight: tipBox.implicitHeight
+                Rectangle {
+                    id: tipBox
+                    implicitWidth: tipText.implicitWidth + 14
+                    implicitHeight: tipText.implicitHeight + 8
+                    radius: Theme.rSmall - 2
+                    color: Theme.bg
+                    border.width: 1
+                    border.color: Theme.outlineVariant
+                    BarText {
+                        id: tipText
+                        anchors.centerIn: parent
+                        text: cell.tip
+                        font.pixelSize: 11
+                    }
+                }
             }
         }
         Loader {
@@ -142,8 +152,8 @@ RowLayout {
             }
             GridLayout {
                 columns: Math.max(1, Math.min(5, tray.unpinned.length))
-                rowSpacing: 4
-                columnSpacing: 4
+                rowSpacing: 2
+                columnSpacing: 2
                 Repeater {
                     model: tray.unpinned
                     TrayIcon {
