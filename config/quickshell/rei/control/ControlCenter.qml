@@ -216,7 +216,10 @@ PanelWindow {
                     active: win.bt?.enabled ?? false
                     more: true
                     onMoreClicked: win.view = "bt"
-                    onClicked: if (win.bt) win.bt.enabled = !win.bt.enabled
+                    onClicked: if (win.bt) {
+                        if (!win.bt.enabled) Quickshell.execDetached(["rfkill", "unblock", "bluetooth"]);
+                        win.bt.enabled = !win.bt.enabled;
+                    }
                 }
                 Tile {
                     compact: Prefs.compactToggles
