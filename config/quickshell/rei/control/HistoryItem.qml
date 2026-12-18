@@ -60,20 +60,6 @@ ColumnLayout {
             BarText { id: countText; anchors.centerIn: parent; text: item.modelData.groupSize; font.pixelSize: 9; color: Theme.fgVariant }
         }
         Item { Layout.fillWidth: true }
-        Rectangle {
-            implicitWidth: 22
-            implicitHeight: 22
-            radius: 11
-            color: clearArea.containsMouse ? Theme.surface : "transparent"
-            Symbol { anchors.centerIn: parent; icon: "clear-all"; font.pixelSize: 14; color: clearArea.containsMouse ? Theme.fg : Theme.outline }
-            MouseArea {
-                id: clearArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: NotificationManager.removeApp(item.modelData.appName)
-            }
-        }
     }
 
     Rectangle {
