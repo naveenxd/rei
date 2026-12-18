@@ -158,9 +158,23 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        IconImage {
-                            implicitSize: 22
-                            source: Icons.forApp(card.modelData.class)
+                        Item {
+                            implicitWidth: 22
+                            implicitHeight: 22
+                            clip: true
+                            IconImage {
+                                anchors.fill: parent
+                                implicitSize: 22
+                                source: Icons.forApp(card.modelData.class)
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                radius: 17
+                                color: "transparent"
+                                border.width: 6
+                                border.color: card.color
+                            }
                         }
                         ColumnLayout {
                             Layout.fillWidth: true

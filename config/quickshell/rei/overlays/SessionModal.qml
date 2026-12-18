@@ -98,12 +98,21 @@ PanelWindow {
                             font.pixelSize: 13
                             color: tile.selected ? Theme.fgOnPrimary : Theme.fg
                         }
-                        BarText {
+                        Rectangle {
                             Layout.alignment: Qt.AlignHCenter
-                            text: tile.index + 1
-                            font.pixelSize: 10
-                            color: tile.selected ? Theme.fgOnPrimary : Theme.fgVariant
-                            opacity: 0.8
+                            implicitWidth: 20
+                            implicitHeight: 16
+                            radius: 4
+                            color: tile.selected ? Qt.alpha(Theme.fgOnPrimary, 0.16) : Theme.surface
+                            border.width: 1
+                            border.color: tile.selected ? Qt.alpha(Theme.fgOnPrimary, 0.35) : Theme.outlineVariant
+                            BarText {
+                                anchors.centerIn: parent
+                                text: tile.index + 1
+                                font.family: Theme.mono
+                                font.pixelSize: 9
+                                color: tile.selected ? Theme.fgOnPrimary : Theme.fgVariant
+                            }
                         }
                     }
 
@@ -111,6 +120,7 @@ PanelWindow {
                         id: hover
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onEntered: win.current = tile.index
                         onClicked: win.activate(tile.index)
                     }
