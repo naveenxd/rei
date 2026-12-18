@@ -13,17 +13,32 @@ Rectangle {
 
     visible: player !== null
     Layout.fillWidth: true
-    implicitHeight: framed ? 72 : 56
+    implicitHeight: mainCol.implicitHeight + (framed ? 22 : 8)
     radius: Theme.rNormal
     color: framed ? Theme.surface : "transparent"
     border.width: framed ? 1 : 0
     border.color: Theme.outlineVariant
     clip: true
 
+    function fmt(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: card.visible && (card.player?.isPlaying ?? false) && (card.player?.length ?? 0) > 0
+        onTriggered: card.player?.positionChanged()
+    }
+
+    ColumnLayout {
+        id: mainCol
+        anchors { fill: parent; leftMargin: card.framed ? 12 : 2; rightMargin: card.framed ? 12 : 2; topMargin: card.framed ? 11 : 4; bottomMargin: card.framed ? 11 : 4 }
+        spacing: 8
+
     RowLayout {
-        anchors.fill: parent
-        anchors.leftMargin: card.framed ? 12 : 2
-        anchors.rightMargin: card.framed ? 12 : 2
+        Layout.fillWidth: true
         spacing: 12
 
         // Rounded-square art with disc fallback (border-mask works in software renderer).
@@ -135,5 +150,50 @@ Rectangle {
                 }
             }
         }
+    }
+
+    RowLayout {
+        visible: (card.player?.length ?? 0) > 0
+        Layout.fillWidth: true
+        spacing: 8
+        BarText {
+            text: card.fmt(card.player?.position)
+            font.family: Theme.mono
+            font.pixelSize: 10
+            color: Theme.outline
+        }
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: 12
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 3
+                radius: 1.5
+                color: Theme.surfaceAlt
+                Rectangle {
+                    width: parent.width * Math.max(0, Math.min(1, (card.player?.position ?? 0) / Math.max(1, card.player?.length ?? 1)))
+                    height: parent.height
+                    radius: 1.5
+                    color: Theme.primary
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                enabled: card.player?.canSeek ?? false
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: mouse => {
+                    if (card.player && card.player.length > 0)
+                        card.player.position = (mouse.x / width) * card.player.length;
+                }
+            }
+        }
+        BarText {
+            text: card.fmt(card.player?.length)
+            font.family: Theme.mono
+            font.pixelSize: 10
+            color: Theme.outline
+        }
+    }
     }
 }
