@@ -84,6 +84,7 @@ PanelWindow {
                             + " elif command -v swappy >/dev/null; then exec swappy -f \"$1\" -o \"$1\"; else exec xdg-open \"$1\"; fi",
                             "sh", win.path] },
                         { icon: "folder", label: "Folder", cmd: [win.launch, "--", "xdg-open", win.folder] },
+                        { icon: "trash", label: "", danger: true, cmd: ["rm", "-f", win.path] },
                         { icon: "x", label: "", cmd: null }
                     ]
                     Pill {
@@ -93,9 +94,9 @@ PanelWindow {
                         interactive: true
                         implicitHeight: 30
                         rowSpacing: 6
-                        color: hovered ? Theme.surfaceAlt : Theme.surface
+                        color: modelData.danger ? Qt.alpha(Theme.error, hovered ? 0.28 : 0.14) : (hovered ? Theme.surfaceAlt : Theme.surface)
                         onClicked: modelData.cmd ? win.run(modelData.cmd) : win.close()
-                        Symbol { icon: btn.modelData.icon; font.pixelSize: 15 }
+                        Symbol { icon: btn.modelData.icon; font.pixelSize: 15; color: btn.modelData.danger ? Theme.error : Theme.fg }
                         BarText { visible: text !== ""; text: btn.modelData.label; font.pixelSize: 11 }
                     }
                 }
