@@ -12,6 +12,7 @@ ColumnLayout {
     id: page
     property string mode: "dark"
     property string scheme: "scheme-content"
+    property string promptStyle: "minimal"
     property int sub: 0
 
     spacing: 14
@@ -26,6 +27,12 @@ ColumnLayout {
         path: Quickshell.env("HOME") + "/.cache/rei/scheme"
         printErrors: false
         onLoaded: page.scheme = text().trim() || "scheme-content"
+    }
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/rei/prompt-style"
+        printErrors: false
+        onLoaded: page.promptStyle = text().trim() || "minimal"
     }
 
     RowLayout {
@@ -71,6 +78,26 @@ ColumnLayout {
             onSelected: v => {
                 page.scheme = v;
                 Quickshell.execDetached([Quickshell.env("HOME") + "/.config/matugen/wallpaper.sh", "--scheme", v]);
+            }
+        }
+    }
+
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 12
+        BarText { text: "Prompt" }
+        Segmented {
+            Layout.fillWidth: true
+            current: page.promptStyle
+            options: [
+                { value: "minimal", label: "Minimal" },
+                { value: "pills",   label: "Pills" },
+                { value: "rail",    label: "Rail" },
+                { value: "end4",    label: "end-4" }
+            ]
+            onSelected: v => {
+                page.promptStyle = v;
+                Quickshell.execDetached([Quickshell.shellDir + "/scripts/prompt-set.sh", v]);
             }
         }
     }

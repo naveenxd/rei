@@ -23,6 +23,8 @@ retheme() { # retheme IMAGE-or-empty
         if [ "$scheme" = "scheme-monochrome" ] && [ -r "$cfg_dir/terminal.toml" ]; then
             matugen image "$1" -c "$cfg_dir/terminal.toml" -t scheme-tonal-spot -m "$mode" --source-color-index 0 -q || true
         fi
+        local ps; ps="$(cat "$cache/prompt-style" 2>/dev/null || echo minimal)"
+        [ -x "$HOME/.config/quickshell/rei/scripts/prompt-set.sh" ] && "$HOME/.config/quickshell/rei/scripts/prompt-set.sh" "$ps" || true
     else
         matugen color hex "#808080" -t scheme-monochrome -m "$mode" -q # no wallpaper: neutral greys
     fi
