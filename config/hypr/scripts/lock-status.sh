@@ -46,9 +46,11 @@ pill)
     layout="$(hyprctl -j devices 2>/dev/null | jq -r '.keyboards[] | select(.main == true) | .active_keymap' 2>/dev/null | head -n 1 || true)"
     out="󰌌  ${layout:-English}"
     if command -v playerctl >/dev/null; then
-        t="$(playerctl metadata --format '{{title}}' 2>/dev/null || true)"
+        t="$(playerctl metadata --format '{{artist}} — {{title}}' 2>/dev/null || true)"
+        t="${t# — }"
+        t="${t% — }"
         if [ -n "$t" ]; then
-            [ "${#t}" -gt 32 ] && t="${t:0:31}…"
+            [ "${#t}" -gt 44 ] && t="${t:0:43}…"
             out="$out   •   󰎈  $t"
         fi
     fi
