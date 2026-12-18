@@ -3,6 +3,7 @@
 
 -- --------------------------------------------------------------------------- Global defaults
 hl.window_rule({ match = { class = ".*" }, suppress_event = "maximize" })
+hl.window_rule({ match = { fullscreen = true }, idle_inhibit = "fullscreen" })
 
 -- Fix empty XWayland helper/popup windows stealing focus or showing borders.
 hl.window_rule({ match = { xwayland = true, class = "^$", title = "^$" }, float = true, no_focus = true })
@@ -114,9 +115,44 @@ hl.window_rule({
     size = { 1, 1 },
 })
 hl.window_rule({
-    match = { class = "^(org\\.telegram\\.desktop|telegramdesktop)$", title = "^(Media viewer)$" },
+    match = { class = "^(org\\.telegram\\.desktop|telegramdesktop|io\\.github\\.kukuruzka165\\.materialgram)$", title = "^(Media viewer)$" },
     float = true,
     center = true,
+    opaque = true,
+})
+hl.window_rule({
+    match = { class = "^(localsend|org\\.localsend\\.localsend_app)$" },
+    float = true,
+    center = true,
+    size = { 660, 520 },
+})
+hl.window_rule({
+    match = { class = "^(org\\.kde\\.kdeconnect\\..*)$" },
+    float = true,
+    center = true,
+    size = { 860, 580 },
+})
+hl.window_rule({
+    match = { class = "^(timeshift-gtk|Timeshift-gtk)$" },
+    float = true,
+    center = true,
+    size = { 840, 580 },
+})
+hl.window_rule({
+    match = { class = "^(uad-ng)$" },
+    float = true,
+    center = true,
+    size = { 960, 640 },
+})
+hl.window_rule({
+    match = { class = "^(scrcpy)$" },
+    float = true,
+    center = true,
+    keep_aspect_ratio = true,
+    opaque = true,
+})
+hl.window_rule({
+    match = { class = "^(zen|zen-browser|brave-origin-nightly|helium-browser|org\\.upscayl\\.Upscayl|jadx-gui|burp-StartBurp|bitchord-desktop|VirtualBox Manager|org\\.remmina\\.Remmina)$" },
     opaque = true,
 })
 
