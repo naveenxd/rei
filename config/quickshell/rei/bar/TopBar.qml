@@ -79,6 +79,36 @@ PanelWindow {
     RowLayout {
         anchors { right: pill.right; verticalCenter: pill.verticalCenter; rightMargin: 4 }
         spacing: 6
+        Loader {
+            active: Updates.applying
+            visible: active
+            sourceComponent: Pill {
+                interactive: true
+                padding: 10
+                rowSpacing: 6
+                color: hovered ? Theme.primaryContainer : Qt.alpha(Theme.primary, 0.16)
+                border.width: 1
+                border.color: Qt.alpha(Theme.primary, 0.35)
+                onClicked: { ShellState.settingsTab = 9; ShellState.settingsOpen = true; }
+                Symbol {
+                    icon: "download"
+                    font.pixelSize: 13
+                    color: hovered ? Theme.fgOnPrimaryContainer : Theme.primary
+                    SequentialAnimation on opacity {
+                        running: Updates.applying
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 1.0; to: 0.45; duration: 750; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.45; to: 1.0; duration: 750; easing.type: Easing.InOutSine }
+                    }
+                }
+                BarText {
+                    text: Updates.step ? ({ system: "Pacman", aur: "AUR", flatpak: "Flatpak", rei: "rei" }[Updates.step] ?? Updates.step) : "Updating"
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: hovered ? Theme.fgOnPrimaryContainer : Theme.primary
+                }
+            }
+        }
         Loader { active: Prefs.barTray; visible: active; sourceComponent: Tray {} }
         DndPill {}
         CaffeinePill {}
