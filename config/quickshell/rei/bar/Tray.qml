@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
@@ -35,7 +36,6 @@ RowLayout {
     // Menu shown in the popup: the item and the submenu path (menu handles).
     property var menuItem: null
     property var menuStack: []
-    property string hoveredTip: ""
     function openMenu(item, fromBar) {
         if (!item.hasMenu) return;
         menuItem = item;
@@ -69,12 +69,27 @@ RowLayout {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             cursorShape: Qt.PointingHandCursor
-            onEntered: if (!cell.inBar) tray.hoveredTip = cell.tip
-            onExited: if (!cell.inBar && tray.hoveredTip === cell.tip) tray.hoveredTip = ""
             onClicked: mouse => {
                 if (mouse.button === Qt.MiddleButton) cell.item.secondaryActivate();
                 else if (mouse.button === Qt.LeftButton && !cell.item.onlyMenu) cell.item.activate();
                 else tray.openMenu(cell.item, cell.inBar);
+            }
+        }
+        Controls.ToolTip {
+            visible: !cell.inBar && area.containsMouse && cell.tip !== ""
+            delay: 200
+            x: (cell.width - width) / 2
+            y: -height - 6
+            padding: 6
+            contentItem: BarText {
+                text: cell.tip
+                font.pixelSize: 11
+            }
+            background: Rectangle {
+                radius: Theme.rSmall - 2
+                color: Theme.bg
+                border.width: 1
+                border.color: Theme.outlineVariant
             }
         }
         Loader {
@@ -136,14 +151,6 @@ RowLayout {
                         item: modelData
                     }
                 }
-            }
-            BarText {
-                visible: tray.unpinned.length > 0 && tray.hoveredTip !== ""
-                Layout.fillWidth: true
-                text: tray.hoveredTip
-                font.pixelSize: 10
-                color: Theme.fgVariant
-                elide: Text.ElideRight
             }
         }
     }
