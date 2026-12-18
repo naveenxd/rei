@@ -143,40 +143,70 @@ Singleton {
     property var stepStatus: ({}) // key -> "running" | "ok" | "failed"
     property string step: ""      // key being updated
     property int applyExit: -1    // exit status of the last run; -1 = none yet
-    readonly property bool applying: applyProc.running
+    property bool applying: false
+    readonly property string cacheDir: Quickshell.env("HOME") + "/.cache/rei"
+
     function apply(sources) {
         const targets = sources && sources.length ? sources : chosen;
-        if (applyProc.running || proc.running || !targets.length) return;
+        if (applying || proc.running || !targets.length) return;
         log = [];
         stepStatus = {};
+        step = "";
         applyExit = -1;
-        applyProc.command = [
+        applying = true;
+        Quickshell.execDetached([
             "env",
             "REI_IGNORE_SYSTEM=" + ignoredList("system"),
             "REI_IGNORE_AUR=" + ignoredList("aur"),
             "REI_FLATPAK_APPS=" + selectedFlatpakList().join(" "),
-            script, "apply"
-        ].concat(targets);
-        applyProc.running = true;
+            script, "apply-bg"
+        ].concat(targets));
     }
 
-    Process {
-        id: applyProc
-        stdout: SplitParser {
-            onRead: line => {
-                const m = line.match(/^@@(step|done) (\w+)(?: (\d+))?$/);
-                if (m) {
-                    const next = Object.assign({}, root.stepStatus);
-                    next[m[2]] = m[1] === "step" ? "running" : m[3] === "0" ? "ok" : "failed";
-                    root.stepStatus = next;
-                    root.step = m[1] === "step" ? m[2] : "";
-                } else if (line.trim()) root.log = root.log.concat([line]).slice(-400);
+    function parseLog(content) {
+        const lines = content.split("\n");
+        const nextStatus = {};
+        let curStep = "";
+        const out = [];
+        for (const line of lines) {
+            const m = line.match(/^@@(step|done) (\w+)(?: (\d+))?$/);
+            if (m) {
+                nextStatus[m[2]] = m[1] === "step" ? "running" : m[3] === "0" ? "ok" : "failed";
+                curStep = m[1] === "step" ? m[2] : "";
+            } else if (line.trim()) {
+                out.push(line);
             }
         }
-        onExited: code => {
-            root.applyExit = code;
-            root.step = "";
-            root.check(); // counts and health change after an update
+        root.stepStatus = nextStatus;
+        root.step = curStep;
+        root.log = out.slice(-400);
+    }
+
+    FileView {
+        path: root.cacheDir + "/update.log"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.parseLog(text())
+    }
+
+    FileView {
+        path: root.cacheDir + "/update.state"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            const s = text().trim();
+            if (s.startsWith("running:")) {
+                root.applying = true;
+                root.applyExit = -1;
+            } else if (s.startsWith("done:")) {
+                const wasApplying = root.applying;
+                root.applying = false;
+                root.step = "";
+                root.applyExit = Number(s.slice(5)) || 0;
+                if (wasApplying) root.check();
+            }
         }
     }
 

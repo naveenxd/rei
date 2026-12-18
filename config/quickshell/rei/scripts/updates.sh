@@ -78,6 +78,16 @@ run() {
 
 # Progress bars redraw with \r: one line per update keeps the page's log readable.
 lines() { stdbuf -oL -eL tr '\r' '\n'; }
+# Give pacman/helpers a PTY so stdout is line-buffered instead of 4KB block-buffered.
+pty_run() {
+    if command -v script >/dev/null; then
+        local cmd; printf -v cmd '%q ' "$@"
+        script -qefc "$cmd" /dev/null 2>&1 | lines
+        return "${PIPESTATUS[0]}"
+    fi
+    "$@" 2>&1 | lines
+    return "${PIPESTATUS[0]}"
+}
 apply() {
     local key rc=0 one
     export LANG=C
@@ -92,17 +102,17 @@ apply() {
         case $key in
             system)
                 if [ -n "${REI_IGNORE_SYSTEM:-}" ]; then
-                    pkexec pacman -Syu --ignore "$REI_IGNORE_SYSTEM" --noconfirm --color never 2>&1 | lines; one=${PIPESTATUS[0]}
+                    pty_run pkexec pacman -Syu --ignore "$REI_IGNORE_SYSTEM" --noconfirm --color never; one=$?
                 else
-                    pkexec pacman -Syu --noconfirm --color never 2>&1 | lines; one=${PIPESTATUS[0]}
+                    pty_run pkexec pacman -Syu --noconfirm --color never; one=$?
                 fi ;;
             aur)
                 local -a aur_ign=()
                 [ -n "${REI_IGNORE_AUR:-}" ] && aur_ign=(--ignore "$REI_IGNORE_AUR")
                 if [ "${failed_system:-0}" = 1 ]; then echo "Skipped: the official packages did not update, and AUR packages build against them."; one=1
                 elif [ -z "$helper" ]; then echo "No AUR helper (yay or paru) found."; one=1
-                elif [ "${helper##*/}" = paru ]; then "$helper" -Sua "${aur_ign[@]}" --noconfirm --skipreview --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}
-                else "$helper" -Sua "${aur_ign[@]}" --noconfirm --answerclean None --answerdiff None --sudo pkexec 2>&1 | lines; one=${PIPESTATUS[0]}; fi ;;
+                elif [ "${helper##*/}" = paru ]; then pty_run "$helper" -Sua "${aur_ign[@]}" --noconfirm --skipreview --sudo pkexec; one=$?
+                else pty_run "$helper" -Sua "${aur_ign[@]}" --noconfirm --answerclean None --answerdiff None --sudo pkexec; one=$?; fi ;;
             flatpak)
                 if [ -n "${REI_FLATPAK_APPS:-}" ]; then
                     # shellcheck disable=SC2086
@@ -128,6 +138,17 @@ case "${1:-}" in
     check) check ;;
     rei) check_rei ;;
     apply) shift; apply "$@" ;;
+    apply-bg)
+        shift
+        cache="$HOME/.cache/rei"
+        mkdir -p "$cache"
+        : > "$cache/update.log"
+        printf 'running:%s\n' "$$" > "$cache/update.state"
+        setsid -f bash -c '
+            "$1" apply "${@:2}" > "$HOME/.cache/rei/update.log" 2>&1
+            rc=$?
+            printf "done:%s\n" "$rc" > "$HOME/.cache/rei/update.state"
+        ' _ "$0" "$@" </dev/null >/dev/null 2>&1 ;;
     run) run "${2:-}" ;;
     *) echo "usage: updates.sh check | rei | apply system|aur|flatpak|rei... | run rei|system|failed|pacnew|orphans" >&2; exit 1 ;;
 esac
