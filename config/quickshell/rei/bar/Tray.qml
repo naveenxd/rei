@@ -35,6 +35,7 @@ RowLayout {
     // Menu shown in the popup: the item and the submenu path (menu handles).
     property var menuItem: null
     property var menuStack: []
+    property string hoveredTip: ""
     function openMenu(item, fromBar) {
         if (!item.hasMenu) return;
         menuItem = item;
@@ -51,6 +52,7 @@ RowLayout {
         id: cell
         required property SystemTrayItem item
         property bool inBar: false
+        readonly property string tip: item.tooltipTitle || item.title || item.id || ""
         implicitWidth: inBar ? 26 : 34
         implicitHeight: inBar ? 26 : 34
         radius: inBar ? 13 : Theme.rSmall
@@ -67,10 +69,19 @@ RowLayout {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             cursorShape: Qt.PointingHandCursor
+            onEntered: if (!cell.inBar) tray.hoveredTip = cell.tip
+            onExited: if (!cell.inBar && tray.hoveredTip === cell.tip) tray.hoveredTip = ""
             onClicked: mouse => {
                 if (mouse.button === Qt.MiddleButton) cell.item.secondaryActivate();
                 else if (mouse.button === Qt.LeftButton && !cell.item.onlyMenu) cell.item.activate();
                 else tray.openMenu(cell.item, cell.inBar);
+            }
+        }
+        Loader {
+            active: cell.inBar && cell.tip !== ""
+            sourceComponent: BarPopup {
+                owner: cell
+                content: BarText { text: cell.tip; font.pixelSize: 11 }
             }
         }
     }
@@ -125,6 +136,14 @@ RowLayout {
                         item: modelData
                     }
                 }
+            }
+            BarText {
+                visible: tray.unpinned.length > 0 && tray.hoveredTip !== ""
+                Layout.fillWidth: true
+                text: tray.hoveredTip
+                font.pixelSize: 10
+                color: Theme.fgVariant
+                elide: Text.ElideRight
             }
         }
     }
