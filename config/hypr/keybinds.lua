@@ -142,6 +142,9 @@ hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_SINK@ toggle")
 hl.bind("SUPER + ALT + M", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_SOURCE@ toggle"), { locked = true })
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_SOURCE@ toggle"), { locked = true })
 hl.bind("ALT + XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_SOURCE@ toggle"), { locked = true })
+local capsCmd = [[sh -c 'for l in /sys/class/leds/*::capslock/brightness; do [ -r "$l" ] && { [ "$(cat "$l")" -gt 0 ] && s=true || s=false; qs -c rei ipc call -- osd caps "$s"; break; }; done']]
+hl.bind("Caps_Lock", hl.dsp.exec_cmd(capsCmd), { non_consuming = true, locked = true, release = true })
+hl.bind("CAPS + Caps_Lock", hl.dsp.exec_cmd(capsCmd), { non_consuming = true, locked = true, release = true })
 
 ------------------------------------------------------------------ Window
 --| SUPER + LMB / MMB drag | Window: Move

@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
 import qs
 import qs.bar
 import qs.services
@@ -36,17 +37,18 @@ Scope {
         hideTimer.restart();
     }
 
-    function toast(msg: string, iconName: string) {
+    function toast(msg: string, iconName: string, isMuted: bool) {
         root.message = msg;
         root.icon = iconName || "check";
-        root.muted = false;
+        root.muted = isMuted || false;
         shown = true;
         hideTimer.restart();
     }
 
     IpcHandler {
         target: "osd"
-        function toast(msg: string): void { root.toast(msg, "check"); }
+        function toast(msg: string): void { root.toast(msg, "check", false); }
+        function caps(on: bool): void { root.toast(on ? "Caps Lock on" : "Caps Lock off", on ? "arrow-big-up-lines" : "arrow-big-up-line", !on); }
     }
 
     Timer { interval: 1500; running: true; onTriggered: root.armed = true }
@@ -73,6 +75,22 @@ Scope {
     Connections {
         target: Brightness
         function onUpdated() { root.show("sun", Math.max(0.01, Brightness.value), false); }
+    }
+
+    // --- Media track / playback OSD ---
+    readonly property MprisPlayer player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
+    Connections {
+        target: root.player
+        function onTrackTitleChanged() {
+            if (!root.armed || !root.player?.trackTitle) return;
+            root.toast(root.player.trackTitle, root.player.isPlaying ? "music" : "player-pause");
+        }
+        function onIsPlayingChanged() {
+            if (!root.armed || !root.player) return;
+            const title = root.player.trackTitle || root.player.identity || "Media";
+            root.toast((root.player.isPlaying ? "Playing · " : "Paused · ") + title,
+                root.player.isPlaying ? "music" : "player-pause");
+        }
     }
 
     // --- Window ---
@@ -116,6 +134,9 @@ Scope {
                     }
                     BarText {
                         visible: root.message !== ""
+                        Layout.maximumWidth: 260
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
                         text: root.message
                         font.pixelSize: 12
                         font.weight: Font.DemiBold

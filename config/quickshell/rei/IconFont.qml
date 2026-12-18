@@ -86,7 +86,10 @@ Singleton {
         "lock": [0xeae2, 0x0],
         "trash": [0xeb41, 0x0],
         "dots-vertical": [0xea94, 0x0],
-        "bolt": [0xea38, 0x0]
+        "bolt": [0xea38, 0x0],
+        "arrow-big-up": [0xeddd, 0x0],
+        "arrow-big-up-line": [0xefee, 0x0],
+        "arrow-big-up-lines": [0xefef, 0x0]
     })
     function hasFilled(name: string): bool { return (codepoints[name]?.[1] ?? 0) > 0; }
     function glyph(name: string, fill: bool): string {
