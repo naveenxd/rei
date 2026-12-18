@@ -76,8 +76,8 @@ run() {
     exec setsid -f ${term:-kitty} -e bash -c "$cmd; echo; read -rp 'Press Enter to close '"
 }
 
-# Progress bars redraw with \r: one line per update keeps the page's log readable.
-lines() { stdbuf -oL -eL tr '\r' '\n'; }
+# Progress bars redraw with \r: strip ANSI escapes and normalize \r so the log stays clean.
+lines() { stdbuf -oL -eL tr '\r' '\n' | stdbuf -oL -eL sed -u -r 's/\x1B\[[0-9;?]*[A-Za-z]//g'; }
 # Give pacman/helpers a PTY so stdout is line-buffered instead of 4KB block-buffered.
 pty_run() {
     if command -v script >/dev/null; then
@@ -102,9 +102,9 @@ apply() {
         case $key in
             system)
                 if [ -n "${REI_IGNORE_SYSTEM:-}" ]; then
-                    pty_run pkexec pacman -Syu --ignore "$REI_IGNORE_SYSTEM" --noconfirm --color never; one=$?
+                    pty_run pkexec pacman -Syu --ignore "$REI_IGNORE_SYSTEM" --noconfirm --noprogressbar --color never; one=$?
                 else
-                    pty_run pkexec pacman -Syu --noconfirm --color never; one=$?
+                    pty_run pkexec pacman -Syu --noconfirm --noprogressbar --color never; one=$?
                 fi ;;
             aur)
                 local -a aur_ign=()
