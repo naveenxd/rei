@@ -6,6 +6,10 @@ Rectangle {
     id: cal
     property date shown: new Date()
     readonly property string todayKey: new Date().toDateString()
+    readonly property bool isCurrentMonth: {
+        const n = new Date();
+        return shown.getFullYear() === n.getFullYear() && shown.getMonth() === n.getMonth();
+    }
 
     function shift(months: int) {
         cal.shown = new Date(shown.getFullYear(), shown.getMonth() + months, 1);
@@ -23,21 +27,49 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            BarText {
-                text: "‹"
-                font.pixelSize: 18
-                MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: cal.shift(-1) }
+            spacing: 4
+            Rectangle {
+                implicitWidth: 26
+                implicitHeight: 26
+                radius: 13
+                color: prevArea.containsMouse ? Theme.surfaceAlt : "transparent"
+                BarText { anchors.centerIn: parent; text: "‹"; font.pixelSize: 17 }
+                MouseArea { id: prevArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cal.shift(-1) }
             }
             BarText {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 font.weight: Font.DemiBold
                 text: Qt.formatDate(cal.shown, "MMMM yyyy")
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: cal.isCurrentMonth ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    onClicked: if (!cal.isCurrentMonth) cal.shown = new Date()
+                }
             }
-            BarText {
-                text: "›"
-                font.pixelSize: 18
-                MouseArea { anchors.fill: parent; anchors.margins: -6; onClicked: cal.shift(1) }
+            Rectangle {
+                visible: !cal.isCurrentMonth
+                implicitWidth: todayLabel.implicitWidth + 12
+                implicitHeight: 22
+                radius: 11
+                color: todayArea.containsMouse ? Theme.primaryContainer : Theme.surface
+                BarText {
+                    id: todayLabel
+                    anchors.centerIn: parent
+                    text: "Today"
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                    color: todayArea.containsMouse ? Theme.fgOnPrimaryContainer : Theme.primary
+                }
+                MouseArea { id: todayArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cal.shown = new Date() }
+            }
+            Rectangle {
+                implicitWidth: 26
+                implicitHeight: 26
+                radius: 13
+                color: nextArea.containsMouse ? Theme.surfaceAlt : "transparent"
+                BarText { anchors.centerIn: parent; text: "›"; font.pixelSize: 17 }
+                MouseArea { id: nextArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cal.shift(1) }
             }
         }
 
