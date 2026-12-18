@@ -64,15 +64,14 @@ PanelWindow {
         Loader { active: Prefs.barLogo; visible: active; sourceComponent: DistroLogo {} }
         Loader { active: Prefs.barWorkspaces; visible: active; sourceComponent: Workspaces {} }
         Loader { active: Prefs.barWorkspaces; visible: active; sourceComponent: SpecialPill {} }
-        Loader { active: Prefs.barMedia; visible: active; sourceComponent: MediaPill {} }
     }
 
-    // Clock, recording and resources: separate pills, centred as one row, so the clock alone sits
-    // in the middle and the row stays there as others join it.
+    // Clock, recording, media and resources: separate pills, centred as one row.
     RowLayout {
         anchors.centerIn: pill
         spacing: 6
         RecordPill {}
+        Loader { active: Prefs.barMedia; visible: active; sourceComponent: MediaPill {} }
         ClockPill { color: hovered ? Theme.surface : Theme.layer1 }
         Loader { active: Prefs.barResources; visible: active; sourceComponent: ResourcesPill {} }
     }

@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import qs
 import qs.services
 
@@ -10,7 +12,12 @@ Pill {
     id: pill
     padding: 12
     rowSpacing: 0 // items space themselves around their dividers
+    interactive: true
     color: hovered ? Theme.surface : Theme.layer1
+    onClicked: {
+        showProcs = !showProcs;
+        if (showProcs) topProc.running = true;
+    }
 
     function gib(kib) { return (kib / 1048576).toFixed(1); }
     function hot(v) { return v > 0.9; }
@@ -67,9 +74,27 @@ Pill {
         }
     }
 
+    property bool showProcs: false
+    property var topProcs: []
+    Process {
+        id: topProc
+        command: ["ps", "-eo", "comm,%cpu,%mem", "--sort=-%cpu", "--no-headers"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                pill.topProcs = text.split("\n").filter(Boolean).slice(0, 5).map(l => {
+                    const p = l.trim().split(/\s+/);
+                    return { name: p[0] || "", cpu: p[1] || "0", mem: p[2] || "0" };
+                });
+            }
+        }
+    }
+
     BarPopup {
         owner: pill
-        onOpenChanged: if (open) Resources.refreshDisk(false)
+        onOpenChanged: {
+            if (open) Resources.refreshDisk(false);
+            else pill.showProcs = false;
+        }
         content: ColumnLayout {
             id: mon
             spacing: 14
@@ -181,6 +206,76 @@ Pill {
                     detail: pill.gib(Resources.swapUsed) + " / " + pill.gib(Resources.swapTotal) + " GB"
                 }
                 Meter { label: "Disk"; iconName: pill.icons.disk; value: Resources.disk; detail: Resources.diskDetail }
+            }
+            Rectangle { visible: pill.showProcs; Layout.fillWidth: true; implicitHeight: 1; color: Theme.outlineVariant }
+            ColumnLayout {
+                visible: pill.showProcs
+                Layout.fillWidth: true
+                spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true
+                    BarText { text: "TOP PROCESSES"; font.pixelSize: 10; font.letterSpacing: 1.2; font.weight: Font.DemiBold; color: Theme.fgVariant; Layout.fillWidth: true }
+                    Rectangle {
+                        implicitWidth: btopLabel.implicitWidth + 14
+                        implicitHeight: 20
+                        radius: 10
+                        color: btopArea.containsMouse ? Theme.primaryContainer : Theme.surface
+                        BarText {
+                            id: btopLabel
+                            anchors.centerIn: parent
+                            text: "btop"
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            color: btopArea.containsMouse ? Theme.fgOnPrimaryContainer : Theme.primary
+                        }
+                        MouseArea {
+                            id: btopArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached([Quickshell.shellDir + "/scripts/launch.sh", "--", "kitty", "-1", "-e", "btop"])
+                        }
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: procsCol.implicitHeight + 12
+                    radius: Theme.rSmall
+                    color: Theme.layer1
+                    border.width: 1
+                    border.color: Theme.outlineVariant
+                    ColumnLayout {
+                        id: procsCol
+                        anchors { fill: parent; margins: 8; topMargin: 6; bottomMargin: 6 }
+                        spacing: 5
+                        Repeater {
+                            model: pill.topProcs
+                            RowLayout {
+                                id: prow
+                                required property var modelData
+                                required property int index
+                                Layout.fillWidth: true
+                                spacing: 8
+                                BarText { text: (prow.index + 1) + "."; font.family: Theme.mono; font.pixelSize: 10; color: Theme.outline; Layout.preferredWidth: 14 }
+                                BarText { Layout.fillWidth: true; text: prow.modelData.name; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Rectangle {
+                                    implicitWidth: cpuTxt.implicitWidth + 10
+                                    implicitHeight: 18
+                                    radius: 6
+                                    color: Qt.alpha(Theme.tertiary, 0.14)
+                                    BarText { id: cpuTxt; anchors.centerIn: parent; text: prow.modelData.cpu + "%"; font.family: Theme.mono; font.pixelSize: 10; color: Theme.tertiary }
+                                }
+                                Rectangle {
+                                    implicitWidth: memTxt.implicitWidth + 10
+                                    implicitHeight: 18
+                                    radius: 6
+                                    color: Theme.surface
+                                    BarText { id: memTxt; anchors.centerIn: parent; text: prow.modelData.mem + "%"; font.family: Theme.mono; font.pixelSize: 10; color: Theme.fgVariant }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
