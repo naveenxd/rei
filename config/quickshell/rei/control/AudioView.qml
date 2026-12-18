@@ -8,11 +8,12 @@ import qs.bar
 ColumnLayout {
     id: view
     readonly property PwNode defaultSink: Pipewire.defaultAudioSink
+    readonly property PwNode defaultSource: Pipewire.defaultAudioSource
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isSink && n.isStream && n.audio)
     signal back()
 
-    PwObjectTracker { objects: [...view.sinks, ...view.streams] }
+    PwObjectTracker { objects: [view.defaultSource, ...view.sinks, ...view.streams] }
 
     spacing: 8
 
@@ -165,6 +166,70 @@ ColumnLayout {
                         value: streamRow.vol
                         onMoved: v => { if (streamRow.modelData.audio) streamRow.modelData.audio.volume = v; }
                     }
+                }
+            }
+        }
+    }
+
+    BarText {
+        visible: view.defaultSource !== null
+        Layout.topMargin: 4
+        text: "MICROPHONE"
+        font.pixelSize: 10
+        font.letterSpacing: 1.5
+        font.weight: Font.DemiBold
+        color: Theme.fgVariant
+    }
+
+    Rectangle {
+        id: micCard
+        visible: view.defaultSource !== null
+        readonly property bool micMuted: view.defaultSource?.audio?.muted ?? false
+        readonly property real micVol: view.defaultSource?.audio?.volume ?? 0
+        Layout.fillWidth: true
+        implicitHeight: 54
+        radius: Theme.rSmall
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.outlineVariant
+
+        ColumnLayout {
+            anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 7; bottomMargin: 7 }
+            spacing: 4
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                BarText {
+                    Layout.fillWidth: true
+                    text: view.defaultSource?.nickname || view.defaultSource?.description || view.defaultSource?.name || "Microphone"
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                BarText {
+                    text: micCard.micMuted ? "Muted" : Math.round(micCard.micVol * 100) + "%"
+                    font.pixelSize: 11
+                    color: micCard.micMuted ? Theme.error : Theme.fgVariant
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                Symbol {
+                    icon: micCard.micMuted ? "microphone-off" : "microphone"
+                    font.pixelSize: 16
+                    color: micCard.micMuted ? Theme.error : Theme.fgVariant
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (view.defaultSource?.audio) view.defaultSource.audio.muted = !view.defaultSource.audio.muted
+                    }
+                }
+                Slider {
+                    Layout.fillWidth: true
+                    value: micCard.micVol
+                    onMoved: v => { if (view.defaultSource?.audio) view.defaultSource.audio.volume = v; }
                 }
             }
         }
